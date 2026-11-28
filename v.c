@@ -1,4 +1,4 @@
-#define V_COMMIT_HASH "967f2d38b43a712973e82482381444f1a05c21e6"
+#define V_COMMIT_HASH "391792df1161b442ea88bce874aba5efe5be2776"
 // The libc declarations that V writes itself have the layouts of 64-bit targets.
 // On 32-bit targets, the C libraries disagree on them, so use the system headers.
 #ifndef __V_HEADERLESS_LIBC
@@ -9184,7 +9184,7 @@ typedef struct transform__ElemInterfaceCache transform__ElemInterfaceCache;
 typedef struct transform__EncodedTypeSuffixCache transform__EncodedTypeSuffixCache;
 typedef struct transform__EnumDeclFieldValue transform__EnumDeclFieldValue;
 typedef struct transform__EnumExpectedCache transform__EnumExpectedCache;
-typedef struct transform__EnumFromStringInfo transform__EnumFromStringInfo;
+typedef struct transform__EnumFromInfo transform__EnumFromInfo;
 typedef struct transform__EnumSelectorCache transform__EnumSelectorCache;
 typedef struct transform__EnumSelectorNameFilter transform__EnumSelectorNameFilter;
 typedef struct transform__EnumUnqualifiedIndex transform__EnumUnqualifiedIndex;
@@ -9240,6 +9240,7 @@ typedef struct transform__IteratorForInInfo transform__IteratorForInInfo;
 typedef struct transform__LateFnCandidate transform__LateFnCandidate;
 typedef struct transform__LateScanChunkArgs transform__LateScanChunkArgs;
 typedef struct transform__LateScanGate transform__LateScanGate;
+typedef struct transform__LateScanReceiverMemo transform__LateScanReceiverMemo;
 typedef struct transform__LibraryBodies transform__LibraryBodies;
 typedef struct transform__LiveMetadata transform__LiveMetadata;
 typedef struct transform__LocalBindingFlags transform__LocalBindingFlags;
@@ -9675,6 +9676,7 @@ typedef struct multi_return___v_int_u64 multi_return___v_int_u64;
 typedef struct multi_return_u64___v_int multi_return_u64___v_int;
 typedef struct multi_return_filelock__FileLock_bool multi_return_filelock__FileLock_bool;
 typedef struct multi_return_int_string multi_return_int_string;
+typedef struct multi_return___v_int___v_int multi_return___v_int___v_int;
 typedef struct multi_return_Array___v_int multi_return_Array___v_int;
 typedef struct multi_return_Array_map multi_return_Array_map;
 typedef struct multi_return_os__Stat_bool multi_return_os__Stat_bool;
@@ -9693,7 +9695,6 @@ typedef struct multi_return_bool_Array_u32_Array_Array_Array_u32 multi_return_bo
 typedef struct multi_return_u32_u32_bool_bool_string multi_return_u32_u32_bool_bool_string;
 typedef struct multi_return_flat__SourceTypeSyntaxParsed_voidptr multi_return_flat__SourceTypeSyntaxParsed_voidptr;
 typedef struct multi_return_u32_Array multi_return_u32_Array;
-typedef struct multi_return___v_int___v_int multi_return___v_int___v_int;
 typedef struct multi_return_map_flat__TypeTextBindings_flat__NodeTypeTextBindings_map multi_return_map_flat__TypeTextBindings_flat__NodeTypeTextBindings_map;
 typedef struct multi_return_string_u32 multi_return_string_u32;
 typedef struct multi_return_string_bool_bool multi_return_string_bool_bool;
@@ -10593,7 +10594,7 @@ typedef struct transform__ElemInterfaceCache transform__ElemInterfaceCache;
 typedef struct transform__EncodedTypeSuffixCache transform__EncodedTypeSuffixCache;
 typedef struct transform__EnumDeclFieldValue transform__EnumDeclFieldValue;
 typedef struct transform__EnumExpectedCache transform__EnumExpectedCache;
-typedef struct transform__EnumFromStringInfo transform__EnumFromStringInfo;
+typedef struct transform__EnumFromInfo transform__EnumFromInfo;
 typedef struct transform__EnumSelectorCache transform__EnumSelectorCache;
 typedef struct transform__EnumSelectorNameFilter transform__EnumSelectorNameFilter;
 typedef struct transform__EnumUnqualifiedIndex transform__EnumUnqualifiedIndex;
@@ -10649,6 +10650,7 @@ typedef struct transform__IteratorForInInfo transform__IteratorForInInfo;
 typedef struct transform__LateFnCandidate transform__LateFnCandidate;
 typedef struct transform__LateScanChunkArgs transform__LateScanChunkArgs;
 typedef struct transform__LateScanGate transform__LateScanGate;
+typedef struct transform__LateScanReceiverMemo transform__LateScanReceiverMemo;
 typedef struct transform__LibraryBodies transform__LibraryBodies;
 typedef struct transform__LiveMetadata transform__LiveMetadata;
 typedef struct transform__LocalBindingFlags transform__LocalBindingFlags;
@@ -11250,14 +11252,14 @@ typedef string Array_fixed_string_16[16];
 typedef char Array_fixed_char_1024[1024];
 typedef i32 Array_fixed_i32_16[16];
 typedef string Array_fixed_string_2[2];
-typedef string Array_fixed_string_8[8];
 typedef string Array_fixed_string_26[26];
+typedef string Array_fixed_string_15[15];
+typedef string Array_fixed_string_8[8];
 typedef string Array_fixed_string_13[13];
-typedef u32 Array_fixed_u32_8[8];
 typedef string Array_fixed_string_14[14];
 typedef Array Array_fixed_Array_2[2];
 typedef string Array_fixed_string_25[25];
-typedef string Array_fixed_string_15[15];
+typedef u32 Array_fixed_u32_8[8];
 typedef Array Array_fixed_Array_3[3];
 struct main__AnonStruct_cmd_x2f_v_x2f_toolcache_unix_x2e_c_x2e_v_1 {
 	__v_int mode;
@@ -14350,6 +14352,7 @@ struct markused__MarkusedDeclScan {
 	Array body_ids;
 	Array body_modules;
 	Array body_import_contexts;
+	Array body_in_cached_header;
 	Array cache_roots;
 	Array cached_header_enum_str_roots;
 	Array marked_roots;
@@ -14990,6 +14993,7 @@ struct parser__PendingSourceFile {
 	token__File* file;
 	string text;
 	bool has_text;
+	bool clone_text;
 };
 
 struct parser__PrepassLineFile {
@@ -15843,11 +15847,12 @@ struct transform__EnumExpectedCache {
 	map contexts;
 };
 
-struct transform__EnumFromStringInfo {
+struct transform__EnumFromInfo {
 	u32 enum_type;
 	Array fields;
 	i32 arg_id;
-	bool accept_empty;
+	bool integer_input;
+	bool flag_enum;
 	bool is_result;
 };
 
@@ -16240,6 +16245,12 @@ struct transform__LateScanGate {
 	__v_int interface_names;
 	__v_int type_aliases;
 	__v_int type_alias_suffixes;
+};
+
+struct transform__LateScanReceiverMemo {
+	string last;
+	bool last_expands;
+	map expands;
 };
 
 struct transform__LibraryBodies {
@@ -19588,6 +19599,7 @@ struct c__FlatGen {
 	map cache_const_declarations;
 	map cache_decl_refs;
 	bool cache_decl_demand;
+	i8 extern_decls_system_libc;
 	Array cache_pruned_fn_names;
 	Array cache_pruned_fn_modules;
 	Array cache_pruned_fn_refs;
@@ -21585,6 +21597,10 @@ struct multi_return_int_string {
 	int arg0;
 	string arg1;
 };
+struct multi_return___v_int___v_int {
+	__v_int arg0;
+	__v_int arg1;
+};
 struct multi_return_Array___v_int {
 	Array arg0;
 	__v_int arg1;
@@ -21670,10 +21686,6 @@ struct multi_return_flat__SourceTypeSyntaxParsed_voidptr {
 struct multi_return_u32_Array {
 	u32 arg0;
 	Array arg1;
-};
-struct multi_return___v_int___v_int {
-	__v_int arg0;
-	__v_int arg1;
 };
 struct multi_return_map_flat__TypeTextBindings_flat__NodeTypeTextBindings_map {
 	map arg0;
@@ -22160,7 +22172,7 @@ typedef struct __v_option_transform__CharacterFormat { bool ok; transform__Chara
 typedef struct __v_option_transform__CompilerDefaultCloneCallInfo { bool ok; transform__CompilerDefaultCloneCallInfo value; } __v_option_transform__CompilerDefaultCloneCallInfo;
 typedef struct __v_option_transform__ComptimeStringScalar { intptr_t ok; transform__ComptimeStringScalar value; } __v_option_transform__ComptimeStringScalar;
 typedef struct __v_option_transform__ComptimeTypeLayout { bool ok; transform__ComptimeTypeLayout value; } __v_option_transform__ComptimeTypeLayout;
-typedef struct __v_option_transform__EnumFromStringInfo { intptr_t ok; transform__EnumFromStringInfo value; } __v_option_transform__EnumFromStringInfo;
+typedef struct __v_option_transform__EnumFromInfo { intptr_t ok; transform__EnumFromInfo value; } __v_option_transform__EnumFromInfo;
 typedef struct __v_option_transform__ExponentDecimalFormat { bool ok; transform__ExponentDecimalFormat value; } __v_option_transform__ExponentDecimalFormat;
 typedef struct __v_option_transform__FieldInfo { intptr_t ok; transform__FieldInfo value; } __v_option_transform__FieldInfo;
 typedef struct __v_option_transform__FixedArrayCNameParts { bool ok; transform__FixedArrayCNameParts value; } __v_option_transform__FixedArrayCNameParts;
@@ -26163,7 +26175,6 @@ string c__c_winapi_wide_export_name(string cfn);
 bool c__c_windows_header_requires_windows_h(string directive);
 string c__c_without_headerless_pthread_include(string directive);
 string c__c_zstd_cache_header(string source);
-map c__cache_c_identifier_refs(string source);
 __v_int c__cache_c_skip_literal_or_comment(string source, __v_int start);
 void c__cache_collect_support_refs(string source, __v_int start, __v_int end, map definitions, map* refs, Array* pending);
 Array c__cache_directive_flag_groups(flat__FlatAst* a, string vroot, pref__Target target, map compile_values, map skipped);
@@ -26656,6 +26667,7 @@ string c__typeof_display_type_name(string name);
 string c__typeof_display_type_name_list(string text);
 __v_int c__typeof_display_type_name_matching_bracket(string text, __v_int v_open);
 __v_int c__typeof_display_type_name_matching_paren(string text, __v_int v_open);
+bool c__types_reach_decl_signature_typedef(Array list);
 void* c__unresolved_call_optional_thread(void* arg);
 multi_return_string_string c__unsigned_shift_parts(string ct);
 bool c__uses_manual_stdlib_c_headers(flat__FlatAst* a, types__TypeChecker* tc, pref__Preferences* prefs, Array initial_c_flags, bool object_file_mode);
@@ -26983,6 +26995,9 @@ string driver__c_response_file_arg(string arg);
 __v_option_string driver__c_source_from_object_file(string obj_path);
 string driver__c_source_language(string source_file, string source_language);
 Array driver__c_source_language_flags(Array flags);
+multi_return___v_int___v_int driver__c_source_line_bounds(string source, __v_int start);
+bool driver__c_source_line_ends_with_call_end(string line);
+__v_int driver__c_source_line_last_byte(string line);
 string driver__c_source_object_compiler(string language, string c_compiler, bool use_platform_non_c_compiler, string target_os);
 __v_option_string driver__c_source_referenced_identifier(string source, map identifiers);
 __v_option_string driver__c_source_referenced_identifier_with_prefix(string source, map identifiers, string prefix);
@@ -27180,6 +27195,7 @@ bool driver__is_generated_source(string path);
 bool driver__is_instance_check_child(void);
 bool driver__is_linux_wayland_only_session(string target_os, string display, string wayland_display, string session_type);
 bool driver__is_minimal_literal_output_builtin_file(string path);
+bool driver__is_native_ssa_backend(string backend);
 bool driver__is_supported_test_harness_fn(flat__FlatAst* a, types__TypeChecker* tc, flat__Node* node);
 bool driver__is_supported_test_harness_hook(flat__FlatAst* a, types__TypeChecker* tc, flat__Node* node);
 bool driver__is_tcc_macos_libgc_dylib_near_match(string token, string source_dylib);
@@ -28898,7 +28914,7 @@ void markused__add_fn_decl_info(map* fn_decls, map* fn_decl_lists, string name, 
 void markused__add_safe_decl_alias(string callee, markused__FnDeclInfo callee_info, string caller_module, map fn_decl_lists, flat__FlatAst* a, map* used, Array* queue);
 void markused__add_suffix_candidate(map* suffix_map, string v_short, string name);
 u32 markused__array_init_element_type_text(flat__Node* node);
-markused__MarkusedDeclScan markused__build_markused_decl_scan(flat__FlatAst* a, types__TypeChecker* tc, bool cache_mode, map cache_modules);
+markused__MarkusedDeclScan markused__build_markused_decl_scan(flat__FlatAst* a, types__TypeChecker* tc);
 markused__PreparedMarkusedDecls* markused__build_prepared_markused_declarations(flat__FlatAst* a, types__TypeChecker* tc);
 markused__BodyCalls markused__clone_body_calls(markused__BodyCalls __heap_value_param_0);
 bool markused__enqueue(string name, map* used, Array* queue);
@@ -28948,9 +28964,11 @@ multi_return_map_bool markused__mark_all_used_with_generic_usage(flat__FlatAst* 
 multi_return_map_bool markused__mark_used_checking_library_bodies(flat__FlatAst* a, types__TypeChecker* tc, bool parallel);
 multi_return_map_bool markused__mark_used_checking_library_bodies_full_runtime(flat__FlatAst* a, types__TypeChecker* tc, bool parallel);
 multi_return_map_bool markused__mark_used_for_cache_with_generic_usage(flat__FlatAst* a, types__TypeChecker* tc, Array test_files, map source_modules);
+multi_return_map_bool markused__mark_used_for_cache_with_generic_usage_cached(flat__FlatAst* a, types__TypeChecker* tc, Array test_files, map source_modules, markused__MarkusedDeclCache* decl_cache);
 map markused__mark_used_for_cache_without_generic_detection(flat__FlatAst* a, types__TypeChecker* tc, Array test_files, map source_modules);
 multi_return_map_bool markused__mark_used_for_native_tests_with_generic_usage(flat__FlatAst* a, types__TypeChecker* tc, Array test_files);
 multi_return_map_bool markused__mark_used_for_tests_with_generic_usage(flat__FlatAst* a, types__TypeChecker* tc, Array test_files);
+multi_return_map_bool markused__mark_used_for_tests_with_generic_usage_cached(flat__FlatAst* a, types__TypeChecker* tc, Array test_files, markused__MarkusedDeclCache* decl_cache);
 multi_return_map_bool markused__mark_used_with_generic_usage(flat__FlatAst* a, types__TypeChecker* tc);
 multi_return_map_bool markused__mark_used_with_generic_usage_cached(flat__FlatAst* a, types__TypeChecker* tc, markused__MarkusedDeclCache* decl_cache);
 multi_return_map_bool markused__mark_used_with_generic_usage_full_runtime(flat__FlatAst* a, types__TypeChecker* tc);
@@ -28973,6 +28991,7 @@ __v_option_flat__Op markused__markused_assign_operator_symbol(int op);
 bool markused__markused_auto_str_field_is_skipped(u32 type_name_id, string field_name, map skipped);
 map markused__markused_auto_str_skipped_fields(flat__FlatAst* a);
 string markused__markused_c_name(string name);
+Array markused__markused_cache_roots(flat__FlatAst* a, types__TypeChecker* tc, markused__MarkusedDeclScan* scan, map cache_modules);
 bool markused__markused_call_lowers_to_join_path_single(flat__FlatAst* a, flat__Node fn_node, map imports, string resolved_call);
 bool markused__markused_can_parallel_precollect(markused__CallCollector* collector);
 bool markused__markused_can_prefix_collection_receiver(string cur_module);
@@ -29071,6 +29090,7 @@ void markused__markused_rt_helpers_thread(markused__RtHelpersScanArgs* args);
 map markused__markused_selective_alias_targets(types__TypeChecker* tc);
 void markused__markused_set_local_type(string name, u32 typ_id, flat__TypeTextBindings* type_names, Array* changes);
 Array markused__markused_shadowed_value_idents(flat__FlatAst* a);
+markused__MarkusedDeclScan markused__markused_shared_decl_scan(flat__FlatAst* a, types__TypeChecker* tc, markused__MarkusedDeclCache* decl_cache);
 bool markused__markused_should_scan_top_level_file(flat__FlatAst* a, __v_int file_idx, flat__Node file_node);
 Array markused__markused_struct_fields(u32 name_id, types__TypeChecker* tc);
 __v_option_string markused__markused_struct_operator_symbol(int op);
@@ -30728,6 +30748,7 @@ __v_option___v_int string__index_after(string s, string p, __v_int start);
 __v_int string__index_after_(string s, string p, __v_int start);
 __v_int string__index_kmp(string s, string p);
 __v_int string__index_last_(string s, string p);
+__v_int string__index_long(string s, string p);
 __v_int string__index_multibyte(string s, string p);
 __v_int string__index_two_bytes(string s, string p);
 __v_int string__index_u8(string s, u8 c);
@@ -30787,6 +30808,7 @@ __v_int string_int_base(string s);
 __v_int string_last_index_byte(u8* data, __v_int size, u8 needle);
 string string_plus_many(__v_int data_len, string* input_base);
 string string_plus_many_general(__v_int data_len, string* input_base);
+__v_int string_search_byte_rank(u8 c);
 string strings__Builder__after(Array* b, __v_int n);
 string strings__Builder__cut_last(Array* b, __v_int n);
 string strings__Builder__cut_to(Array* b, __v_int pos);
@@ -31047,7 +31069,7 @@ i8 transform__ContextBoolLookupCache__get(transform__ContextBoolLookupCache* c, 
 void transform__ContextBoolLookupCache__put(transform__ContextBoolLookupCache* c, u32 type_id, i8 value);
 u64 transform__EnumExpectedCache__key(transform__EnumExpectedCache* cache, u32 typ, string owner_module, string current_module);
 u32 transform__EnumExpectedCache__module_id(transform__EnumExpectedCache* cache, string name);
-string transform__EnumFromStringInfo__enum_type_text(transform__EnumFromStringInfo* value);
+string transform__EnumFromInfo__enum_type_text(transform__EnumFromInfo* value);
 void transform__EnumSelectorNameFilter__add(transform__EnumSelectorNameFilter* filter, string name);
 void transform__EnumSelectorNameFilter__add_base(transform__EnumSelectorNameFilter* filter, string name);
 Array transform__EnumValueMeta__attribute_metas(transform__EnumValueMeta* item);
@@ -31121,7 +31143,7 @@ void transform__Transformer__add_call_param_types_decl_key(transform__Transforme
 void transform__Transformer__add_const_suffix(transform__Transformer* t, string suffix, string key);
 void transform__Transformer__add_fn_literal_capture_context(transform__Transformer* t, string name, string module_name, Array capture_names, map capture_types);
 void transform__Transformer__add_generated_fn_decl_context(transform__Transformer* t, string module_name);
-void transform__Transformer__add_late_scan_interface_tail(transform__Transformer* t, string name, map* tails, map* receiver_expands);
+void transform__Transformer__add_late_scan_interface_tail(transform__Transformer* t, string name, map* tails, transform__LateScanReceiverMemo* receivers);
 i32 transform__Transformer__add_missing_struct_defaults(transform__Transformer* t, i32 id, flat__Node node);
 void transform__Transformer__add_prescan_scope(transform__Transformer* t, void* scope);
 void transform__Transformer__add_receiver_method_suffix_index(transform__Transformer* t, string name);
@@ -31882,10 +31904,11 @@ string transform__Transformer__enum_decl_selector_base_text(transform__Transform
 __v_option_string transform__Transformer__enum_decl_selector_ref_field(transform__Transformer* t, i32 id, string enum_module, u32 enum_name);
 Array transform__Transformer__enum_decl_value_metas(transform__Transformer* t, u32 enum_name_id);
 __v_option_i64 transform__Transformer__enum_field_int_value_with_enum(transform__Transformer* t, i32 id, string enum_module, u32 enum_name, map* field_values, map field_exprs, map* resolving);
-bool transform__Transformer__enum_from_string_call_uses_user_method(transform__Transformer* t, i32 expr_id);
-__v_option_transform__EnumFromStringInfo transform__Transformer__enum_from_string_info(transform__Transformer* t, i32 expr_id);
-i32 transform__Transformer__enum_from_string_member_value(transform__Transformer* t, transform__EnumFromStringInfo info, transform__EnumValueMeta member);
-Array transform__Transformer__enum_from_string_members(transform__Transformer* t, transform__EnumFromStringInfo info);
+bool transform__Transformer__enum_from_call_uses_user_method(transform__Transformer* t, i32 expr_id);
+i32 transform__Transformer__enum_from_conversion(transform__Transformer* t, transform__EnumFromInfo info, Array members, string arg_name, string val_name, string ok_name, i32 fallback);
+__v_option_transform__EnumFromInfo transform__Transformer__enum_from_info(transform__Transformer* t, i32 expr_id);
+i32 transform__Transformer__enum_from_member_value(transform__Transformer* t, transform__EnumFromInfo info, transform__EnumValueMeta member);
+Array transform__Transformer__enum_from_members(transform__Transformer* t, transform__EnumFromInfo info);
 bool transform__Transformer__enum_method_name_shadows_field(transform__Transformer* t, string name);
 __v_option_multi_return_u32_string transform__Transformer__enum_nonzero_default_member(transform__Transformer* t, u32 type_id);
 __v_option_i32 transform__Transformer__enum_nonzero_default_value(transform__Transformer* t, u32 type_id);
@@ -32397,6 +32420,7 @@ __v_option_u32 transform__Transformer__infix_operand_pointer_type(transform__Tra
 bool transform__Transformer__infix_operand_requests_pointer_identity(transform__Transformer* t, i32 id);
 u32 transform__Transformer__infix_struct_operator_result_type(transform__Transformer* t, flat__Node node, u32 lhs_type_in_id);
 u32 transform__Transformer__inherited_generic_arg_for_decl_module(transform__Transformer* t, u32 arg_id, string module_name, Array outer_args_ids);
+bool transform__Transformer__insert_call_param_types_decl_key(transform__Transformer* t, string key, __v_int idx, string file, string module_name);
 void transform__Transformer__install_fresh_worker_caches(transform__Transformer* w);
 i32 transform__Transformer__instantiate_match_variant_body(transform__Transformer* t, i32 id, string subject, string original_subject, u32 variant_name_id, bool copy);
 Array transform__Transformer__interface_alias_equivalent_names(transform__Transformer* t, u32 name_id);
@@ -32474,7 +32498,7 @@ bool transform__Transformer__is_disabled_fn_call(transform__Transformer* t, i32 
 bool transform__Transformer__is_disabled_fn_name(transform__Transformer* t, string name);
 bool transform__Transformer__is_embedded_field(transform__Transformer* t, transform__FieldInfo field);
 bool transform__Transformer__is_empty_map_init(transform__Transformer* t, i32 id);
-bool transform__Transformer__is_enum_from_string_or_expr(transform__Transformer* t, flat__Node node);
+bool transform__Transformer__is_enum_from_or_expr(transform__Transformer* t, flat__Node node);
 bool transform__Transformer__is_enum_stringify_type(transform__Transformer* t, u32 typ_id);
 bool transform__Transformer__is_error_call(transform__Transformer* t, flat__Node node);
 bool transform__Transformer__is_fixed_array_type(transform__Transformer* t, u32 s_id);
@@ -33952,7 +33976,7 @@ i32 transform__Transformer__transform_dump_expr(transform__Transformer* t, flat_
 i32 transform__Transformer__transform_element_index_base_expr(transform__Transformer* t, i32 id);
 i32 transform__Transformer__transform_else_if_expr(transform__Transformer* t, i32 else_id, flat__Node else_node);
 __v_option_i32 transform__Transformer__transform_empty_array_init_for_type(transform__Transformer* t, flat__Node node, u32 target_type_id);
-i32 transform__Transformer__transform_enum_from_string_or_expr(transform__Transformer* t, i32 id, flat__Node node);
+i32 transform__Transformer__transform_enum_from_or_expr(transform__Transformer* t, i32 id, flat__Node node);
 i32 transform__Transformer__transform_enum_shorthand(transform__Transformer* t, i32 id, flat__Node node, u32 expected_enum_id);
 i32 transform__Transformer__transform_expr(transform__Transformer* t, i32 id);
 i32 transform__Transformer__transform_expr_for_type(transform__Transformer* t, i32 id, u32 target_type_id);
@@ -34140,7 +34164,7 @@ __v_option_i32 transform__Transformer__try_lower_checker_selected_alias_method(t
 __v_option_i32 transform__Transformer__try_lower_copy_call(transform__Transformer* t, flat__Node node);
 __v_option_Array transform__Transformer__try_lower_discarded_closure_assign(transform__Transformer* t, flat__Node node);
 __v_option_Array transform__Transformer__try_lower_discarded_spawn_assign(transform__Transformer* t, flat__Node node);
-__v_option_i32 transform__Transformer__try_lower_enum_from_string_call(transform__Transformer* t, i32 call_id, flat__Node _node);
+__v_option_i32 transform__Transformer__try_lower_enum_from_call(transform__Transformer* t, i32 call_id, flat__Node _node);
 __v_option_i32 transform__Transformer__try_lower_flag_default_value_call(transform__Transformer* t, flat__Node node);
 __v_option_i32 transform__Transformer__try_lower_flag_enum_call(transform__Transformer* t, i32 call_id, flat__Node node);
 __v_option_i32 transform__Transformer__try_lower_flag_enum_stmt(transform__Transformer* t, i32 call_id);
@@ -38384,6 +38408,8 @@ map types__clone_owned_source_type_struct_field_map(map source);
 map types__clone_owned_string_bool_map(map source);
 map types__clone_owned_string_id_list_map(map source);
 map types__clone_owned_string_string_map(map source);
+map types__clone_owned_string_type_map(map source);
+map types__clone_owned_string_types_map(map source);
 types__Type types__clone_owned_type(types__Type* value);
 map types__clone_owned_type_owner_c_abi_fields(map source);
 map types__clone_owned_type_owner_field_flags(map source);
@@ -39737,7 +39763,7 @@ _SL(_str_201, "at_exit failed", 14);
 _SL(_str_202, "fixed array index out of range (index: ", 39);
 _SL(_str_203, ", len: ", 7);
 _SL(_str_204, "slice index out of range for int: ", 34);
-_SL(_str_205, "967f2d3", 7);
+_SL(_str_205, "391792d", 7);
 _SL(_str_206, " unknown", 8);
 _SL(_str_207, "-0.0", 4);
 _SL(_str_208, "0.0", 3);
@@ -54999,7 +55025,7 @@ _SL(_str_15436, "str_start", 9);
 _SL(_str_15437, "str_end", 7);
 _SL(_str_15438, "str_slice", 9);
 _SL(_str_15439, "arr_base_opt", 12);
-_SL(_str_15440, "enum_str", 8);
+_SL(_str_15440, "enum_input", 10);
 _SL(_str_15441, "enum_val", 8);
 _SL(_str_15442, "enum_ok", 7);
 _SL(_str_15443, "enum_result", 11);
@@ -71896,8 +71922,8 @@ void c__FlatGen__add_native_source_context_wrapper(c__FlatGen* g, string source_
 	array_push(&wrapper_lines, &__arr_val_0);
 	__v_int __in_lhs_1 = c__c_native_source_context_depth(directives);
 	{
-		__v_int __discard_17027569468710905096_382826_382827 = 0;
-		for (; __discard_17027569468710905096_382826_382827 < __in_lhs_1; __discard_17027569468710905096_382826_382827++) {
+		__v_int __discard_17027569468710905096_383269_383270 = 0;
+		for (; __discard_17027569468710905096_383269_383270 < __in_lhs_1; __discard_17027569468710905096_383269_383270++) {
 			string __arr_val_2 = _str_1079;
 			array_push(&wrapper_lines, &__arr_val_2);
 		}
@@ -74855,6 +74881,9 @@ bool c__FlatGen__c_directives_provide_posix_socket_structs(c__FlatGen* g) {
 }
 
 bool c__FlatGen__c_directives_use_system_libc(c__FlatGen* g) {
+	if (g->extern_decls_system_libc != 0) {
+		return g->extern_decls_system_libc == 2;
+	}
 	if (g->target_libc_headers) {
 		return false;
 	}
@@ -75177,6 +75206,13 @@ void c__FlatGen__c_extern_forward_decls(c__FlatGen* g) {
 	if (g->native_function_aliases.data->count > 0) {
 		c__FlatGen__writeln(g, _str_9039);
 	}
+	i8 __if_val_0 = {0};
+	if (c__FlatGen__c_directives_use_system_libc(g)) {
+		__if_val_0 = (i8)(2);
+	} else {
+		__if_val_0 = (i8)(1);
+	}
+	g->extern_decls_system_libc = __if_val_0;
 	string cur_module = _str_181;
 	string cur_file = _str_34;
 	map decls = new_map(sizeof(string), sizeof(c__CExternForwardDecl), map_hash_string, map_eq_string, map_clone_string, map_free_string);
@@ -75186,29 +75222,29 @@ void c__FlatGen__c_extern_forward_decls(c__FlatGen* g) {
 	__v_int idx_count = (__v_int)((use_idx ? g->tc->top_level_idx.len : 0));
 	__v_int tail_start = (__v_int)((use_idx ? g->tc->top_level_idx_nodes_len : 0));
 	bool tail_from_index = g->type_metadata_nodes_ready && (g->top_level_node_ids.len > 0);
-	Array __if_val_0 = {0};
+	Array __if_val_1 = {0};
 	if (tail_from_index) {
-		__if_val_0 = array_slice(		g->top_level_node_ids, 		c__first_node_id_at_or_after(g->top_level_node_ids, tail_start), (		g->top_level_node_ids).len);
+		__if_val_1 = array_slice(		g->top_level_node_ids, 		c__first_node_id_at_or_after(g->top_level_node_ids, tail_start), (		g->top_level_node_ids).len);
 	} else {
-		__if_val_0 = __new_array_noscan(0, 0, sizeof(i32));
+		__if_val_1 = __new_array_noscan(0, 0, sizeof(i32));
 	}
-	Array tail_ids = __if_val_0;
+	Array tail_ids = __if_val_1;
 	__v_int tail_count = (__v_int)((tail_from_index ? tail_ids.len : g->a->nodes.len - tail_start));
 	__v_int total = idx_count + tail_count;
 	{
 		__v_int k = 0;
 		for (; k < total; k++) {
-			i32 __if_val_1 = {0};
+			i32 __if_val_2 = {0};
 			if (k < idx_count) {
-				__if_val_1 = (*(i32*)array_get(g->tc->top_level_idx, k));
+				__if_val_2 = (*(i32*)array_get(g->tc->top_level_idx, k));
 			} else {
 				if (tail_from_index) {
-					__if_val_1 = (__v_int)((*(i32*)array_get(tail_ids, k - idx_count)));
+					__if_val_2 = (__v_int)((*(i32*)array_get(tail_ids, k - idx_count)));
 				} else {
-					__if_val_1 = tail_start + (k - idx_count);
+					__if_val_2 = tail_start + (k - idx_count);
 				}
 			}
-			i32 i = __if_val_1;
+			i32 i = __if_val_2;
 			flat__Node node = (*(flat__Node*)array_get(g->a->nodes, i));
 			__v_int kind_id = c__node_kind_id(node);
 			if (kind_id == 77) {
@@ -75227,156 +75263,156 @@ void c__FlatGen__c_extern_forward_decls(c__FlatGen* g) {
 			if (kind_id != 76) {
 				continue;
 			}
-			string __if_val_2 = {0};
+			string __if_val_3 = {0};
 			if (string__starts_with(node.value, _str_1028)) {
-				__if_val_2 = node.value;
+				__if_val_3 = node.value;
 			} else {
-				__if_val_2 = string__plus(_str_1028, node.value);
+				__if_val_3 = string__plus(_str_1028, node.value);
 			}
-			string raw_name = __if_val_2;
+			string raw_name = __if_val_3;
 			string raw_cfn = c__FlatGen__cname(g, raw_name);
-			string __map_key_5 = raw_name;
-			void* __map_ptr_6 = map__get_check(&g->c_decl_abi_names, &__map_key_5);
-			string __map_val_7 = {0};
-			if (__map_ptr_6 != NULL) {
-				__map_val_7 = *(string*)(__map_ptr_6);
+			string __map_key_6 = raw_name;
+			void* __map_ptr_7 = map__get_check(&g->c_decl_abi_names, &__map_key_6);
+			string __map_val_8 = {0};
+			if (__map_ptr_7 != NULL) {
+				__map_val_8 = *(string*)(__map_ptr_7);
 			} else {
-				string __map_key_10 = c__qualify_name_in_module(cur_module, string__trim_string_left(node.value, _str_1028));
-				void* __map_ptr_11 = map__get_check(&g->c_decl_abi_names, &__map_key_10);
-				string __map_val_12 = {0};
-				if (__map_ptr_11 != NULL) {
-					__map_val_12 = *(string*)(__map_ptr_11);
+				string __map_key_11 = c__qualify_name_in_module(cur_module, string__trim_string_left(node.value, _str_1028));
+				void* __map_ptr_12 = map__get_check(&g->c_decl_abi_names, &__map_key_11);
+				string __map_val_13 = {0};
+				if (__map_ptr_12 != NULL) {
+					__map_val_13 = *(string*)(__map_ptr_12);
 				} else {
-					__map_val_12 = raw_cfn;
+					__map_val_13 = raw_cfn;
 				}
-				__map_val_7 = __map_val_12;
+				__map_val_8 = __map_val_13;
 			}
-			string mapped_cfn = __map_val_7;
+			string mapped_cfn = __map_val_8;
 			string cfn = c__FlatGen__c_extern_export_name(g, mapped_cfn);
-			bool shared_runtime_extern = g->needs_shared_runtime && ({string __map_key_13 = cfn;
-			map__exists(&c__c_shared_runtime_extern_symbols, &__map_key_13);});
-			if (c__FlatGen__has_used_fn_filter(g) && !(g->needs_thread_runtime && ({string __map_key_14 = cfn;
-			map__exists(&c__c_spawn_runtime_extern_symbols, &__map_key_14);})) && !shared_runtime_extern && !c__FlatGen__used_fn_contains(g, raw_name) && !c__FlatGen__used_fn_contains(g, raw_cfn) && !c__FlatGen__used_fn_contains(g, cfn) && ({string __map_key_15 = raw_name;
-			bool __map_zero_16 = false;
-			!*(bool*)(map__get(&referenced_c_externs, &__map_key_15, &__map_zero_16));}) && !(!(string__eq(cur_module, _str_181) || string__eq(cur_module, _str_1605)) && c__FlatGen__used_fn_contains(g, ({ string __v3_internal_symbol_join_0[3]; __v3_internal_symbol_join_0[0] = cur_module; __v3_internal_symbol_join_0[1] = _str_2; __v3_internal_symbol_join_0[2] = node.value; string_plus_many(3, __v3_internal_symbol_join_0); }))) && ({string __map_key_17 = raw_cfn;
-			bool __map_zero_18 = false;
-			!*(bool*)(map__get(&referenced_c_externs, &__map_key_17, &__map_zero_18));}) && ({string __map_key_19 = cfn;
-			bool __map_zero_20 = false;
-			!*(bool*)(map__get(&referenced_c_externs, &__map_key_19, &__map_zero_20));})) {
+			bool shared_runtime_extern = g->needs_shared_runtime && ({string __map_key_14 = cfn;
+			map__exists(&c__c_shared_runtime_extern_symbols, &__map_key_14);});
+			if (c__FlatGen__has_used_fn_filter(g) && !(g->needs_thread_runtime && ({string __map_key_15 = cfn;
+			map__exists(&c__c_spawn_runtime_extern_symbols, &__map_key_15);})) && !shared_runtime_extern && !c__FlatGen__used_fn_contains(g, raw_name) && !c__FlatGen__used_fn_contains(g, raw_cfn) && !c__FlatGen__used_fn_contains(g, cfn) && ({string __map_key_16 = raw_name;
+			bool __map_zero_17 = false;
+			!*(bool*)(map__get(&referenced_c_externs, &__map_key_16, &__map_zero_17));}) && !(!(string__eq(cur_module, _str_181) || string__eq(cur_module, _str_1605)) && c__FlatGen__used_fn_contains(g, ({ string __v3_internal_symbol_join_0[3]; __v3_internal_symbol_join_0[0] = cur_module; __v3_internal_symbol_join_0[1] = _str_2; __v3_internal_symbol_join_0[2] = node.value; string_plus_many(3, __v3_internal_symbol_join_0); }))) && ({string __map_key_18 = raw_cfn;
+			bool __map_zero_19 = false;
+			!*(bool*)(map__get(&referenced_c_externs, &__map_key_18, &__map_zero_19));}) && ({string __map_key_20 = cfn;
+			bool __map_zero_21 = false;
+			!*(bool*)(map__get(&referenced_c_externs, &__map_key_20, &__map_zero_21));})) {
 				continue;
 			}
-			string __map_key_21 = raw_name;
-			bool __map_zero_22 = false;
-			bool forced_extern = *(bool*)(map__get(&g->c_extern_forced_decls, &__map_key_21, &__map_zero_22)) || ({string __map_key_23 = raw_cfn;
-			bool __map_zero_24 = false;
-			*(bool*)(map__get(&g->c_extern_forced_decls, &__map_key_23, &__map_zero_24));}) || ({string __map_key_25 = cfn;
-			bool __map_zero_26 = false;
-			*(bool*)(map__get(&g->c_extern_forced_decls, &__map_key_25, &__map_zero_26));});
+			string __map_key_22 = raw_name;
+			bool __map_zero_23 = false;
+			bool forced_extern = *(bool*)(map__get(&g->c_extern_forced_decls, &__map_key_22, &__map_zero_23)) || ({string __map_key_24 = raw_cfn;
+			bool __map_zero_25 = false;
+			*(bool*)(map__get(&g->c_extern_forced_decls, &__map_key_24, &__map_zero_25));}) || ({string __map_key_26 = cfn;
+			bool __map_zero_27 = false;
+			*(bool*)(map__get(&g->c_extern_forced_decls, &__map_key_26, &__map_zero_27));});
 			if (!c__FlatGen__is_native_function_alias(g, cfn) && !forced_extern && !c__FlatGen__should_emit_c_extern_decl_from_file(g, cfn, cur_file, cur_module)) {
 				continue;
 			}
 			if (string__eq(cfn, _str_5120)) {
-				string __map_key_27 = c__c_libc_compat_syscall_decl_key;
-				bool __map_val_28 = true;
-				map__set(&g->libc_compat_fns, &__map_key_27, &__map_val_28);
+				string __map_key_28 = c__c_libc_compat_syscall_decl_key;
+				bool __map_val_29 = true;
+				map__set(&g->libc_compat_fns, &__map_key_28, &__map_val_29);
 			}
 			g->tc->cur_file = cur_file;
 			g->tc->cur_module = cur_module;
-			string __map_key_29 = cfn;
-			if (!map__exists(&decls, &__map_key_29)) {
-				string __arr_val_30 = cfn;
-				array_push(&names, &__arr_val_30);
+			string __map_key_30 = cfn;
+			if (!map__exists(&decls, &__map_key_30)) {
+				string __arr_val_31 = cfn;
+				array_push(&names, &__arr_val_31);
 			}
-			__v_int __if_val_31 = {0};
-			string __map_key_32 = cur_file;
-			bool __map_zero_33 = false;
-			if (*(bool*)(map__get(&g->cache_program_files, &__map_key_32, &__map_zero_33))) {
-				__if_val_31 = 1000;
+			__v_int __if_val_32 = {0};
+			string __map_key_33 = cur_file;
+			bool __map_zero_34 = false;
+			if (*(bool*)(map__get(&g->cache_program_files, &__map_key_33, &__map_zero_34))) {
+				__if_val_32 = 1000;
 			} else {
-				__if_val_31 = 0;
+				__if_val_32 = 0;
 			}
-			__v_int program_decl_priority = __if_val_31;
+			__v_int program_decl_priority = __if_val_32;
 			__v_int specificity = program_decl_priority + c__c_extern_decl_specificity(g->a, node);
-			string __map_key_34 = cfn;
-			if (!map__exists(&decls, &__map_key_34) || ({string __map_key_35 = cfn;
-			c__CExternForwardDecl __map_zero_36 = (c__CExternForwardDecl){.file = _str_34, .module_name = _str_34};
-			specificity > (*(c__CExternForwardDecl*)(map__get(&decls, &__map_key_35, &__map_zero_36))).specificity;})) {
-				string __map_key_37 = cfn;
-				c__CExternForwardDecl __map_val_38 = (c__CExternForwardDecl){.node_idx = i, .file = cur_file, .module_name = cur_module, .specificity = specificity};
-				map__set(&decls, &__map_key_37, &__map_val_38);
+			string __map_key_35 = cfn;
+			if (!map__exists(&decls, &__map_key_35) || ({string __map_key_36 = cfn;
+			c__CExternForwardDecl __map_zero_37 = (c__CExternForwardDecl){.file = _str_34, .module_name = _str_34};
+			specificity > (*(c__CExternForwardDecl*)(map__get(&decls, &__map_key_36, &__map_zero_37))).specificity;})) {
+				string __map_key_38 = cfn;
+				c__CExternForwardDecl __map_val_39 = (c__CExternForwardDecl){.node_idx = i, .file = cur_file, .module_name = cur_module, .specificity = specificity};
+				map__set(&decls, &__map_key_38, &__map_val_39);
 			}
 		}
 	}
 	{
-		__v_int __sort_n_39 = names.len;
-		Array __sort_buf_40 = array_new(		sizeof(string), __sort_n_39, __sort_n_39);
-		Array __sort_src_41 = names;
-		Array __sort_dst_42 = __sort_buf_40;
+		__v_int __sort_n_40 = names.len;
+		Array __sort_buf_41 = array_new(		sizeof(string), __sort_n_40, __sort_n_40);
+		Array __sort_src_42 = names;
+		Array __sort_dst_43 = __sort_buf_41;
 		{
-			__v_int __sort_w_44 = 1;
-			for (; __sort_w_44 < __sort_n_39; __sort_w_44 = (__v_int)(((__v_int)(			__sort_w_44)) << (1))) {
+			__v_int __sort_w_45 = 1;
+			for (; __sort_w_45 < __sort_n_40; __sort_w_45 = (__v_int)(((__v_int)(			__sort_w_45)) << (1))) {
 				{
-					__v_int __sort_lo_45 = 0;
-					for (; __sort_lo_45 < __sort_n_39; ) {
-						__v_int __sort_mid_46 = __sort_lo_45 + __sort_w_44;
-						if (__sort_mid_46 > __sort_n_39) {
-							__sort_mid_46 = __sort_n_39;
+					__v_int __sort_lo_46 = 0;
+					for (; __sort_lo_46 < __sort_n_40; ) {
+						__v_int __sort_mid_47 = __sort_lo_46 + __sort_w_45;
+						if (__sort_mid_47 > __sort_n_40) {
+							__sort_mid_47 = __sort_n_40;
 						}
-						__v_int __sort_hi_47 = __sort_mid_46 + __sort_w_44;
-						if (__sort_hi_47 > __sort_n_39) {
-							__sort_hi_47 = __sort_n_39;
+						__v_int __sort_hi_48 = __sort_mid_47 + __sort_w_45;
+						if (__sort_hi_48 > __sort_n_40) {
+							__sort_hi_48 = __sort_n_40;
 						}
-						__v_int __sort_i_48 = __sort_lo_45;
-						__v_int __sort_j_49 = __sort_mid_46;
-						__v_int __sort_k_50 = __sort_lo_45;
-						for (; (__sort_i_48 < __sort_mid_46) && (__sort_j_49 < __sort_hi_47); __sort_k_50++) {
-							if (string__lt((*((string*)((__sort_src_41).data) + (__sort_j_49))), (*((string*)((__sort_src_41).data) + (__sort_i_48))))) {
-								array_sort_move(__sort_dst_42.data, __sort_k_50, __sort_src_41.data, __sort_j_49, 1, sizeof(string));
-								__sort_j_49 = __sort_j_49 + 1;
+						__v_int __sort_i_49 = __sort_lo_46;
+						__v_int __sort_j_50 = __sort_mid_47;
+						__v_int __sort_k_51 = __sort_lo_46;
+						for (; (__sort_i_49 < __sort_mid_47) && (__sort_j_50 < __sort_hi_48); __sort_k_51++) {
+							if (string__lt((*((string*)((__sort_src_42).data) + (__sort_j_50))), (*((string*)((__sort_src_42).data) + (__sort_i_49))))) {
+								array_sort_move(__sort_dst_43.data, __sort_k_51, __sort_src_42.data, __sort_j_50, 1, sizeof(string));
+								__sort_j_50 = __sort_j_50 + 1;
 							} else {
-								array_sort_move(__sort_dst_42.data, __sort_k_50, __sort_src_41.data, __sort_i_48, 1, sizeof(string));
-								__sort_i_48 = __sort_i_48 + 1;
+								array_sort_move(__sort_dst_43.data, __sort_k_51, __sort_src_42.data, __sort_i_49, 1, sizeof(string));
+								__sort_i_49 = __sort_i_49 + 1;
 							}
 						}
-						if (__sort_i_48 < __sort_mid_46) {
-							array_sort_move(__sort_dst_42.data, __sort_k_50, __sort_src_41.data, __sort_i_48, __sort_mid_46 - __sort_i_48, sizeof(string));
+						if (__sort_i_49 < __sort_mid_47) {
+							array_sort_move(__sort_dst_43.data, __sort_k_51, __sort_src_42.data, __sort_i_49, __sort_mid_47 - __sort_i_49, sizeof(string));
 						} else {
-							if (__sort_j_49 < __sort_hi_47) {
-								array_sort_move(__sort_dst_42.data, __sort_k_50, __sort_src_41.data, __sort_j_49, __sort_hi_47 - __sort_j_49, sizeof(string));
+							if (__sort_j_50 < __sort_hi_48) {
+								array_sort_move(__sort_dst_43.data, __sort_k_51, __sort_src_42.data, __sort_j_50, __sort_hi_48 - __sort_j_50, sizeof(string));
 							}
 						}
-						__sort_lo_45 = __sort_hi_47;
+						__sort_lo_46 = __sort_hi_48;
 					}
 				}
-				Array __sort_swap_43 = __sort_src_41;
-				__sort_src_41 = __sort_dst_42;
-				__sort_dst_42 = __sort_swap_43;
+				Array __sort_swap_44 = __sort_src_42;
+				__sort_src_42 = __sort_dst_43;
+				__sort_dst_43 = __sort_swap_44;
 			}
 		}
-		if (__sort_src_41.data != names.data) {
-			array_sort_move(names.data, 0, __sort_src_41.data, 0, __sort_n_39, sizeof(string));
+		if (__sort_src_42.data != names.data) {
+			array_sort_move(names.data, 0, __sort_src_42.data, 0, __sort_n_40, sizeof(string));
 		}
-		array__free(&__sort_buf_40);
+		array__free(&__sort_buf_41);
 	}
 	0;
 	{
-		__v_int __for_idx_51 = 0;
-		for (; __for_idx_51 < names.len; __for_idx_51++) {
-			string name = *(string*)(array_get(names, __for_idx_51));
-			string __map_key_52 = name;
-			c__CExternForwardDecl __map_zero_53 = (c__CExternForwardDecl){.file = _str_34, .module_name = _str_34};
-			c__CExternForwardDecl decl = *(c__CExternForwardDecl*)(map__get(&decls, &__map_key_52, &__map_zero_53));
+		__v_int __for_idx_52 = 0;
+		for (; __for_idx_52 < names.len; __for_idx_52++) {
+			string name = *(string*)(array_get(names, __for_idx_52));
+			string __map_key_53 = name;
+			c__CExternForwardDecl __map_zero_54 = (c__CExternForwardDecl){.file = _str_34, .module_name = _str_34};
+			c__CExternForwardDecl decl = *(c__CExternForwardDecl*)(map__get(&decls, &__map_key_53, &__map_zero_54));
 			g->tc->cur_file = decl.file;
 			g->tc->cur_module = decl.module_name;
 			flat__Node node = (*(flat__Node*)array_get(g->a->nodes, decl.node_idx));
 			if (c__FlatGen__is_native_function_alias(g, name)) {
 				string original_name = string__substr(				name, 				17, (				name).len);
 				c__FlatGen__writeln(g, _str_9040);
-				string __map_key_54 = original_name;
-				bool __map_zero_55 = false;
-				if (*(bool*)(map__get(&g->c_extern_forced_decls, &__map_key_54, &__map_zero_55)) || ({string __map_key_56 = string__plus(_str_1028, original_name);
-				bool __map_zero_57 = false;
-				*(bool*)(map__get(&g->c_extern_forced_decls, &__map_key_56, &__map_zero_57));}) || c__FlatGen__should_emit_c_extern_decl_from_file(g, original_name, decl.file, decl.module_name)) {
+				string __map_key_55 = original_name;
+				bool __map_zero_56 = false;
+				if (*(bool*)(map__get(&g->c_extern_forced_decls, &__map_key_55, &__map_zero_56)) || ({string __map_key_57 = string__plus(_str_1028, original_name);
+				bool __map_zero_58 = false;
+				*(bool*)(map__get(&g->c_extern_forced_decls, &__map_key_57, &__map_zero_58));}) || c__FlatGen__should_emit_c_extern_decl_from_file(g, original_name, decl.file, decl.module_name)) {
 					c__FlatGen__writeln(g, c__FlatGen__cpp_c_linkage(g, c__FlatGen__c_extern_decl_line(g, node, original_name)));
 				}
 				c__FlatGen__writeln(g, ({ string __v3_internal_symbol_join_1[5]; __v3_internal_symbol_join_1[0] = _str_9041; __v3_internal_symbol_join_1[1] = original_name; __v3_internal_symbol_join_1[2] = _str_632; __v3_internal_symbol_join_1[3] = name; __v3_internal_symbol_join_1[4] = _str_1078; string_plus_many(5, __v3_internal_symbol_join_1); }));
@@ -75397,8 +75433,8 @@ void c__FlatGen__c_extern_forward_decls(c__FlatGen* g) {
 				c__FlatGen__writeln(g, _str_9042);
 				c__FlatGen__writeln(g, line);
 				c__FlatGen__writeln(g, _str_1079);
-			} else if (c__FlatGen__headerless_compiler_bootstrap(g) && ({string __map_key_58 = name;
-			map__exists(&c__c_winapi_extern_symbols, &__map_key_58);})) {
+			} else if (c__FlatGen__headerless_compiler_bootstrap(g) && ({string __map_key_59 = name;
+			map__exists(&c__c_winapi_extern_symbols, &__map_key_59);})) {
 				c__FlatGen__writeln(g, _str_5139);
 				c__FlatGen__writeln(g, line);
 				c__FlatGen__writeln(g, _str_1079);
@@ -75409,6 +75445,9 @@ void c__FlatGen__c_extern_forward_decls(c__FlatGen* g) {
 	}
 	if (names.len > 0) {
 		c__FlatGen__writeln(g, _str_34);
+	}
+	{
+		g->extern_decls_system_libc = 0;
 	}
 }
 
@@ -76295,15 +76334,35 @@ bool c__FlatGen__c_typedef_nil_call(c__FlatGen* g, i32 id) {
 }
 
 void c__FlatGen__cache_collect_declaration_refs(c__FlatGen* g, string source) {
-	map __in_lhs_0 = c__cache_c_identifier_refs(source);
-	for (int __mi_0 = 0; __mi_0 < (	__in_lhs_0).data->key_values.len; __mi_0++) {
-		if ((	__in_lhs_0).data->key_values.all_deleted && (	__in_lhs_0).data->key_values.all_deleted[__mi_0]) continue;
-		string name = *(string*)((	__in_lhs_0).data->key_values.keys + __mi_0 * (	__in_lhs_0).data->key_values.key_bytes);
-		name = string__clone(name);
-		bool _ = *(bool*)((	__in_lhs_0).data->key_values.values + __mi_0 * (	__in_lhs_0).data->key_values.value_bytes);
-		string __map_key_1 = name;
-		bool __map_val_2 = true;
-		map__set(&g->cache_decl_refs, &__map_key_1, &__map_val_2);
+	__v_int i = 0;
+	while (i < source.len) {
+		u8 c = (source).str[i];
+		if ((c == '"') || (c == '\'') || (c == '/')) {
+			__v_int next = c__cache_c_skip_literal_or_comment(source, i);
+			i = (__v_int)((next > i ? next : i + 1));
+			continue;
+		}
+		if (!(((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z')) || (c == '_'))) {
+			i++;
+			continue;
+		}
+		__v_int start = i;
+		i++;
+		while (i < source.len) {
+			u8 d = (source).str[i];
+			if (((d >= 'a') && (d <= 'z')) || ((d >= 'A') && (d <= 'Z')) || (d == '_') || ((d >= '0') && (d <= '9'))) {
+				i++;
+			} else {
+				break;
+			}
+		}
+		string name = tos(source.str + start, i - start);
+		string __map_key_0 = name;
+		if (!map__exists(&g->cache_decl_refs, &__map_key_0)) {
+			string __map_key_1 = string__clone(name);
+			bool __map_val_2 = true;
+			map__set(&g->cache_decl_refs, &__map_key_1, &__map_val_2);
+		}
 	}
 }
 
@@ -76604,18 +76663,19 @@ void c__FlatGen__cached_header_forward_decls(c__FlatGen* g) {
 			if ((node.kind != flat__NodeKind__fn_decl) || !string__ends_with(cur_file, _str_1804)) {
 				continue;
 			}
-			if (g->cache_decl_demand && ({string __map_key_2 = c__FlatGen__fn_c_name_in_module(g, cur_module, node.value);
-			bool __map_zero_3 = false;
-			!*(bool*)(map__get(&g->cache_decl_refs, &__map_key_2, &__map_zero_3));})) {
-				continue;
-			}
 			if (string__eq(cur_module, _str_1605) && string__eq(node.value, _str_8388)) {
 				continue;
 			}
 			if (!node.is_mut && (((flat__Node__generic_params(&node)).len > 0) || string__contains(node.value, _str_178))) {
 				continue;
 			}
-			c__FlatFnGenItem __arr_val_4 = (c__FlatFnGenItem){.node_id = (i32)(node_idx), .file = cur_file, .module = cur_module, .c_name = c__FlatGen__fn_c_name_in_module(g, cur_module, node.value)};
+			string c_name = c__FlatGen__fn_c_name_in_module(g, cur_module, node.value);
+			if (g->cache_decl_demand && ({string __map_key_2 = c_name;
+			bool __map_zero_3 = false;
+			!*(bool*)(map__get(&g->cache_decl_refs, &__map_key_2, &__map_zero_3));})) {
+				continue;
+			}
+			c__FlatFnGenItem __arr_val_4 = (c__FlatFnGenItem){.node_id = (i32)(node_idx), .file = cur_file, .module = cur_module, .c_name = c_name};
 			array_push(&items, &__arr_val_4);
 		}
 	}
@@ -77298,8 +77358,8 @@ __v_option_c__CallbackClosureTarget c__FlatGen__callback_closure_target(c__FlatG
 	}
 	i32 target_id = flat__FlatAst__child(g->a, &node, 1);
 	{
-		__v_int __discard_1684383903217808895_449022_449023 = 0;
-		for (; __discard_1684383903217808895_449022_449023 < 4; __discard_1684383903217808895_449022_449023++) {
+		__v_int __discard_1684383903217808895_449235_449236 = 0;
+		for (; __discard_1684383903217808895_449235_449236 < 4; __discard_1684383903217808895_449235_449236++) {
 			flat__Node target = (*(flat__Node*)array_get(g->a->nodes, (__v_int)(target_id)));
 			if (!((target.kind == flat__NodeKind__cast_expr) || (target.kind == flat__NodeKind__paren) || (target.kind == flat__NodeKind__expr_stmt)) || (target.children_count == 0)) {
 				break;
@@ -78364,8 +78424,8 @@ bool c__FlatGen__codegen_generic_fn_is_variadic(c__FlatGen* g, string base) {
 i32 c__FlatGen__collapsed_optional_literal(c__FlatGen* g, i32 id, types__Type* expected) {
 	i32 current = id;
 	{
-		__v_int __discard_1684383903217808895_476273_476274 = 0;
-		for (; __discard_1684383903217808895_476273_476274 < 4; __discard_1684383903217808895_476273_476274++) {
+		__v_int __discard_1684383903217808895_476486_476487 = 0;
+		for (; __discard_1684383903217808895_476486_476487 < 4; __discard_1684383903217808895_476486_476487++) {
 			__v_option_i32 __or_opt_0 = c__FlatGen__optional_literal_value_id(g, current);
 			i32 __or_val_1 = {0};
 			if (__or_opt_0.ok) {
@@ -78891,14 +78951,14 @@ void c__FlatGen__collect_checker_declaration_signature_types(c__FlatGen* g) {
 		string name = *(string*)((	g->tc->fn_ret_types).data->key_values.keys + __mi_0 * (	g->tc->fn_ret_types).data->key_values.key_bytes);
 		name = string__clone(name);
 		types__Type ret = *(types__Type*)((	g->tc->fn_ret_types).data->key_values.values + __mi_0 * (	g->tc->fn_ret_types).data->key_values.value_bytes);
-		if (g->cache_decl_demand && !c__FlatGen__cache_function_declaration_needed(g, name)) {
-			continue;
-		}
 		if (!c__type_reaches_decl_signature_typedef(&ret)) {
 			continue;
 		}
 		string __map_key_0 = name;
 		if (map__exists(&g->tc->fn_generic_params, &__map_key_0)) {
+			continue;
+		}
+		if (g->cache_decl_demand && !c__FlatGen__cache_function_declaration_needed(g, name)) {
 			continue;
 		}
 		if (!c__PreseedTypeSeen__insert(seen, &ret)) {
@@ -78911,11 +78971,11 @@ void c__FlatGen__collect_checker_declaration_signature_types(c__FlatGen* g) {
 		string name = *(string*)((	g->tc->fn_param_types).data->key_values.keys + __mi_1 * (	g->tc->fn_param_types).data->key_values.key_bytes);
 		name = string__clone(name);
 		Array params = *(Array*)((	g->tc->fn_param_types).data->key_values.values + __mi_1 * (	g->tc->fn_param_types).data->key_values.value_bytes);
-		if (g->cache_decl_demand && !c__FlatGen__cache_function_declaration_needed(g, name)) {
-			continue;
-		}
 		string __map_key_1 = name;
 		if (map__exists(&g->tc->fn_generic_params, &__map_key_1)) {
+			continue;
+		}
+		if (g->cache_decl_demand && (!c__types_reach_decl_signature_typedef(params) || !c__FlatGen__cache_function_declaration_needed(g, name))) {
 			continue;
 		}
 		{
@@ -83434,8 +83494,8 @@ Array c__FlatGen__const_emission_order(c__FlatGen* g) {
 		}
 	}
 	{
-		__v_int __discard_17027569468710905096_1025031_1025032 = 0;
-		for (; __discard_17027569468710905096_1025031_1025032 < 20; __discard_17027569468710905096_1025031_1025032++) {
+		__v_int __discard_17027569468710905096_1025556_1025557 = 0;
+		for (; __discard_17027569468710905096_1025556_1025557 < 20; __discard_17027569468710905096_1025556_1025557++) {
 			if (deferred.len == 0) {
 				break;
 			}
@@ -89376,8 +89436,8 @@ bool c__FlatGen__emit_preserved_c_directive_at(c__FlatGen* g, Array directives, 
 	}
 	__v_int __in_lhs_6 = c__c_lifted_include_context_depth(prefix);
 	{
-		__v_int __discard_17027569468710905096_408684_408685 = 0;
-		for (; __discard_17027569468710905096_408684_408685 < __in_lhs_6; __discard_17027569468710905096_408684_408685++) {
+		__v_int __discard_17027569468710905096_409127_409128 = 0;
+		for (; __discard_17027569468710905096_409127_409128 < __in_lhs_6; __discard_17027569468710905096_409127_409128++) {
 			c__FlatGen__writeln(g, _str_1079);
 		}
 	}
@@ -92103,8 +92163,8 @@ __v_option_string c__FlatGen__enum_receiver_method_name(c__FlatGen* g, types__En
 __v_option_u32 c__FlatGen__enum_selector_alias_target(c__FlatGen* g, u32 name_id) {
 	u32 cur = name_id;
 	{
-		__v_int __discard_17027569468710905096_454604_454605 = 0;
-		for (; __discard_17027569468710905096_454604_454605 < 16; __discard_17027569468710905096_454604_454605++) {
+		__v_int __discard_17027569468710905096_455047_455048 = 0;
+		for (; __discard_17027569468710905096_455047_455048 < 16; __discard_17027569468710905096_455047_455048++) {
 			__v_option_u32 __or_opt_0 = flat__SourceTypeBindings__type_id(&g->tc->type_aliases, cur);
 			u32 __or_val_1 = {0};
 			if (__or_opt_0.ok) {
@@ -95754,8 +95814,8 @@ Array c__FlatGen__fixed_storage_node_scan_bounds(c__FlatGen* g, __v_int max_jobs
 c__FixedStorageRefFileContext c__FlatGen__fixed_storage_ref_file_context(c__FlatGen* g, __v_int pos_id) {
 	__v_int file_id = pos_id;
 	{
-		__v_int __discard_17027569468710905096_554112_554113 = 0;
-		for (; __discard_17027569468710905096_554112_554113 < 8; __discard_17027569468710905096_554112_554113++) {
+		__v_int __discard_17027569468710905096_554555_554556 = 0;
+		for (; __discard_17027569468710905096_554555_554556 < 8; __discard_17027569468710905096_554555_554556++) {
 			__v_int __map_key_2 = file_id;
 			void* __map_ptr_3 = map__get_check(&g->a->template_call_sites, &__map_key_2);
 			token__Pos __map_val_4 = {0};
@@ -113000,8 +113060,8 @@ bool c__FlatGen__gen_interface_pointer_arg(c__FlatGen* g, i32 arg_id, types__Typ
 		types__Type expected_root = c__cgen_unalias_unwrap_all_pointers(&(types__Type[]){(*expected)}[0]);
 		if (((actual_root).typ == 20) && ((expected_root).typ == 20) && string__eq(types__TypeChecker__c_type(g->tc, &actual_root), types__TypeChecker__c_type(g->tc, &expected_root))) {
 			{
-				__v_int __discard_1684383903217808895_442686_442687 = expected_depth;
-				for (; __discard_1684383903217808895_442686_442687 < actual_depth; __discard_1684383903217808895_442686_442687++) {
+				__v_int __discard_1684383903217808895_442899_442900 = expected_depth;
+				for (; __discard_1684383903217808895_442899_442900 < actual_depth; __discard_1684383903217808895_442899_442900++) {
 					c__FlatGen__write(g, _str_909);
 				}
 			}
@@ -113233,15 +113293,15 @@ void c__FlatGen__gen_interpolation_part_assignments(c__FlatGen* g, Array parts, 
 
 void c__FlatGen__gen_is_expr_subject(c__FlatGen* g, i32 expr_id, __v_int extra_deref) {
 	{
-		__v_int __discard_17027569468710905096_509251_509252 = 0;
-		for (; __discard_17027569468710905096_509251_509252 < extra_deref; __discard_17027569468710905096_509251_509252++) {
+		__v_int __discard_17027569468710905096_509694_509695 = 0;
+		for (; __discard_17027569468710905096_509694_509695 < extra_deref; __discard_17027569468710905096_509694_509695++) {
 			c__FlatGen__write(g, _str_4924);
 		}
 	}
 	c__FlatGen__gen_expr(g, expr_id);
 	{
-		__v_int __discard_17027569468710905096_509320_509321 = 0;
-		for (; __discard_17027569468710905096_509320_509321 < extra_deref; __discard_17027569468710905096_509320_509321++) {
+		__v_int __discard_17027569468710905096_509763_509764 = 0;
+		for (; __discard_17027569468710905096_509763_509764 < extra_deref; __discard_17027569468710905096_509763_509764++) {
 			c__FlatGen__write(g, _str_28);
 		}
 	}
@@ -114909,29 +114969,29 @@ bool c__FlatGen__gen_method_value_closure(c__FlatGen* g, i32 selector_id, i32 ba
 	} else {
 		if (receiver_pointer_depth > base_pointer_depth) {
 			{
-				__v_int __discard_1684383903217808895_150532_150533 = base_pointer_depth;
-				for (; __discard_1684383903217808895_150532_150533 < receiver_pointer_depth; __discard_1684383903217808895_150532_150533++) {
+				__v_int __discard_1684383903217808895_150745_150746 = base_pointer_depth;
+				for (; __discard_1684383903217808895_150745_150746 < receiver_pointer_depth; __discard_1684383903217808895_150745_150746++) {
 					c__FlatGen__write(g, _str_4996);
 				}
 			}
 			c__FlatGen__gen_expr(g, base_id);
 			{
-				__v_int __discard_1684383903217808895_150637_150638 = base_pointer_depth;
-				for (; __discard_1684383903217808895_150637_150638 < receiver_pointer_depth; __discard_1684383903217808895_150637_150638++) {
+				__v_int __discard_1684383903217808895_150850_150851 = base_pointer_depth;
+				for (; __discard_1684383903217808895_150850_150851 < receiver_pointer_depth; __discard_1684383903217808895_150850_150851++) {
 					c__FlatGen__write(g, _str_28);
 				}
 			}
 		} else if (base_pointer_depth > receiver_pointer_depth) {
 			{
-				__v_int __discard_1684383903217808895_150776_150777 = receiver_pointer_depth;
-				for (; __discard_1684383903217808895_150776_150777 < base_pointer_depth; __discard_1684383903217808895_150776_150777++) {
+				__v_int __discard_1684383903217808895_150989_150990 = receiver_pointer_depth;
+				for (; __discard_1684383903217808895_150989_150990 < base_pointer_depth; __discard_1684383903217808895_150989_150990++) {
 					c__FlatGen__write(g, _str_4919);
 				}
 			}
 			c__FlatGen__gen_expr(g, base_id);
 			{
-				__v_int __discard_1684383903217808895_150881_150882 = receiver_pointer_depth;
-				for (; __discard_1684383903217808895_150881_150882 < base_pointer_depth; __discard_1684383903217808895_150881_150882++) {
+				__v_int __discard_1684383903217808895_151094_151095 = receiver_pointer_depth;
+				for (; __discard_1684383903217808895_151094_151095 < base_pointer_depth; __discard_1684383903217808895_151094_151095++) {
 					c__FlatGen__write(g, _str_28);
 				}
 			}
@@ -130594,8 +130654,8 @@ __v_option_string c__FlatGen__global_name_for_ident(c__FlatGen* g, string name) 
 __v_option_string c__FlatGen__global_scalar_static_initializer(c__FlatGen* g, i32 id, types__Type* typ) {
 	i32 value_id = id;
 	{
-		__v_int __discard_17027569468710905096_939865_939866 = 0;
-		for (; __discard_17027569468710905096_939865_939866 < 3; __discard_17027569468710905096_939865_939866++) {
+		__v_int __discard_17027569468710905096_940390_940391 = 0;
+		for (; __discard_17027569468710905096_940390_940391 < 3; __discard_17027569468710905096_940390_940391++) {
 			if (((__v_int)(value_id) < 0) || ((__v_int)(value_id) >= g->a->nodes.len)) {
 				break;
 			}
@@ -144026,8 +144086,8 @@ bool c__FlatGen__overflow_checks_active(c__FlatGen* g) {
 __v_option_types__Type c__FlatGen__owned_capture_context_type(c__FlatGen* g, i32 data_id) {
 	i32 current = data_id;
 	{
-		__v_int __discard_1684383903217808895_256516_256517 = 0;
-		for (; __discard_1684383903217808895_256516_256517 < 8; __discard_1684383903217808895_256516_256517++) {
+		__v_int __discard_1684383903217808895_256729_256730 = 0;
+		for (; __discard_1684383903217808895_256729_256730 < 8; __discard_1684383903217808895_256729_256730++) {
 			if (((__v_int)(current) < 0) || ((__v_int)(current) >= g->a->nodes.len)) {
 				return (__v_option_types__Type){.ok = false};
 			}
@@ -163618,8 +163678,11 @@ bool c__FlatGen__used_fn_contains_in_module_known(c__FlatGen* g, string name, st
 		return true;
 	}
 	if ((module_name.len == 0) || string__eq(module_name, _str_181) || string__eq(module_name, _str_1605)) {
+		if (!string__eq(name, dfn) && !string__eq(name, qfn) && c__FlatGen__used_fn_contains(g, name)) {
+			return true;
+		}
 		string cfn = c__FlatGen__cname(g, name);
-		return c__FlatGen__used_fn_contains(g, name) || c__FlatGen__used_fn_contains(g, cfn);
+		return !string__eq(cfn, dfn) && !string__eq(cfn, qfn) && c__FlatGen__used_fn_contains(g, cfn);
 	}
 	return false;
 }
@@ -164201,8 +164264,8 @@ bool c__FlatGen__voidptr_value_arg_needs_address(c__FlatGen* g, i32 arg_id, flat
 string c__FlatGen__voidptr_variadic_storage_c_type(c__FlatGen* g, types__Type* actual) {
 	types__Type clean = *actual;
 	{
-		__v_int __discard_1684383903217808895_566946_566947 = 0;
-		for (; __discard_1684383903217808895_566946_566947 < 8; __discard_1684383903217808895_566946_566947++) {
+		__v_int __discard_1684383903217808895_567159_567160 = 0;
+		for (; __discard_1684383903217808895_567159_567160 < 8; __discard_1684383903217808895_567159_567160++) {
 			if ((clean).typ == 23) {
 				clean = *clean.types__Alias.AliasDataRef->base_type;
 				continue;
@@ -165277,8 +165340,8 @@ void c__FlatGen__write_implicit_veb_ctx_param(c__FlatGen* g) {
 
 inline void c__FlatGen__write_indent(c__FlatGen* g) {
 	{
-		__v_int __discard_17027569468710905096_1064954_1064955 = 0;
-		for (; __discard_17027569468710905096_1064954_1064955 < g->indent; __discard_17027569468710905096_1064954_1064955++) {
+		__v_int __discard_17027569468710905096_1065479_1065480 = 0;
+		for (; __discard_17027569468710905096_1065479_1065480 < g->indent; __discard_17027569468710905096_1065479_1065480++) {
 			strings__Builder__write_u8(&g->sb, '\t');
 		}
 	}
@@ -170290,8 +170353,8 @@ multi_return_bool_bool c__c_header_objective_c_macro_value_state(string name, ma
 	string current = name;
 	map seen = new_map(sizeof(string), sizeof(bool), map_hash_string, map_eq_string, map_clone_string, map_free_string);
 	{
-		__v_int __discard_17027569468710905096_304360_304361 = 0;
-		for (; __discard_17027569468710905096_304360_304361 < 64; __discard_17027569468710905096_304360_304361++) {
+		__v_int __discard_17027569468710905096_304803_304804 = 0;
+		for (; __discard_17027569468710905096_304803_304804 < 64; __discard_17027569468710905096_304803_304804++) {
 			string __map_key_0 = current;
 			bool __map_zero_1 = false;
 			if (*(bool*)(map__get(&seen, &__map_key_0, &__map_zero_1))) {
@@ -170870,8 +170933,8 @@ string c__c_header_text_without_identifier(string text, string name) {
 			__v_int __slice_end_4 = token_start;
 			strings__Builder__write_string_borrowed(__slice_builder_1, string__substr_borrowed(__slice_source_2, __slice_start_3, __slice_end_4));
 			{
-				__v_int __discard_17027569468710905096_312489_312490 = token_start;
-				for (; __discard_17027569468710905096_312489_312490 < i; __discard_17027569468710905096_312489_312490++) {
+				__v_int __discard_17027569468710905096_312932_312933 = token_start;
+				for (; __discard_17027569468710905096_312932_312933 < i; __discard_17027569468710905096_312932_312933++) {
 					strings__Builder__write_u8(result, ' ');
 				}
 			}
@@ -173689,41 +173752,6 @@ string c__c_zstd_cache_header(string source) {
 	return string__plus(_str_5894, Array_string__join(sections, _str_0));
 }
 
-map c__cache_c_identifier_refs(string source) {
-	map refs = new_map(sizeof(string), sizeof(bool), map_hash_string, map_eq_string, map_clone_string, map_free_string);
-	__v_int i = 0;
-	while (i < source.len) {
-		u8 c = (source).str[i];
-		if ((c == '"') || (c == '\'') || (c == '/')) {
-			__v_int next = c__cache_c_skip_literal_or_comment(source, i);
-			i = (__v_int)((next > i ? next : i + 1));
-			continue;
-		}
-		if (!(((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z')) || (c == '_'))) {
-			i++;
-			continue;
-		}
-		__v_int start = i;
-		i++;
-		while (i < source.len) {
-			u8 d = (source).str[i];
-			if (((d >= 'a') && (d <= 'z')) || ((d >= 'A') && (d <= 'Z')) || (d == '_') || ((d >= '0') && (d <= '9'))) {
-				i++;
-			} else {
-				break;
-			}
-		}
-		string name = tos(source.str + start, i - start);
-		string __map_key_0 = name;
-		if (!map__exists(&refs, &__map_key_0)) {
-			string __map_key_1 = string__clone(name);
-			bool __map_val_2 = true;
-			map__set(&refs, &__map_key_1, &__map_val_2);
-		}
-	}
-	return refs;
-}
-
 __v_int c__cache_c_skip_literal_or_comment(string source, __v_int start) {
 	__v_int i = start;
 	if (((source).str[i] == '"') || ((source).str[i] == '\'')) {
@@ -174476,6 +174504,7 @@ map c__cache_program_file_set(flat__FlatAst* a, Array files) {
 Array c__cache_project_flag_groups(flat__FlatAst* a, string vroot, pref__Target target, map compile_values, map program_files) {
 	string vlib = string__plus(os__real_path(os__join_path_single(vroot, _str_367)), os__path_separator);
 	Array result = array_new(	sizeof(cache_refresh__FlagGroup), 0, 0);
+	map in_vlib = new_map(sizeof(string), sizeof(bool), map_hash_string, map_eq_string, map_clone_string, map_free_string);
 	Array __in_lhs_0 = c__cache_directive_flag_groups(a, vroot, target, compile_values, new_map(sizeof(__v_int), sizeof(bool), map_hash_int_w, map_eq_int_w, map_clone_int_w, map_free_nop));
 	{
 		__v_int __for_idx_1 = 0;
@@ -174483,11 +174512,27 @@ Array c__cache_project_flag_groups(flat__FlatAst* a, string vroot, pref__Target 
 			c__CFlagDirectiveGroup group = *(c__CFlagDirectiveGroup*)(array_get(__in_lhs_0, __for_idx_1));
 			string source = flat__FlatAst__real_source_path(a, group.source);
 			string __map_key_2 = source;
-			if (!map__exists(&program_files, &__map_key_2) && string__starts_with(os__real_path(source), vlib)) {
-				continue;
+			if (map__exists(&program_files, &__map_key_2)) {
+			} else {
+				string __map_key_3 = source;
+				void* __map_ptr_4 = map__get_check(&in_vlib, &__map_key_3);
+				if (__map_ptr_4 != NULL) {
+					bool source_in_vlib = *(bool*)(__map_ptr_4);
+					if (source_in_vlib) {
+						continue;
+					}
+				} else {
+					bool source_in_vlib = string__starts_with(os__real_path(source), vlib);
+					string __map_key_5 = source;
+					bool __map_val_6 = source_in_vlib;
+					map__set(&in_vlib, &__map_key_5, &__map_val_6);
+					if (source_in_vlib) {
+						continue;
+					}
+				}
 			}
-			cache_refresh__FlagGroup __arr_val_3 = (cache_refresh__FlagGroup){.flags = group.flags, .at_start = group.at_start, .in_main = group.in_main, .identity = _str_34};
-			array_push(&result, &__arr_val_3);
+			cache_refresh__FlagGroup __arr_val_7 = (cache_refresh__FlagGroup){.flags = group.flags, .at_start = group.at_start, .in_main = group.in_main, .identity = _str_34};
+			array_push(&result, &__arr_val_7);
 		}
 	}
 	return result;
@@ -175185,8 +175230,8 @@ __v_int c__cgen_type_pointer_depth(types__Type* t) {
 	types__Type cur = (*t);
 	__v_int depth = 0;
 	{
-		__v_int __discard_17027569468710905096_508596_508597 = 0;
-		for (; __discard_17027569468710905096_508596_508597 < 32; __discard_17027569468710905096_508596_508597++) {
+		__v_int __discard_17027569468710905096_509039_509040 = 0;
+		for (; __discard_17027569468710905096_509039_509040 < 32; __discard_17027569468710905096_509039_509040++) {
 			if ((cur).typ == 23) {
 				cur = *cur.types__Alias.AliasDataRef->base_type;
 				continue;
@@ -175331,8 +175376,8 @@ types__Type* c__cgen_unalias_type(types__Type* typ) {
 types__Type c__cgen_unalias_unwrap_all_pointers(types__Type* t) {
 	types__Type cur = (*t);
 	{
-		__v_int __discard_17027569468710905096_508864_508865 = 0;
-		for (; __discard_17027569468710905096_508864_508865 < 32; __discard_17027569468710905096_508864_508865++) {
+		__v_int __discard_17027569468710905096_509307_509308 = 0;
+		for (; __discard_17027569468710905096_509307_509308 < 32; __discard_17027569468710905096_509307_509308++) {
 			if ((cur).typ == 23) {
 				cur = *cur.types__Alias.AliasDataRef->base_type;
 				continue;
@@ -184429,6 +184474,19 @@ __v_int c__typeof_display_type_name_matching_paren(string text, __v_int v_open) 
 		}
 	}
 	return -1;
+}
+
+bool c__types_reach_decl_signature_typedef(Array list) {
+	{
+		__v_int __for_idx_0 = 0;
+		for (; __for_idx_0 < list.len; __for_idx_0++) {
+			types__Type t = *(types__Type*)(array_get(list, __for_idx_0));
+			if (c__type_reaches_decl_signature_typedef(&t)) {
+				return true;
+			}
+		}
+	}
+	return false;
 }
 
 void* c__unresolved_call_optional_thread(void* arg) {
@@ -194151,6 +194209,35 @@ Array driver__c_source_language_flags(Array flags) {
 	return result;
 }
 
+multi_return___v_int___v_int driver__c_source_line_bounds(string source, __v_int start) {
+	string rest = tos(source.str + start, source.len - start);
+	__v_int newline = string__index_u8(rest, '\n');
+	__v_int end = (__v_int)((newline < 0 ? source.len : start + newline));
+	string line = tos(source.str + start, end - start);
+	__v_int carriage = string__index_u8(line, '\r');
+	if (carriage >= 0) {
+		__v_int line_end = start + carriage;
+		if (((line_end + 1) < source.len) && (string__at(source, line_end + 1) == '\n')) {
+			return (multi_return___v_int___v_int){line_end, line_end + 2};
+		}
+		return (multi_return___v_int___v_int){line_end, line_end + 1};
+	}
+	return (multi_return___v_int___v_int){end, (__v_int)((newline < 0 ? source.len : end + 1))};
+}
+
+bool driver__c_source_line_ends_with_call_end(string line) {
+	__v_int last = driver__c_source_line_last_byte(line);
+	return (last >= 1) && (string__at(line, last) == ';') && (string__at(line, last - 1) == ')');
+}
+
+__v_int driver__c_source_line_last_byte(string line) {
+	__v_int last = line.len - 1;
+	while ((last >= 0) && ((string__at(line, last) == ' ') || ((string__at(line, last) >= '\t') && (string__at(line, last) <= '\r')))) {
+		last--;
+	}
+	return last;
+}
+
 string driver__c_source_object_compiler(string language, string c_compiler, bool use_platform_non_c_compiler, string target_os) {
 	if (use_platform_non_c_compiler && string__eq(language, _str_996)) {
 		return driver__v3_platform_c_compiler(target_os);
@@ -194543,6 +194630,26 @@ Array driver__cache_dependency_modules(driver__V3ModuleCacheState* state, Array 
 
 map driver__cache_function_reference_counts(string source, map candidates) {
 	map counts = new_map(sizeof(string), sizeof(u8), map_hash_string, map_eq_string, map_clone_string, map_free_string);
+	__v_int min_len = builtin__max_int;
+	__v_int max_len = 0;
+	bool first_bytes[256];
+	memmove(first_bytes, (bool[256]){0}, sizeof(first_bytes));
+	for (int __mi_0 = 0; __mi_0 < (	candidates).data->key_values.len; __mi_0++) {
+		if ((	candidates).data->key_values.all_deleted && (	candidates).data->key_values.all_deleted[__mi_0]) continue;
+		string name = *(string*)((	candidates).data->key_values.keys + __mi_0 * (	candidates).data->key_values.key_bytes);
+		name = string__clone(name);
+		bool _ = *(bool*)((	candidates).data->key_values.values + __mi_0 * (	candidates).data->key_values.value_bytes);
+		if (name.len == 0) {
+			continue;
+		}
+		if (name.len < min_len) {
+			min_len = name.len;
+		}
+		if (name.len > max_len) {
+			max_len = name.len;
+		}
+		first_bytes[(name).str[0]] = true;
+	}
 	__v_int start = -1;
 	{
 		__v_int i = 0;
@@ -194559,17 +194666,20 @@ map driver__cache_function_reference_counts(string source, map candidates) {
 			if (start < 0) {
 				continue;
 			}
-			string token = tos(source.str + start, i - start);
-			string __map_key_0 = token;
-			bool __map_zero_1 = false;
-			if (*(bool*)(map__get(&candidates, &__map_key_0, &__map_zero_1)) && ({string __map_key_2 = token;
-			u8 __map_zero_3 = 0;
-			*(u8*)(map__get(&counts, &__map_key_2, &__map_zero_3)) < 2;})) {
-				string __map_key_4 = token;
-				u8 __map_zero_6 = 0;
-				u8 __map_val_5 = *(u8*)(map__get(&counts, &__map_key_4, &__map_zero_6));
-				__map_val_5 = __map_val_5 + 1;
-				map__set(&counts, &__map_key_4, &__map_val_5);
+			__v_int token_len = i - start;
+			if ((token_len >= min_len) && (token_len <= max_len) && first_bytes[(source).str[start]]) {
+				string token = tos(source.str + start, token_len);
+				string __map_key_0 = token;
+				bool __map_zero_1 = false;
+				if (*(bool*)(map__get(&candidates, &__map_key_0, &__map_zero_1)) && ({string __map_key_2 = token;
+				u8 __map_zero_3 = 0;
+				*(u8*)(map__get(&counts, &__map_key_2, &__map_zero_3)) < 2;})) {
+					string __map_key_4 = token;
+					u8 __map_zero_6 = 0;
+					u8 __map_val_5 = *(u8*)(map__get(&counts, &__map_key_4, &__map_zero_6));
+					__map_val_5 = __map_val_5 + 1;
+					map__set(&counts, &__map_key_4, &__map_val_5);
+				}
 			}
 			start = -1;
 		}
@@ -195659,6 +195769,10 @@ string driver__cached_file_signature(map* file_signatures, string path) {
 }
 
 string driver__cached_native_function_prototype_name(string line) {
+	__v_int last = driver__c_source_line_last_byte(line);
+	if ((last < 0) || (string__at(line, last) != ';')) {
+		return _str_34;
+	}
 	string clean = string__trim_space(line);
 	if (!string__ends_with(clean, _str_1078) || !string__contains(clean, _str_160) || string__starts_with(clean, _str_983)) {
 		return _str_34;
@@ -196196,27 +196310,23 @@ flat__Node driver__clone_flat_node_owned(flat__Node node) {
 }
 
 map driver__clone_int_string_map(map values) {
-	map cloned = new_map(sizeof(__v_int), sizeof(string), map_hash_int_w, map_eq_int_w, map_clone_int_w, map_free_nop);
-	for (int __mi_0 = 0; __mi_0 < (	values).data->key_values.len; __mi_0++) {
-		if ((	values).data->key_values.all_deleted && (	values).data->key_values.all_deleted[__mi_0]) continue;
-		__v_int idx = *(__v_int*)((	values).data->key_values.keys + __mi_0 * (	values).data->key_values.key_bytes);
-		string value = *(string*)((	values).data->key_values.values + __mi_0 * (	values).data->key_values.value_bytes);
-		__v_int __map_key_0 = idx;
-		string __map_val_1 = string__clone(value);
-		map__set(&cloned, &__map_key_0, &__map_val_1);
+	map cloned = map__clone(&values);
+	for (int __mi_1 = 0; __mi_1 < (	cloned).data->key_values.len; __mi_1++) {
+		if ((	cloned).data->key_values.all_deleted && (	cloned).data->key_values.all_deleted[__mi_1]) continue;
+		__v_int __for_idx_0 = *(__v_int*)((	cloned).data->key_values.keys + __mi_1 * (	cloned).data->key_values.key_bytes);
+		string* value = (string*)((	cloned).data->key_values.values + __mi_1 * (	cloned).data->key_values.value_bytes);
+		*value = string__clone(*value);
 	}
 	return cloned;
 }
 
 map driver__clone_int_type_map(map values) {
-	map cloned = new_map(sizeof(__v_int), sizeof(types__Type), map_hash_int_w, map_eq_int_w, map_clone_int_w, map_free_nop);
-	for (int __mi_0 = 0; __mi_0 < (	values).data->key_values.len; __mi_0++) {
-		if ((	values).data->key_values.all_deleted && (	values).data->key_values.all_deleted[__mi_0]) continue;
-		__v_int idx = *(__v_int*)((	values).data->key_values.keys + __mi_0 * (	values).data->key_values.key_bytes);
-		types__Type value = *(types__Type*)((	values).data->key_values.values + __mi_0 * (	values).data->key_values.value_bytes);
-		__v_int __map_key_0 = idx;
-		types__Type __map_val_1 = types__clone_owned_type(&value);
-		map__set(&cloned, &__map_key_0, &__map_val_1);
+	map cloned = map__clone(&values);
+	for (int __mi_1 = 0; __mi_1 < (	cloned).data->key_values.len; __mi_1++) {
+		if ((	cloned).data->key_values.all_deleted && (	cloned).data->key_values.all_deleted[__mi_1]) continue;
+		__v_int __for_idx_0 = *(__v_int*)((	cloned).data->key_values.keys + __mi_1 * (	cloned).data->key_values.key_bytes);
+		types__Type* value = (types__Type*)((	cloned).data->key_values.values + __mi_1 * (	cloned).data->key_values.value_bytes);
+		*value = types__clone_owned_type(&*value);
 	}
 	return cloned;
 }
@@ -196249,18 +196359,7 @@ Array driver__clone_scoped_transform_regions(Array regions) {
 }
 
 map driver__clone_string_bool_map(map values) {
-	map cloned = new_map(sizeof(string), sizeof(bool), map_hash_string, map_eq_string, map_clone_string, map_free_string);
-	map__reserve(&cloned, (u32)(values.data->count));
-	for (int __mi_0 = 0; __mi_0 < (	values).data->key_values.len; __mi_0++) {
-		if ((	values).data->key_values.all_deleted && (	values).data->key_values.all_deleted[__mi_0]) continue;
-		string key = *(string*)((	values).data->key_values.keys + __mi_0 * (	values).data->key_values.key_bytes);
-		key = string__clone(key);
-		bool value = *(bool*)((	values).data->key_values.values + __mi_0 * (	values).data->key_values.value_bytes);
-		string __map_key_0 = key;
-		bool __map_val_1 = value;
-		map__set(&cloned, &__map_key_0, &__map_val_1);
-	}
-	return cloned;
+	return map__clone(&values);
 }
 
 Array driver__clone_string_list(Array values) {
@@ -196294,15 +196393,12 @@ map driver__clone_string_list_map(map values) {
 }
 
 map driver__clone_string_string_map(map values) {
-	map cloned = new_map(sizeof(string), sizeof(string), map_hash_string, map_eq_string, map_clone_string, map_free_string);
-	for (int __mi_0 = 0; __mi_0 < (	values).data->key_values.len; __mi_0++) {
-		if ((	values).data->key_values.all_deleted && (	values).data->key_values.all_deleted[__mi_0]) continue;
-		string key = *(string*)((	values).data->key_values.keys + __mi_0 * (	values).data->key_values.key_bytes);
-		key = string__clone(key);
-		string value = *(string*)((	values).data->key_values.values + __mi_0 * (	values).data->key_values.value_bytes);
-		string __map_key_0 = key;
-		string __map_val_1 = string__clone(value);
-		map__set(&cloned, &__map_key_0, &__map_val_1);
+	map cloned = map__clone(&values);
+	for (int __mi_1 = 0; __mi_1 < (	cloned).data->key_values.len; __mi_1++) {
+		if ((	cloned).data->key_values.all_deleted && (	cloned).data->key_values.all_deleted[__mi_1]) continue;
+		string __for_idx_0 = *(string*)((	cloned).data->key_values.keys + __mi_1 * (	cloned).data->key_values.key_bytes);
+		string* value = (string*)((	cloned).data->key_values.values + __mi_1 * (	cloned).data->key_values.value_bytes);
+		*value = string__clone(*value);
 	}
 	return cloned;
 }
@@ -200281,8 +200377,8 @@ map driver__implicit_known_field_selectors(flat__FlatAst* a, __v_int start, __v_
 				bool dropped = false;
 				__v_int __in_lhs_16 = declared + 1;
 				{
-					__v_int __discard_15215236722831141574_880427_880428 = 0;
-					for (; __discard_15215236722831141574_880427_880428 < __in_lhs_16; __discard_15215236722831141574_880427_880428++) {
+					__v_int __discard_15215236722831141574_884663_884664 = 0;
+					for (; __discard_15215236722831141574_884663_884664 < __in_lhs_16; __discard_15215236722831141574_884663_884664++) {
 						bool changed = false;
 						array__clear(&untyped);
 						{
@@ -200501,8 +200597,8 @@ Array driver__implicit_multi_value_types(u32 raw_id, driver__ImplicitFieldScanIn
 u32 driver__implicit_normalize_type(u32 raw_id, driver__ImplicitFieldScanIndex v_index) {
 	u32 typ_id = driver__implicit_trimmed_type_id(raw_id);
 	{
-		__v_int __discard_15215236722831141574_899002_899003 = 0;
-		for (; __discard_15215236722831141574_899002_899003 < 12; __discard_15215236722831141574_899002_899003++) {
+		__v_int __discard_15215236722831141574_903238_903239 = 0;
+		for (; __discard_15215236722831141574_903238_903239 < 12; __discard_15215236722831141574_903238_903239++) {
 			bool changed = false;
 			{
 				__v_int __for_idx_0 = 0;
@@ -201805,13 +201901,13 @@ bool driver__input_owns_builtin_bundle_module(string input_file, string vroot) {
 }
 
 bool driver__input_uses_minimal_literal_output_builtin(string input_file, pref__Preferences* prefs, bool is_test_command, bool is_checker_fixture) {
-	if (!(string__eq(prefs->backend, _str_4) || string__eq(prefs->backend, _str_224))) {
+	if (!string__eq(prefs->backend, _str_4) && !driver__is_native_ssa_backend(prefs->backend)) {
 		return false;
 	}
 	if (prefs->output_cross_c || !(string__eq(prefs->target.os, _str_741) || string__eq(prefs->target.os, _str_739) || string__eq(prefs->target.os, _str_743) || string__eq(prefs->target.os, _str_744) || string__eq(prefs->target.os, _str_745) || string__eq(prefs->target.os, _str_746) || string__eq(prefs->target.os, _str_749) || string__eq(prefs->target.os, _str_751) || string__eq(prefs->target.os, _str_742) || string__eq(prefs->target.os, _str_747) || string__eq(prefs->target.os, _str_748) || string__eq(prefs->target.os, _str_740) || string__eq(prefs->target.os, _str_750) || string__eq(prefs->target.os, _str_752) || string__eq(prefs->target.os, _str_754)) || is_test_command || is_checker_fixture || !(string__ends_with(input_file, _str_281) || string__ends_with(input_file, _str_317)) || !os__is_file(input_file) || driver__is_v3_test_file(input_file, prefs->backend, prefs->target)) {
 		return false;
 	}
-	if (string__eq(prefs->backend, _str_224) && (!(string__eq(prefs->target.os, _str_741) || string__eq(prefs->target.os, _str_739)) || prefs->is_shared || prefs->is_livemain || prefs->is_liveshared || (prefs->hot_fn.len > 0) || ({bool __any_0 = false;
+	if (driver__is_native_ssa_backend(prefs->backend) && (!(string__eq(prefs->target.os, _str_741) || string__eq(prefs->target.os, _str_739)) || prefs->is_shared || prefs->is_livemain || prefs->is_liveshared || (prefs->hot_fn.len > 0) || ({bool __any_0 = false;
 	{
 		__v_int __any_idx_1 = 0;
 		for (; __any_idx_1 < prefs->user_defines.len; __any_idx_1++) {
@@ -202191,6 +202287,10 @@ bool driver__is_linux_wayland_only_session(string target_os, string display, str
 bool driver__is_minimal_literal_output_builtin_file(string path) {
 	string __in_lhs_0 = os__file_name(path);
 	return string__eq(__in_lhs_0, _str_2036) || string__eq(__in_lhs_0, _str_2037) || string__eq(__in_lhs_0, _str_2038) || string__eq(__in_lhs_0, _str_2039) || string__eq(__in_lhs_0, _str_2040) || string__eq(__in_lhs_0, _str_2041) || string__eq(__in_lhs_0, _str_2042) || string__eq(__in_lhs_0, _str_2043) || string__eq(__in_lhs_0, _str_2044) || string__eq(__in_lhs_0, _str_2045) || string__eq(__in_lhs_0, _str_2046) || string__eq(__in_lhs_0, _str_2047) || string__eq(__in_lhs_0, _str_2048) || string__eq(__in_lhs_0, _str_2049) || string__eq(__in_lhs_0, _str_2050) || string__eq(__in_lhs_0, _str_2051) || string__eq(__in_lhs_0, _str_2052) || string__eq(__in_lhs_0, _str_2053) || string__eq(__in_lhs_0, _str_2054) || string__eq(__in_lhs_0, _str_2055) || string__eq(__in_lhs_0, _str_2056) || string__eq(__in_lhs_0, _str_2057) || string__eq(__in_lhs_0, _str_2058) || string__eq(__in_lhs_0, _str_2059) || string__eq(__in_lhs_0, _str_2060) || string__eq(__in_lhs_0, _str_2061) || string__eq(__in_lhs_0, _str_2062) || string__eq(__in_lhs_0, _str_2063) || string__eq(__in_lhs_0, _str_2064) || string__eq(__in_lhs_0, _str_2065) || string__eq(__in_lhs_0, _str_2066) || string__eq(__in_lhs_0, _str_2067) || string__eq(__in_lhs_0, _str_2068) || string__eq(__in_lhs_0, _str_2069) || string__eq(__in_lhs_0, _str_2070);
+}
+
+bool driver__is_native_ssa_backend(string backend) {
+	return string__eq(backend, _str_224) || string__eq(backend, _str_225);
 }
 
 bool driver__is_supported_test_harness_fn(flat__FlatAst* a, types__TypeChecker* tc, flat__Node* node) {
@@ -205109,8 +205209,8 @@ __v_option_string driver__nearest_vroot_for_path(string path) {
 		dir = os__dir(dir);
 	}
 	{
-		__v_int __discard_15215236722831141574_786284_786285 = 0;
-		for (; __discard_15215236722831141574_786284_786285 < 8; __discard_15215236722831141574_786284_786285++) {
+		__v_int __discard_15215236722831141574_790520_790521 = 0;
+		for (; __discard_15215236722831141574_790520_790521 < 8; __discard_15215236722831141574_790520_790521++) {
 			if (driver__is_valid_vroot(dir)) {
 				return (__v_option_string){.ok = true, .value = dir};
 			}
@@ -207229,126 +207329,147 @@ void driver__promote_scoped_node(flat__Node* node, void* scope) {
 }
 
 void driver__promote_scoped_signatures(types__TypeChecker* tc, Array original_name_list, void* _scope) {
-	map original_names = new_map(sizeof(string), sizeof(bool), map_hash_string, map_eq_string, map_clone_string, map_free_string);
-	{
-		__v_int __for_idx_0 = 0;
-		for (; __for_idx_0 < original_name_list.len; __for_idx_0++) {
-			string name = *(string*)(array_get(original_name_list, __for_idx_0));
-			string __map_key_1 = name;
-			bool __map_val_2 = true;
-			map__set(&original_names, &__map_key_1, &__map_val_2);
-		}
-	}
 	Array added_names = array_new(	sizeof(string), 0, 0);
+	bool originals_in_place = true;
+	__v_int next_original = 0;
 	for (int __mi_0 = 0; __mi_0 < (	tc->fn_ret_types).data->key_values.len; __mi_0++) {
 		if ((	tc->fn_ret_types).data->key_values.all_deleted && (	tc->fn_ret_types).data->key_values.all_deleted[__mi_0]) continue;
 		string name = *(string*)((	tc->fn_ret_types).data->key_values.keys + __mi_0 * (	tc->fn_ret_types).data->key_values.key_bytes);
 		name = string__clone(name);
 		types__Type _ = *(types__Type*)((	tc->fn_ret_types).data->key_values.values + __mi_0 * (	tc->fn_ret_types).data->key_values.value_bytes);
-		string __map_key_3 = name;
-		if (!map__exists(&original_names, &__map_key_3)) {
-			string __arr_val_4 = name;
-			array_push(&added_names, &__arr_val_4);
+		if (next_original < original_name_list.len) {
+			if (!string__eq(name, (*(string*)array_get(original_name_list, next_original)))) {
+				originals_in_place = false;
+				break;
+			}
+			next_original++;
+			continue;
+		}
+		string __arr_val_0 = name;
+		array_push(&added_names, &__arr_val_0);
+	}
+	if (!originals_in_place || (next_original < original_name_list.len)) {
+		map original_names = new_map(sizeof(string), sizeof(bool), map_hash_string, map_eq_string, map_clone_string, map_free_string);
+		{
+			__v_int __for_idx_1 = 0;
+			for (; __for_idx_1 < original_name_list.len; __for_idx_1++) {
+				string name = *(string*)(array_get(original_name_list, __for_idx_1));
+				string __map_key_2 = name;
+				bool __map_val_3 = true;
+				map__set(&original_names, &__map_key_2, &__map_val_3);
+			}
+		}
+		added_names = array_new(		sizeof(string), 0, 0);
+		for (int __mi_1 = 0; __mi_1 < (		tc->fn_ret_types).data->key_values.len; __mi_1++) {
+			if ((		tc->fn_ret_types).data->key_values.all_deleted && (		tc->fn_ret_types).data->key_values.all_deleted[__mi_1]) continue;
+			string name = *(string*)((		tc->fn_ret_types).data->key_values.keys + __mi_1 * (		tc->fn_ret_types).data->key_values.key_bytes);
+			name = string__clone(name);
+			types__Type _ = *(types__Type*)((		tc->fn_ret_types).data->key_values.values + __mi_1 * (		tc->fn_ret_types).data->key_values.value_bytes);
+			string __map_key_4 = name;
+			if (!map__exists(&original_names, &__map_key_4)) {
+				string __arr_val_5 = name;
+				array_push(&added_names, &__arr_val_5);
+			}
 		}
 	}
 	{
-		__v_int __sort_n_5 = added_names.len;
-		Array __sort_buf_6 = array_new(		sizeof(string), __sort_n_5, __sort_n_5);
-		Array __sort_src_7 = added_names;
-		Array __sort_dst_8 = __sort_buf_6;
+		__v_int __sort_n_6 = added_names.len;
+		Array __sort_buf_7 = array_new(		sizeof(string), __sort_n_6, __sort_n_6);
+		Array __sort_src_8 = added_names;
+		Array __sort_dst_9 = __sort_buf_7;
 		{
-			__v_int __sort_w_10 = 1;
-			for (; __sort_w_10 < __sort_n_5; __sort_w_10 = (__v_int)(((__v_int)(			__sort_w_10)) << (1))) {
+			__v_int __sort_w_11 = 1;
+			for (; __sort_w_11 < __sort_n_6; __sort_w_11 = (__v_int)(((__v_int)(			__sort_w_11)) << (1))) {
 				{
-					__v_int __sort_lo_11 = 0;
-					for (; __sort_lo_11 < __sort_n_5; ) {
-						__v_int __sort_mid_12 = __sort_lo_11 + __sort_w_10;
-						if (__sort_mid_12 > __sort_n_5) {
-							__sort_mid_12 = __sort_n_5;
+					__v_int __sort_lo_12 = 0;
+					for (; __sort_lo_12 < __sort_n_6; ) {
+						__v_int __sort_mid_13 = __sort_lo_12 + __sort_w_11;
+						if (__sort_mid_13 > __sort_n_6) {
+							__sort_mid_13 = __sort_n_6;
 						}
-						__v_int __sort_hi_13 = __sort_mid_12 + __sort_w_10;
-						if (__sort_hi_13 > __sort_n_5) {
-							__sort_hi_13 = __sort_n_5;
+						__v_int __sort_hi_14 = __sort_mid_13 + __sort_w_11;
+						if (__sort_hi_14 > __sort_n_6) {
+							__sort_hi_14 = __sort_n_6;
 						}
-						__v_int __sort_i_14 = __sort_lo_11;
-						__v_int __sort_j_15 = __sort_mid_12;
-						__v_int __sort_k_16 = __sort_lo_11;
-						for (; (__sort_i_14 < __sort_mid_12) && (__sort_j_15 < __sort_hi_13); __sort_k_16++) {
-							if (string__lt((*((string*)((__sort_src_7).data) + (__sort_j_15))), (*((string*)((__sort_src_7).data) + (__sort_i_14))))) {
-								array_sort_move(__sort_dst_8.data, __sort_k_16, __sort_src_7.data, __sort_j_15, 1, sizeof(string));
-								__sort_j_15 = __sort_j_15 + 1;
+						__v_int __sort_i_15 = __sort_lo_12;
+						__v_int __sort_j_16 = __sort_mid_13;
+						__v_int __sort_k_17 = __sort_lo_12;
+						for (; (__sort_i_15 < __sort_mid_13) && (__sort_j_16 < __sort_hi_14); __sort_k_17++) {
+							if (string__lt((*((string*)((__sort_src_8).data) + (__sort_j_16))), (*((string*)((__sort_src_8).data) + (__sort_i_15))))) {
+								array_sort_move(__sort_dst_9.data, __sort_k_17, __sort_src_8.data, __sort_j_16, 1, sizeof(string));
+								__sort_j_16 = __sort_j_16 + 1;
 							} else {
-								array_sort_move(__sort_dst_8.data, __sort_k_16, __sort_src_7.data, __sort_i_14, 1, sizeof(string));
-								__sort_i_14 = __sort_i_14 + 1;
+								array_sort_move(__sort_dst_9.data, __sort_k_17, __sort_src_8.data, __sort_i_15, 1, sizeof(string));
+								__sort_i_15 = __sort_i_15 + 1;
 							}
 						}
-						if (__sort_i_14 < __sort_mid_12) {
-							array_sort_move(__sort_dst_8.data, __sort_k_16, __sort_src_7.data, __sort_i_14, __sort_mid_12 - __sort_i_14, sizeof(string));
+						if (__sort_i_15 < __sort_mid_13) {
+							array_sort_move(__sort_dst_9.data, __sort_k_17, __sort_src_8.data, __sort_i_15, __sort_mid_13 - __sort_i_15, sizeof(string));
 						} else {
-							if (__sort_j_15 < __sort_hi_13) {
-								array_sort_move(__sort_dst_8.data, __sort_k_16, __sort_src_7.data, __sort_j_15, __sort_hi_13 - __sort_j_15, sizeof(string));
+							if (__sort_j_16 < __sort_hi_14) {
+								array_sort_move(__sort_dst_9.data, __sort_k_17, __sort_src_8.data, __sort_j_16, __sort_hi_14 - __sort_j_16, sizeof(string));
 							}
 						}
-						__sort_lo_11 = __sort_hi_13;
+						__sort_lo_12 = __sort_hi_14;
 					}
 				}
-				Array __sort_swap_9 = __sort_src_7;
-				__sort_src_7 = __sort_dst_8;
-				__sort_dst_8 = __sort_swap_9;
+				Array __sort_swap_10 = __sort_src_8;
+				__sort_src_8 = __sort_dst_9;
+				__sort_dst_9 = __sort_swap_10;
 			}
 		}
-		if (__sort_src_7.data != added_names.data) {
-			array_sort_move(added_names.data, 0, __sort_src_7.data, 0, __sort_n_5, sizeof(string));
+		if (__sort_src_8.data != added_names.data) {
+			array_sort_move(added_names.data, 0, __sort_src_8.data, 0, __sort_n_6, sizeof(string));
 		}
-		array__free(&__sort_buf_6);
+		array__free(&__sort_buf_7);
 	}
 	0;
 	{
-		__v_int __for_idx_17 = 0;
-		for (; __for_idx_17 < added_names.len; __for_idx_17++) {
-			string name = *(string*)(array_get(added_names, __for_idx_17));
-			string __map_key_20 = name;
-			void* __map_ptr_21 = map__get_check(&tc->fn_ret_types, &__map_key_20);
-			types__Type __map_val_22 = {0};
-			if (__map_ptr_21 != NULL) {
-				__map_val_22 = *(types__Type*)(__map_ptr_21);
+		__v_int __for_idx_18 = 0;
+		for (; __for_idx_18 < added_names.len; __for_idx_18++) {
+			string name = *(string*)(array_get(added_names, __for_idx_18));
+			string __map_key_21 = name;
+			void* __map_ptr_22 = map__get_check(&tc->fn_ret_types, &__map_key_21);
+			types__Type __map_val_23 = {0};
+			if (__map_ptr_22 != NULL) {
+				__map_val_23 = *(types__Type*)(__map_ptr_22);
 			} else {
 				continue;
 			}
-			types__Type ret = types__clone_owned_type(&__map_val_22);
-			Array __if_val_23 = {0};
-			string __map_key_24 = name;
-			void* __map_ptr_25 = map__get_check(&tc->fn_param_types, &__map_key_24);
-			if (__map_ptr_25 != NULL) {
-				Array values = *(Array*)(__map_ptr_25);
-				__if_val_23 = types__clone_owned_types(values);
+			types__Type ret = types__clone_owned_type(&__map_val_23);
+			Array __if_val_24 = {0};
+			string __map_key_25 = name;
+			void* __map_ptr_26 = map__get_check(&tc->fn_param_types, &__map_key_25);
+			if (__map_ptr_26 != NULL) {
+				Array values = *(Array*)(__map_ptr_26);
+				__if_val_24 = types__clone_owned_types(values);
 			} else {
-				__if_val_23 = array_new(				sizeof(types__Type), 0, 0);
+				__if_val_24 = array_new(				sizeof(types__Type), 0, 0);
 			}
-			Array params = __if_val_23;
-			string __map_key_26 = name;
-			bool __map_zero_27 = false;
-			bool variadic = *(bool*)(map__get(&tc->fn_variadic, &__map_key_26, &__map_zero_27));
-			string __map_key_28 = name;
-			bool __map_zero_29 = false;
-			bool specialized = *(bool*)(map__get(&tc->specialized_generic_fns, &__map_key_28, &__map_zero_29));
+			Array params = __if_val_24;
+			string __map_key_27 = name;
+			bool __map_zero_28 = false;
+			bool variadic = *(bool*)(map__get(&tc->fn_variadic, &__map_key_27, &__map_zero_28));
+			string __map_key_29 = name;
+			bool __map_zero_30 = false;
+			bool specialized = *(bool*)(map__get(&tc->specialized_generic_fns, &__map_key_29, &__map_zero_30));
 			string owned_name = string__clone(name);
 			types__TypeChecker__unregister_generated_fn_return_type(tc, owned_name);
-			string __map_key_30 = owned_name;
-			map__delete(&tc->fn_param_types, &__map_key_30);
 			string __map_key_31 = owned_name;
-			map__delete(&tc->fn_variadic, &__map_key_31);
+			map__delete(&tc->fn_param_types, &__map_key_31);
 			string __map_key_32 = owned_name;
-			map__delete(&tc->specialized_generic_fns, &__map_key_32);
+			map__delete(&tc->fn_variadic, &__map_key_32);
+			string __map_key_33 = owned_name;
+			map__delete(&tc->specialized_generic_fns, &__map_key_33);
 			types__TypeChecker__register_generated_fn_return_type(tc, owned_name, &(types__Type[]){ret}[0]);
 			types__TypeChecker__register_generated_fn_param_types(tc, owned_name, params);
-			string __map_key_33 = owned_name;
-			bool __map_val_34 = variadic;
-			map__set(&tc->fn_variadic, &__map_key_33, &__map_val_34);
+			string __map_key_34 = owned_name;
+			bool __map_val_35 = variadic;
+			map__set(&tc->fn_variadic, &__map_key_34, &__map_val_35);
 			if (specialized) {
-				string __map_key_35 = owned_name;
-				bool __map_val_36 = true;
-				map__set(&tc->specialized_generic_fns, &__map_key_35, &__map_val_36);
+				string __map_key_36 = owned_name;
+				bool __map_val_37 = true;
+				map__set(&tc->specialized_generic_fns, &__map_key_36, &__map_val_37);
 			}
 		}
 	}
@@ -207443,25 +207564,27 @@ string driver__prune_cache_only_function_prototypes(string source, map* cache_us
 	}
 	Array __esc_26 = strings__new_builder(source.len);
 	Array* out = (Array*)(memdup(&__esc_26, sizeof(Array)));
-	Array __in_lhs_27 = string__split_into_lines(source);
-	{
-		__v_int __for_idx_28 = 0;
-		for (; __for_idx_28 < __in_lhs_27.len; __for_idx_28++) {
-			string line = *(string*)(array_get(__in_lhs_27, __for_idx_28));
+	__v_int start = 0;
+	while (start < source.len) {
+		multi_return___v_int___v_int __multi_ret_27 = driver__c_source_line_bounds(source, start);
+		__v_int end = __multi_ret_27.arg0;
+		__v_int next = __multi_ret_27.arg1;
+		string line = tos(source.str + start, end - start);
+		start = next;
+		if (driver__c_source_line_ends_with_call_end(line)) {
 			string trimmed = string__trim_space(line);
-			if (string__ends_with(trimmed, _str_1065)) {
-				__v_int v_open = string__index_u8(trimmed, '(');
-				if (v_open > 0) {
-					string fn_name = string__trim_left(string__all_after_last(string__substr(					trimmed, 0, 					v_open), _str_1), _str_909);
-					string __map_key_29 = fn_name;
-					bool __map_zero_30 = false;
-					if (*(bool*)(map__get(&cache_only_functions, &__map_key_29, &__map_zero_30))) {
-						continue;
-					}
+			__v_int v_open = string__index_u8(trimmed, '(');
+			if (v_open > 0) {
+				string fn_name = string__trim_left(string__all_after_last(string__substr(				trimmed, 0, 				v_open), _str_1), _str_909);
+				string __map_key_28 = fn_name;
+				bool __map_zero_29 = false;
+				if (*(bool*)(map__get(&cache_only_functions, &__map_key_28, &__map_zero_29))) {
+					continue;
 				}
 			}
-			strings__Builder__writeln(out, line);
 		}
+		strings__Builder__write_string(out, line);
+		strings__Builder__write_u8(out, '\n');
 	}
 	return strings__Builder__str(out);
 }
@@ -207546,31 +207669,47 @@ string driver__prune_cached_native_function_prototypes(string source, driver__V3
 			}
 		}
 	}
-	Array lines = string__split_into_lines(source);
 	Array __esc_26 = strings__new_builder(source.len);
 	Array* out = (Array*)(memdup(&__esc_26, sizeof(Array)));
-	__v_int i = 0;
-	while (i < lines.len) {
-		string line = (*(string*)array_get(lines, i));
-		if (string__trim_space_eq(line, _str_2766) && ((i + 2) < lines.len) && string__trim_space_eq((*(string*)array_get(lines, i + 2)), _str_1079)) {
-			string name = driver__cached_native_function_prototype_name((*(string*)array_get(lines, i + 1)));
-			if (name.len > 0) {
-				string __map_key_27 = name;
-				bool __map_zero_28 = false;
-				if (!*(bool*)(map__get(&declared_functions, &__map_key_27, &__map_zero_28))) {
-					strings__Builder__writeln(out, (*(string*)array_get(lines, i + 1)));
+	__v_int start = 0;
+	while (start < source.len) {
+		multi_return___v_int___v_int __multi_ret_27 = driver__c_source_line_bounds(source, start);
+		__v_int end = __multi_ret_27.arg0;
+		__v_int next = __multi_ret_27.arg1;
+		string line = tos(source.str + start, end - start);
+		if ((next < source.len) && string__trim_space_eq(line, _str_2766)) {
+			multi_return___v_int___v_int __multi_ret_28 = driver__c_source_line_bounds(source, next);
+			__v_int middle_end = __multi_ret_28.arg0;
+			__v_int middle_next = __multi_ret_28.arg1;
+			if (middle_next < source.len) {
+				multi_return___v_int___v_int __multi_ret_29 = driver__c_source_line_bounds(source, middle_next);
+				__v_int last_end = __multi_ret_29.arg0;
+				__v_int last_next = __multi_ret_29.arg1;
+				string last = tos(source.str + middle_next, last_end - middle_next);
+				if (string__trim_space_eq(last, _str_1079)) {
+					string middle = tos(source.str + next, middle_end - next);
+					string name = driver__cached_native_function_prototype_name(middle);
+					if (name.len > 0) {
+						string __map_key_30 = name;
+						bool __map_zero_31 = false;
+						if (!*(bool*)(map__get(&declared_functions, &__map_key_30, &__map_zero_31))) {
+							strings__Builder__write_string(out, middle);
+							strings__Builder__write_u8(out, '\n');
+						}
+						start = last_next;
+						continue;
+					}
 				}
-				i += 3;
-				continue;
 			}
 		}
 		string name = driver__cached_native_function_prototype_name(line);
-		if ((name.len == 0) || ({string __map_key_29 = name;
-		bool __map_zero_30 = false;
-		!*(bool*)(map__get(&declared_functions, &__map_key_29, &__map_zero_30));})) {
-			strings__Builder__writeln(out, line);
+		if ((name.len == 0) || ({string __map_key_32 = name;
+		bool __map_zero_33 = false;
+		!*(bool*)(map__get(&declared_functions, &__map_key_32, &__map_zero_33));})) {
+			strings__Builder__write_string(out, line);
+			strings__Builder__write_u8(out, '\n');
 		}
-		i++;
+		start = next;
 	}
 	return strings__Builder__str(out);
 }
@@ -212588,7 +212727,8 @@ void driver__run(Array args) {
 		}
 	}
 	bool cache_with_tcc = effective_tcc && bundled_tcc_available && string__eq(c_compiler, bundled_tcc) && !is_o && !is_shared && !is_liveshared && !is_livemain && string__eq(backend, _str_4) && !c_only && !no_cache && !no_skip_unused && !no_builtin && !parallel_cc && !keep_c && !backend_explicit && !building_v && !cmd_v_build && string__eq(target.os, host_target.os) && string__eq(target.arch, host_target.arch) && (string__eq(target.os, _str_741) || string__eq(target.os, _str_739));
-	bool minimal_literal_output = (file_list.len == 0) && !is_prof && !is_trace_calls && !no_skip_unused && !is_debug && (coverage_dir.len == 0) && (!string__eq(backend, _str_224) || (!is_o && !is_shared && !race)) && driver__input_uses_minimal_literal_output_builtin(input_file, prefs, is_test_command, is_checker_fixture);
+	bool native_ssa_backend = driver__is_native_ssa_backend(backend);
+	bool minimal_literal_output = (file_list.len == 0) && !is_prof && !is_trace_calls && !no_skip_unused && !is_debug && (coverage_dir.len == 0) && (!native_ssa_backend || (!is_o && !is_shared && !race)) && driver__input_uses_minimal_literal_output_builtin(input_file, prefs, is_test_command, is_checker_fixture);
 	Array noalloc_modes = array_new(	sizeof(string), 0, 0);
 	if (ownership_mode || ({bool __contains_180 = false;
 	{
@@ -213072,7 +213212,7 @@ void driver__run(Array args) {
 		Array __arr_lit_286 = array_new(		sizeof(string), 0, 0);
 		builtin_files = __arr_lit_286;
 	}
-	if (minimal_literal_output && (string__eq(target.os, _str_741) || string__eq(backend, _str_224))) {
+	if (minimal_literal_output && (string__eq(target.os, _str_741) || native_ssa_backend)) {
 		Array __filter_287 = array_new(		sizeof(string), 0, builtin_files.len);
 		{
 			__v_int __filter_idx_288 = 0;
@@ -213296,7 +213436,7 @@ void driver__run(Array args) {
 	if (!prepared_imports->ready) {
 		a->user_code_start = a->nodes.len;
 	}
-	if (minimal_literal_output && (string__eq(target.os, _str_741) || string__eq(backend, _str_224))) {
+	if (minimal_literal_output && (string__eq(target.os, _str_741) || native_ssa_backend)) {
 		driver__suppress_minimal_literal_output_builtin_imports(a);
 	}
 	bool __contains_336 = false;
@@ -214709,7 +214849,7 @@ void driver__run(Array args) {
 			pre_tc->diagnostic_files = new_map(sizeof(string), sizeof(bool), map_hash_string, map_eq_string, map_clone_string, map_free_string);
 		}
 		driver__set_diagnostic_files_judged(pre_tc, user_files, &pre_tc_file_ownership);
-		trivial_literal_output = !prefs->output_cross_c && !is_trace_calls && !no_skip_unused && !is_debug && (coverage_dir.len == 0) && !string__eq(backend, _str_225) && (!string__eq(backend, _str_224) || minimal_literal_output) && (test_files.len == 0) && !is_checker_fixture && (!string__eq(effective_c_compiler, _str_1324) || (string__eq(target.os, _str_742) && minimal_literal_output)) && !cache_state->manager.enabled && driver__is_trivial_literal_output_program_for_target(a, pre_tc->diagnostic_files, target);
+		trivial_literal_output = !prefs->output_cross_c && !is_trace_calls && !no_skip_unused && !is_debug && (coverage_dir.len == 0) && (!native_ssa_backend || minimal_literal_output) && (test_files.len == 0) && !is_checker_fixture && (!string__eq(effective_c_compiler, _str_1324) || (string__eq(target.os, _str_742) && minimal_literal_output)) && !cache_state->manager.enabled && driver__is_trivial_literal_output_program_for_target(a, pre_tc->diagnostic_files, target);
 		if (verbose) {
 			eprintln(({ string __v3_internal_symbol_join_42[3]; __v3_internal_symbol_join_42[0] = _str_2432; u8 __v3_internal_symbol_join_42_number_1[314]; __v3_internal_symbol_join_42[1] = v3_numeric_pad_buf(v3_f64_fixed_buf((double)((double)(time__Duration__microseconds(time__StopWatch__elapsed(ckpre_sw)))) / 1000.0, 2, __v3_internal_symbol_join_42_number_1), 7, 0, __v3_internal_symbol_join_42_number_1, 314); __v3_internal_symbol_join_42[2] = _str_2433; string_plus_many(3, __v3_internal_symbol_join_42); }));
 		}
@@ -215257,7 +215397,7 @@ void driver__run(Array args) {
 			array_push(&prepared_transform_threads, &__arr_val_638);
 		}
 		markused__MarkusedDeclCache* markused_decls = (markused__MarkusedDeclCache*)(NULL);
-		if (skip_library_bodies && scope_prealloc_markused && !generic_cache_hit && !library_body_frontiers) {
+		if ((skip_library_bodies || cache_state->manager.enabled) && scope_prealloc_markused && !generic_cache_hit && !library_body_frontiers) {
 			markused_decls = markused__new_markused_decl_cache();
 		}
 		void* markused_scope = NULL;
@@ -215274,7 +215414,7 @@ void driver__run(Array args) {
 			eprintln(({ string __v3_internal_symbol_join_59[3]; __v3_internal_symbol_join_59[0] = _str_2487; u8 __v3_internal_symbol_join_59_number_1[314]; __v3_internal_symbol_join_59[1] = v3_numeric_pad_buf(v3_f64_fixed_buf((double)((double)(time__Duration__microseconds(time__StopWatch__elapsed(mu_stage_sw)))) / 1000.0, 2, __v3_internal_symbol_join_59_number_1), 7, 0, __v3_internal_symbol_join_59_number_1, 314); __v3_internal_symbol_join_59[2] = _str_2433; string_plus_many(3, __v3_internal_symbol_join_59); }));
 			time__StopWatch__restart(&mu_stage_sw);
 		}
-		bool debug_literal_full_runtime = (is_debug || (coverage_dir.len > 0)) && markused__is_trivial_literal_output_program(a, pre_tc->diagnostic_files);
+		bool debug_literal_full_runtime = !native_ssa_backend && (is_debug || (coverage_dir.len > 0)) && markused__is_trivial_literal_output_program(a, pre_tc->diagnostic_files);
 		if (no_skip_unused) {
 			if (string__eq(backend, _str_4)) {
 				kept_code_uses_recover = modulecache__declarations_use_recover(a, markused_tc);
@@ -215293,20 +215433,24 @@ void driver__run(Array args) {
 			multi_return_map_bool __multi_ret_640 = markused__mark_used_for_native_tests_with_generic_usage(a, markused_tc, test_files);
 			used_fns = __multi_ret_640.arg0;
 			uses_generics = __multi_ret_640.arg1;
-		} else if (test_files.len > 0) {
-			multi_return_map_bool __multi_ret_641 = markused__mark_used_for_tests_with_generic_usage(a, markused_tc, test_files);
+		} else if ((test_files.len > 0) && !isnil((void*)(markused_decls))) {
+			multi_return_map_bool __multi_ret_641 = markused__mark_used_for_tests_with_generic_usage_cached(a, markused_tc, test_files, markused_decls);
 			used_fns = __multi_ret_641.arg0;
 			uses_generics = __multi_ret_641.arg1;
-		} else if (is_vsh_input) {
-			multi_return_map_bool __multi_ret_642 = markused__mark_used_with_generic_usage_full_runtime(a, markused_tc);
+		} else if (test_files.len > 0) {
+			multi_return_map_bool __multi_ret_642 = markused__mark_used_for_tests_with_generic_usage(a, markused_tc, test_files);
 			used_fns = __multi_ret_642.arg0;
 			uses_generics = __multi_ret_642.arg1;
-		} else if (trivial_literal_output && (used_fns.data->count > 0)) {
-			uses_generics = false;
-		} else if (is_checker_fixture) {
+		} else if (is_vsh_input) {
 			multi_return_map_bool __multi_ret_643 = markused__mark_used_with_generic_usage_full_runtime(a, markused_tc);
 			used_fns = __multi_ret_643.arg0;
 			uses_generics = __multi_ret_643.arg1;
+		} else if (trivial_literal_output && (used_fns.data->count > 0)) {
+			uses_generics = false;
+		} else if (is_checker_fixture) {
+			multi_return_map_bool __multi_ret_644 = markused__mark_used_with_generic_usage_full_runtime(a, markused_tc);
+			used_fns = __multi_ret_644.arg0;
+			uses_generics = __multi_ret_644.arg1;
 		} else if (building_v) {
 			if (prepare_markused_overlap) {
 				used_fns = markused__mark_used_without_generic_detection_prepared(a, markused_tc, prepared_markused);
@@ -215315,25 +215459,25 @@ void driver__run(Array args) {
 			}
 			uses_generics = false;
 		} else if (library_body_frontiers && debug_literal_full_runtime) {
-			multi_return_map_bool __multi_ret_644 = markused__mark_used_checking_library_bodies_full_runtime(a, pre_tc, check_may_be_parallel);
-			used_fns = __multi_ret_644.arg0;
-			uses_generics = __multi_ret_644.arg1;
-		} else if (library_body_frontiers) {
-			multi_return_map_bool __multi_ret_645 = markused__mark_used_checking_library_bodies(a, pre_tc, check_may_be_parallel);
+			multi_return_map_bool __multi_ret_645 = markused__mark_used_checking_library_bodies_full_runtime(a, pre_tc, check_may_be_parallel);
 			used_fns = __multi_ret_645.arg0;
 			uses_generics = __multi_ret_645.arg1;
-		} else if (string__eq(effective_c_compiler, _str_1324) || debug_literal_full_runtime || ((string__eq(target.os, _str_742) || string__eq(target.os, _str_740)) && markused__is_trivial_literal_output_program(a, pre_tc->diagnostic_files))) {
-			multi_return_map_bool __multi_ret_646 = markused__mark_used_with_generic_usage_full_runtime(a, markused_tc);
+		} else if (library_body_frontiers) {
+			multi_return_map_bool __multi_ret_646 = markused__mark_used_checking_library_bodies(a, pre_tc, check_may_be_parallel);
 			used_fns = __multi_ret_646.arg0;
 			uses_generics = __multi_ret_646.arg1;
-		} else if (!isnil((void*)(markused_decls))) {
-			multi_return_map_bool __multi_ret_647 = markused__mark_used_with_generic_usage_cached(a, markused_tc, markused_decls);
+		} else if (string__eq(effective_c_compiler, _str_1324) || debug_literal_full_runtime || ((string__eq(target.os, _str_742) || string__eq(target.os, _str_740)) && markused__is_trivial_literal_output_program(a, pre_tc->diagnostic_files))) {
+			multi_return_map_bool __multi_ret_647 = markused__mark_used_with_generic_usage_full_runtime(a, markused_tc);
 			used_fns = __multi_ret_647.arg0;
 			uses_generics = __multi_ret_647.arg1;
-		} else {
-			multi_return_map_bool __multi_ret_648 = markused__mark_used_with_generic_usage(a, markused_tc);
+		} else if (!isnil((void*)(markused_decls))) {
+			multi_return_map_bool __multi_ret_648 = markused__mark_used_with_generic_usage_cached(a, markused_tc, markused_decls);
 			used_fns = __multi_ret_648.arg0;
 			uses_generics = __multi_ret_648.arg1;
+		} else {
+			multi_return_map_bool __multi_ret_649 = markused__mark_used_with_generic_usage(a, markused_tc);
+			used_fns = __multi_ret_649.arg0;
+			uses_generics = __multi_ret_649.arg1;
 		}
 		if (library_body_frontiers && (pre_tc->errors.len > 0)) {
 			driver__print_type_diagnostics(a, pre_tc->notices, pre_tc->errors, is_checker_fixture, fatal_errors, check_only, message_limit, skip_notices);
@@ -215350,9 +215494,15 @@ void driver__run(Array args) {
 				used_fns = markused__mark_used_for_cache_without_generic_detection(a, markused_tc, test_files, cache_state->source_body_modules);
 			} else {
 				bool cache_uses_generics = false;
-				multi_return_map_bool __multi_ret_649 = markused__mark_used_for_cache_with_generic_usage(a, markused_tc, test_files, cache_state->source_body_modules);
-				used_fns = __multi_ret_649.arg0;
-				cache_uses_generics = __multi_ret_649.arg1;
+				if (isnil((void*)(markused_decls))) {
+					multi_return_map_bool __multi_ret_650 = markused__mark_used_for_cache_with_generic_usage(a, markused_tc, test_files, cache_state->source_body_modules);
+					used_fns = __multi_ret_650.arg0;
+					cache_uses_generics = __multi_ret_650.arg1;
+				} else {
+					multi_return_map_bool __multi_ret_651 = markused__mark_used_for_cache_with_generic_usage_cached(a, markused_tc, test_files, cache_state->source_body_modules, markused_decls);
+					used_fns = __multi_ret_651.arg0;
+					cache_uses_generics = __multi_ret_651.arg1;
+				}
 				uses_generics = uses_generics || cache_uses_generics;
 			}
 		}
@@ -215378,9 +215528,9 @@ void driver__run(Array args) {
 					driver__print_type_diagnostics(a, pre_tc->notices, pre_tc->errors, is_checker_fixture, fatal_errors, check_only, message_limit, skip_notices);
 					v_exit(1);
 				}
-				multi_return_map_bool __multi_ret_650 = driver__v3_mark_used_for_program(a, pre_tc, scope_prealloc_markused, string__eq(effective_c_compiler, _str_1324) || debug_literal_full_runtime, prefs->verbose, markused_decls);
-				used_fns = __multi_ret_650.arg0;
-				uses_generics = __multi_ret_650.arg1;
+				multi_return_map_bool __multi_ret_652 = driver__v3_mark_used_for_program(a, pre_tc, scope_prealloc_markused, string__eq(effective_c_compiler, _str_1324) || debug_literal_full_runtime, prefs->verbose, markused_decls);
+				used_fns = __multi_ret_652.arg0;
+				uses_generics = __multi_ret_652.arg1;
 			}
 		}
 		if (!isnil((void*)(markused_decls))) {
@@ -215393,13 +215543,13 @@ void driver__run(Array args) {
 			eprintln(({ string __v3_internal_symbol_join_61[3]; __v3_internal_symbol_join_61[0] = _str_2491; u8 __v3_internal_symbol_join_61_number_1[314]; __v3_internal_symbol_join_61[1] = v3_numeric_pad_buf(v3_f64_fixed_buf((double)((double)(time__Duration__microseconds(time__StopWatch__elapsed(mu_stage_sw)))) / 1000.0, 2, __v3_internal_symbol_join_61_number_1), 7, 0, __v3_internal_symbol_join_61_number_1, 314); __v3_internal_symbol_join_61[2] = _str_2433; string_plus_many(3, __v3_internal_symbol_join_61); }));
 			time__StopWatch__restart(&mu_stage_sw);
 		}
-		transform__PreparedSelfhostTransform* __if_val_651 = {0};
+		transform__PreparedSelfhostTransform* __if_val_653 = {0};
 		if (prepare_transform_overlap) {
-			__if_val_651 = ({ __v_thread __twthread62 = (*(__v_thread*)array_get(prepared_transform_threads, 0)); if (!__twthread62.handle) v_panic(_S("unable to join thread")); void* __twres62 = __v_thread_join(__twthread62); transform__PreparedSelfhostTransform* __twval62; if (__twres62) { __twval62 = *((transform__PreparedSelfhostTransform**)__twres62); __v_thread_free(__twres62); } else { memset(&__twval62, 0, sizeof(__twval62)); } __twval62; });
+			__if_val_653 = ({ __v_thread __twthread62 = (*(__v_thread*)array_get(prepared_transform_threads, 0)); if (!__twthread62.handle) v_panic(_S("unable to join thread")); void* __twres62 = __v_thread_join(__twthread62); transform__PreparedSelfhostTransform* __twval62; if (__twres62) { __twval62 = *((transform__PreparedSelfhostTransform**)__twres62); __v_thread_free(__twres62); } else { memset(&__twval62, 0, sizeof(__twval62)); } __twval62; });
 		} else {
-			__if_val_651 = transform__prepare_selfhost_transform(a, pre_tc, false);
+			__if_val_653 = transform__prepare_selfhost_transform(a, pre_tc, false);
 		}
-		transform__PreparedSelfhostTransform* prepared_transform = __if_val_651;
+		transform__PreparedSelfhostTransform* prepared_transform = __if_val_653;
 		if (verbose) {
 			eprintln(({ string __v3_internal_symbol_join_63[3]; __v3_internal_symbol_join_63[0] = _str_2492; u8 __v3_internal_symbol_join_63_number_1[314]; __v3_internal_symbol_join_63[1] = v3_numeric_pad_buf(v3_f64_fixed_buf((double)((double)(time__Duration__microseconds(time__StopWatch__elapsed(mu_stage_sw)))) / 1000.0, 2, __v3_internal_symbol_join_63_number_1), 7, 0, __v3_internal_symbol_join_63_number_1, 314); __v3_internal_symbol_join_63[2] = _str_2433; string_plus_many(3, __v3_internal_symbol_join_63); }));
 			if (prepare_transform_overlap) {
@@ -215411,8 +215561,8 @@ void driver__run(Array args) {
 		Array pool_limit_threads = array_new(		sizeof(__v_thread), 0, 0);
 		if (scope_prealloc_stages) {
 			if (current_parallel_transform) {
-				__v_thread __arr_val_652 = ({ driver__prealloc_block_pool_limit_for_v3_thread_args* _sa64 = (driver__prealloc_block_pool_limit_for_v3_thread_args*)__v_thread_alloc(sizeof(driver__prealloc_block_pool_limit_for_v3_thread_args)); _sa64->a0 = 				driver__late_stage_block_pool_bytes; __v_thread_spawn(driver__prealloc_block_pool_limit_for_v3_args_thread_wrapper, (void*)_sa64, __v_thread_free); });
-				array_push(&pool_limit_threads, &__arr_val_652);
+				__v_thread __arr_val_654 = ({ driver__prealloc_block_pool_limit_for_v3_thread_args* _sa64 = (driver__prealloc_block_pool_limit_for_v3_thread_args*)__v_thread_alloc(sizeof(driver__prealloc_block_pool_limit_for_v3_thread_args)); _sa64->a0 = 				driver__late_stage_block_pool_bytes; __v_thread_spawn(driver__prealloc_block_pool_limit_for_v3_args_thread_wrapper, (void*)_sa64, __v_thread_free); });
+				array_push(&pool_limit_threads, &__arr_val_654);
 			} else {
 				driver__prealloc_block_pool_limit_for_v3(driver__late_stage_block_pool_bytes);
 			}
@@ -215432,17 +215582,17 @@ void driver__run(Array args) {
 		if (pre_tc->notices.len > 0) {
 			bool checker_sql_warnings_only = is_checker_fixture && driver__ast_contains_sql_expr(a);
 			if (cache_state->manager.enabled) {
-				Array __push_many_653 = driver__cache_v3_type_diagnostics(a, pre_tc->notices);
-				array__push_many(&cached_checker_diagnostics, __push_many_653.data, __push_many_653.len);
+				Array __push_many_655 = driver__cache_v3_type_diagnostics(a, pre_tc->notices);
+				array__push_many(&cached_checker_diagnostics, __push_many_655.data, __push_many_655.len);
 			}
 			if (!checker_notices_already_printed) {
 				driver__print_type_diagnostics(a, pre_tc->notices, array_new(				sizeof(types__TypeError), 0, 0), is_checker_fixture, fatal_errors, check_only, message_limit, skip_notices);
 				checker_notices_printed = driver__v3_checker_notices_printed(true);
 			}
 			{
-				__v_int __for_idx_654 = 0;
-				for (; __for_idx_654 < pre_tc->notices.len; __for_idx_654++) {
-					types__TypeError notice = *(types__TypeError*)(array_get(pre_tc->notices, __for_idx_654));
+				__v_int __for_idx_656 = 0;
+				for (; __for_idx_656 < pre_tc->notices.len; __for_idx_656++) {
+					types__TypeError notice = *(types__TypeError*)(array_get(pre_tc->notices, __for_idx_656));
 					if (skip_notices && (string__eq(notice.severity, _str_34) || string__eq(notice.severity, _str_2381))) {
 						continue;
 					}
@@ -215462,9 +215612,9 @@ void driver__run(Array args) {
 			driver__release_unused_diagnostic_scope(&pre_tc->errors, &pre_tc->notices, unused_diag_scope);
 		}
 		if (string__eq(backend, _str_229)) {
-			__v_option_string __if_guard_655 = driver__unsupported_backend_error(a, pre_tc, used_fns, backend);
-			if (__if_guard_655.ok) {
-				string msg = __if_guard_655.value;
+			__v_option_string __if_guard_657 = driver__unsupported_backend_error(a, pre_tc, used_fns, backend);
+			if (__if_guard_657.ok) {
+				string msg = __if_guard_657.value;
 				eprintln(msg);
 				v_exit(1);
 			}
@@ -215489,29 +215639,29 @@ void driver__run(Array args) {
 		}
 		map transform_used_fns = new_map(sizeof(string), sizeof(bool), map_hash_string, map_eq_string, map_clone_string, map_free_string);
 		__v_int pre_transform_node_count = a->nodes.len;
-		if (driver__ownership_checker_compiled() && (ownership_mode || ({bool __contains_656 = false;
+		if (driver__ownership_checker_compiled() && (ownership_mode || ({bool __contains_658 = false;
 		{
-			__v_int __contains_idx_657 = 0;
-			for (; __contains_idx_657 < prefs->user_defines.len; __contains_idx_657++) {
-				if (string__eq(*(string*)(array_get(prefs->user_defines, __contains_idx_657)), _str_238)) {
-					__contains_656 = true;
+			__v_int __contains_idx_659 = 0;
+			for (; __contains_idx_659 < prefs->user_defines.len; __contains_idx_659++) {
+				if (string__eq(*(string*)(array_get(prefs->user_defines, __contains_idx_659)), _str_238)) {
+					__contains_658 = true;
 				}
 			}
 		}
-		__contains_656;}))) {
+		__contains_658;}))) {
 			types__TypeChecker__prepare_callback_param_flows(pre_tc, used_fns);
 		}
 		if (incremental_cache_hit) {
 			transform_used_fns = driver__clone_string_bool_map(incremental_changed_names);
-			string __map_key_658 = _str_181;
-			bool __map_val_659 = true;
-			map__set(&transform_used_fns, &__map_key_658, &__map_val_659);
+			string __map_key_660 = _str_181;
+			bool __map_val_661 = true;
+			map__set(&transform_used_fns, &__map_key_660, &__map_val_661);
 		}
 		if (incremental_cache_hit) {
-			multi_return_map_Array_Array __multi_ret_660 = transform__transform_selected_functions(a, pre_tc, incremental_changed_names);
-			transform_used_fns = __multi_ret_660.arg0;
-			transform_errors = __multi_ret_660.arg1;
-			incremental_synthesized_helpers = __multi_ret_660.arg2;
+			multi_return_map_Array_Array __multi_ret_662 = transform__transform_selected_functions(a, pre_tc, incremental_changed_names);
+			transform_used_fns = __multi_ret_662.arg0;
+			transform_errors = __multi_ret_662.arg1;
+			incremental_synthesized_helpers = __multi_ret_662.arg2;
 			transform_texts_canonical = true;
 		} else if (scope_prealloc_transform) {
 			if (verbose) {
@@ -215564,22 +215714,22 @@ void driver__run(Array args) {
 			bool retain_scope_without_regions = building_v && current_parallel_transform && (string__eq(backend, _str_4) || string__eq(backend, _str_224)) && !cache_state->manager.enabled && (cmd_v_build || driver__input_is_v3_compiler_entry(input_file) || !string__eq(os__getenv(_str_2506), _str_34));
 			if (prepare_transform_overlap) {
 				transform__PreparedSelfhostTransform__set_keeps_scope_without_regions(prepared_transform, retain_scope_without_regions);
-				multi_return_map_bool_Array_Array_Array __multi_ret_661 = transform__transform_prepared_selfhost_owned(prepared_transform, a, pre_tc, used_fns, transform_scope);
-				transform_used_fns = __multi_ret_661.arg0;
-				transform_was_parallel = __multi_ret_661.arg1;
-				transform_errors = __multi_ret_661.arg2;
-				scoped_owned_base_nodes = __multi_ret_661.arg3;
-				retained_transform_regions = __multi_ret_661.arg4;
+				multi_return_map_bool_Array_Array_Array __multi_ret_663 = transform__transform_prepared_selfhost_owned(prepared_transform, a, pre_tc, used_fns, transform_scope);
+				transform_used_fns = __multi_ret_663.arg0;
+				transform_was_parallel = __multi_ret_663.arg1;
+				transform_errors = __multi_ret_663.arg2;
+				scoped_owned_base_nodes = __multi_ret_663.arg3;
+				retained_transform_regions = __multi_ret_663.arg4;
 				retained_transform_prepare_scope = transform__PreparedSelfhostTransform__take_scope(prepared_transform);
 				retained_transform_prescan_scopes = transform__PreparedSelfhostTransform__take_prescan_scopes(prepared_transform);
 			} else {
 				bool use_parallel_transform = current_parallel_transform && (a->nodes.len < driver__scoped_serial_user_transform_node_threshold);
-				multi_return_map_bool_Array_Array_Array __multi_ret_662 = transform__transform_with_used_opt_config_scoped_workers_checked_owned(a, pre_tc, used_fns, use_parallel_transform, skip_transform_generics, true, building_v || trivial_literal_output, transform_scope);
-				transform_used_fns = __multi_ret_662.arg0;
-				transform_was_parallel = __multi_ret_662.arg1;
-				transform_errors = __multi_ret_662.arg2;
-				scoped_owned_base_nodes = __multi_ret_662.arg3;
-				retained_transform_regions = __multi_ret_662.arg4;
+				multi_return_map_bool_Array_Array_Array __multi_ret_664 = transform__transform_with_used_opt_config_scoped_workers_checked_owned(a, pre_tc, used_fns, use_parallel_transform, skip_transform_generics, true, building_v || trivial_literal_output, transform_scope);
+				transform_used_fns = __multi_ret_664.arg0;
+				transform_was_parallel = __multi_ret_664.arg1;
+				transform_errors = __multi_ret_664.arg2;
+				scoped_owned_base_nodes = __multi_ret_664.arg3;
+				retained_transform_regions = __multi_ret_664.arg4;
 			}
 			bool parse_cache_enabled = types__TypeChecker__type_cache_parse_enabled(pre_tc);
 			time__StopWatch post_sw = time__new_stopwatch((time__StopWatchOptions){.auto_start = true});
@@ -215587,8 +215737,8 @@ void driver__run(Array args) {
 			if ((retained_transform_prepare_scope != NULL) || (retained_transform_prescan_scopes.len > 0)) {
 				Array helper_scopes = array_new(				sizeof(void*), 0, retained_transform_prescan_scopes.len + 1);
 				if (retained_transform_prepare_scope != NULL) {
-					void* __arr_val_663 = retained_transform_prepare_scope;
-					array_push(&helper_scopes, &__arr_val_663);
+					void* __arr_val_665 = retained_transform_prepare_scope;
+					array_push(&helper_scopes, &__arr_val_665);
 				}
 				array__push_many(&helper_scopes, retained_transform_prescan_scopes.data, retained_transform_prescan_scopes.len);
 				retain_transform_helper_texts = retain_scope_without_regions && (retained_transform_regions.len == 0) && driver__transform_helper_scopes_fit_retention_budget(helper_scopes);
@@ -215616,9 +215766,9 @@ void driver__run(Array args) {
 					if (verbose) {
 						__v_int dirty_texts = 0;
 						{
-							__v_int __for_idx_664 = 0;
-							for (; __for_idx_664 < a->text_values.len; __for_idx_664++) {
-								string tv = *(string*)(array_get(a->text_values, __for_idx_664));
+							__v_int __for_idx_666 = 0;
+							for (; __for_idx_666 < a->text_values.len; __for_idx_666++) {
+								string tv = *(string*)(array_get(a->text_values, __for_idx_666));
 								if ((tv.len > 0) && driver__scoped_value_owned(transform_scope, (void*)(tv.str))) {
 									dirty_texts++;
 								}
@@ -215665,9 +215815,9 @@ void driver__run(Array args) {
 							__v_int outer_new_end = ((*(transform__ScopedTransformRegion*)array_get(retained_transform_regions, 0))).new_start;
 							driver__promote_scoped_ast_nodes_flagged(a, base_transform_nodes, outer_new_end, scoped_owned_base_nodes, transform_scope, scoped_text_flags);
 							{
-								__v_int __for_idx_665 = 0;
-								for (; __for_idx_665 < retained_transform_regions.len; __for_idx_665++) {
-									transform__ScopedTransformRegion region = *(transform__ScopedTransformRegion*)(array_get(retained_transform_regions, __for_idx_665));
+								__v_int __for_idx_667 = 0;
+								for (; __for_idx_667 < retained_transform_regions.len; __for_idx_667++) {
+									transform__ScopedTransformRegion region = *(transform__ScopedTransformRegion*)(array_get(retained_transform_regions, __for_idx_667));
 									driver__canonicalize_scoped_transform_region_from_scope(a, region, transform_scope);
 								}
 							}
@@ -215737,10 +215887,10 @@ void driver__run(Array args) {
 									}
 								}
 							}
-							__v_int __map_key_666 = idx;
-							void* __map_ptr_667 = map__get_check(&pre_tc->sparse_resolved_fn_values, &__map_key_666);
-							if (__map_ptr_667 != NULL) {
-								string name = *(string*)(__map_ptr_667);
+							__v_int __map_key_668 = idx;
+							void* __map_ptr_669 = map__get_check(&pre_tc->sparse_resolved_fn_values, &__map_key_668);
+							if (__map_ptr_669 != NULL) {
+								string name = *(string*)(__map_ptr_669);
 								if (driver__scoped_value_owned(transform_scope, (void*)(name.str))) {
 									leaked_fv++;
 								}
@@ -215763,9 +215913,9 @@ void driver__run(Array args) {
 				}
 				driver__prealloc_scope_free_for_v3(transform_scope);
 				{
-					__v_int __for_idx_668 = 0;
-					for (; __for_idx_668 < transform_helper_scopes.len; __for_idx_668++) {
-						void* scope = *(void**)(array_get(transform_helper_scopes, __for_idx_668));
+					__v_int __for_idx_670 = 0;
+					for (; __for_idx_670 < transform_helper_scopes.len; __for_idx_670++) {
+						void* scope = *(void**)(array_get(transform_helper_scopes, __for_idx_670));
 						driver__prealloc_scope_free_for_v3(scope);
 					}
 				}
@@ -215780,9 +215930,9 @@ void driver__run(Array args) {
 						types__TypeChecker__rebind_ast(pre_tc, a);
 					}
 					{
-						__v_int __for_idx_669 = 0;
-						for (; __for_idx_669 < retained_transform_regions.len; __for_idx_669++) {
-							transform__ScopedTransformRegion region = *(transform__ScopedTransformRegion*)(array_get(retained_transform_regions, __for_idx_669));
+						__v_int __for_idx_671 = 0;
+						for (; __for_idx_671 < retained_transform_regions.len; __for_idx_671++) {
+							transform__ScopedTransformRegion region = *(transform__ScopedTransformRegion*)(array_get(retained_transform_regions, __for_idx_671));
 							if (skip_transform_generics) {
 								driver__canonicalize_scoped_transform_region(a, region);
 							} else {
@@ -215808,25 +215958,25 @@ void driver__run(Array args) {
 				eprintln(({ string __v3_internal_symbol_join_83[3]; __v3_internal_symbol_join_83[0] = _str_2535; u8 __v3_internal_symbol_join_83_number_1[314]; __v3_internal_symbol_join_83[1] = v3_numeric_pad_buf(v3_f64_fixed_buf((double)((double)(time__Duration__microseconds(time__StopWatch__elapsed(post_sw)))) / 1000.0, 2, __v3_internal_symbol_join_83_number_1), 7, 0, __v3_internal_symbol_join_83_number_1, 314); __v3_internal_symbol_join_83[2] = _str_2433; string_plus_many(3, __v3_internal_symbol_join_83); }));
 			}
 		} else {
-			multi_return_map_bool_Array __multi_ret_670 = transform__transform_with_used_opt_config_scoped_workers_checked(a, pre_tc, used_fns, current_parallel_transform, skip_transform_generics, false, building_v || trivial_literal_output);
-			transform_used_fns = __multi_ret_670.arg0;
-			transform_was_parallel = __multi_ret_670.arg1;
-			transform_errors = __multi_ret_670.arg2;
+			multi_return_map_bool_Array __multi_ret_672 = transform__transform_with_used_opt_config_scoped_workers_checked(a, pre_tc, used_fns, current_parallel_transform, skip_transform_generics, false, building_v || trivial_literal_output);
+			transform_used_fns = __multi_ret_672.arg0;
+			transform_was_parallel = __multi_ret_672.arg1;
+			transform_errors = __multi_ret_672.arg2;
 		}
 		if (!incremental_cache_hit) {
 			used_fns = map__move(&transform_used_fns);
 		} else {
 			incremental_stage_used_fns = driver__clone_string_bool_map(transform_used_fns);
 			{
-				__v_int __for_idx_671 = 0;
-				for (; __for_idx_671 < incremental_synthesized_helpers.len; __for_idx_671++) {
-					string name = *(string*)(array_get(incremental_synthesized_helpers, __for_idx_671));
-					string __map_key_672 = name;
-					bool __map_val_673 = true;
-					map__set(&incremental_stage_used_fns, &__map_key_672, &__map_val_673);
+				__v_int __for_idx_673 = 0;
+				for (; __for_idx_673 < incremental_synthesized_helpers.len; __for_idx_673++) {
+					string name = *(string*)(array_get(incremental_synthesized_helpers, __for_idx_673));
 					string __map_key_674 = name;
 					bool __map_val_675 = true;
-					map__set(&incremental_changed_names, &__map_key_674, &__map_val_675);
+					map__set(&incremental_stage_used_fns, &__map_key_674, &__map_val_675);
+					string __map_key_676 = name;
+					bool __map_val_677 = true;
+					map__set(&incremental_changed_names, &__map_key_676, &__map_val_677);
 				}
 			}
 		}
@@ -215855,9 +216005,9 @@ void driver__run(Array args) {
 			driver__restart_v3_for_errors_of_pruned_build(&cache_state->manager, transform_errors, &pruned_declarations, checker_notices_printed);
 			if (errors__json_output()) {
 				{
-					__v_int __for_idx_676 = 0;
-					for (; __for_idx_676 < transform_errors.len; __for_idx_676++) {
-						string message = *(string*)(array_get(transform_errors, __for_idx_676));
+					__v_int __for_idx_678 = 0;
+					for (; __for_idx_678 < transform_errors.len; __for_idx_678++) {
+						string message = *(string*)(array_get(transform_errors, __for_idx_678));
 						eprintln(errors__json_message(_str_2380, message, array_new(						sizeof(string), 0, 0)));
 					}
 				}
@@ -215865,9 +216015,9 @@ void driver__run(Array args) {
 			}
 			eprintln(({ string __v3_internal_symbol_join_84[3]; __v3_internal_symbol_join_84[0] = _str_2537; u8 __v3_internal_symbol_join_84_number_1[66]; __v3_internal_symbol_join_84[1] = v3_i64_buf((i64)(transform_errors.len), 10, __v3_internal_symbol_join_84_number_1); __v3_internal_symbol_join_84[2] = _str_2538; string_plus_many(3, __v3_internal_symbol_join_84); }));
 			{
-				__v_int __for_idx_677 = 0;
-				for (; __for_idx_677 < transform_errors.len; __for_idx_677++) {
-					string message = *(string*)(array_get(transform_errors, __for_idx_677));
+				__v_int __for_idx_679 = 0;
+				for (; __for_idx_679 < transform_errors.len; __for_idx_679++) {
+					string message = *(string*)(array_get(transform_errors, __for_idx_679));
 					eprintln(message);
 				}
 			}
@@ -215900,24 +216050,24 @@ void driver__run(Array args) {
 				if (scope_prealloc_stages) {
 					types__TypeChecker__materialize_sparse_transform_node_caches(pre_tc, a->nodes.len, a->nodes.cap);
 				}
-				types__TypeChecker* __order_snapshot_678 = pre_tc;
-				map __if_val_679 = {0};
-				if (incremental_cache_hit) {
-					__if_val_679 = transform_used_fns;
-				} else {
-					__if_val_679 = used_fns;
-				}
-				types__TypeChecker__annotate_types_with_used_missing_calls(__order_snapshot_678, __if_val_679, pre_transform_node_count);
-			} else {
 				types__TypeChecker* __order_snapshot_680 = pre_tc;
-				flat__FlatAst* __order_snapshot_681 = a;
-				map __if_val_682 = {0};
+				map __if_val_681 = {0};
 				if (incremental_cache_hit) {
-					__if_val_682 = incremental_stage_used_fns;
+					__if_val_681 = transform_used_fns;
 				} else {
-					__if_val_682 = used_fns;
+					__if_val_681 = used_fns;
 				}
-				driver__restore_transformed_fn_value_types(__order_snapshot_680, __order_snapshot_681, __if_val_682);
+				types__TypeChecker__annotate_types_with_used_missing_calls(__order_snapshot_680, __if_val_681, pre_transform_node_count);
+			} else {
+				types__TypeChecker* __order_snapshot_682 = pre_tc;
+				flat__FlatAst* __order_snapshot_683 = a;
+				map __if_val_684 = {0};
+				if (incremental_cache_hit) {
+					__if_val_684 = incremental_stage_used_fns;
+				} else {
+					__if_val_684 = used_fns;
+				}
+				driver__restore_transformed_fn_value_types(__order_snapshot_682, __order_snapshot_683, __if_val_684);
 				texts_canonical_after_annotation = transform_texts_canonical;
 			}
 		}
@@ -215938,9 +216088,9 @@ void driver__run(Array args) {
 				checker_notices_printed = driver__v3_checker_notices_printed(true);
 			}
 			{
-				__v_int __for_idx_683 = 0;
-				for (; __for_idx_683 < cached_notices.len; __for_idx_683++) {
-					types__TypeError notice = *(types__TypeError*)(array_get(cached_notices, __for_idx_683));
+				__v_int __for_idx_685 = 0;
+				for (; __for_idx_685 < cached_notices.len; __for_idx_685++) {
+					types__TypeError notice = *(types__TypeError*)(array_get(cached_notices, __for_idx_685));
 					if (skip_notices && (string__eq(notice.severity, _str_34) || string__eq(notice.severity, _str_2381))) {
 						continue;
 					}
@@ -215967,13 +216117,13 @@ void driver__run(Array args) {
 		map monomorph_used_fns = new_map(sizeof(string), sizeof(bool), map_hash_string, map_eq_string, map_clone_string, map_free_string);
 		Array monomorph_errors = array_new(		sizeof(string), 0, 0);
 		__v_int incremental_monomorph_node_start = a->nodes.len;
-		map __if_val_684 = {0};
+		map __if_val_686 = {0};
 		if (incremental_cache_hit) {
-			__if_val_684 = incremental_stage_used_fns;
+			__if_val_686 = incremental_stage_used_fns;
 		} else {
-			__if_val_684 = used_fns;
+			__if_val_686 = used_fns;
 		}
-		map monomorph_input_used = __if_val_684;
+		map monomorph_input_used = __if_val_686;
 		if (scope_prealloc_stages && !incremental_cache_hit) {
 			if (verbose) {
 				eprintln(({ string __v3_internal_symbol_join_85[9]; __v3_internal_symbol_join_85[0] = _str_2545; u8 __v3_internal_symbol_join_85_number_1[66]; __v3_internal_symbol_join_85[1] = v3_i64_buf((i64)(a->nodes.len), 10, __v3_internal_symbol_join_85_number_1); __v3_internal_symbol_join_85[2] = _str_197; u8 __v3_internal_symbol_join_85_number_3[66]; __v3_internal_symbol_join_85[3] = v3_i64_buf((i64)(a->nodes.cap), 10, __v3_internal_symbol_join_85_number_3); __v3_internal_symbol_join_85[4] = _str_2546; u8 __v3_internal_symbol_join_85_number_5[66]; __v3_internal_symbol_join_85[5] = v3_i64_buf((i64)(a->children.len), 10, __v3_internal_symbol_join_85_number_5); __v3_internal_symbol_join_85[6] = _str_197; u8 __v3_internal_symbol_join_85_number_7[66]; __v3_internal_symbol_join_85[7] = v3_i64_buf((i64)(a->children.cap), 10, __v3_internal_symbol_join_85_number_7); __v3_internal_symbol_join_85[8] = _str_2547; string_plus_many(9, __v3_internal_symbol_join_85); }));
@@ -215981,10 +216131,10 @@ void driver__run(Array args) {
 			__v_int base_monomorph_nodes = a->nodes.len;
 			__v_int base_specialized_fns = a->specialized_fn_nodes.data->count;
 			void* monomorph_scope = driver__prealloc_scope_begin_for_v3();
-			multi_return_map_Array_Array __multi_ret_685 = transform__monomorphize_with_used_checked_config_scoped_cached(a, pre_tc, monomorph_input_used, !current_no_parallel && driver__should_parallel_monomorphize(), monomorph_scope, cached_monomorph_specs, true);
-			monomorph_used_fns = __multi_ret_685.arg0;
-			monomorph_errors = __multi_ret_685.arg1;
-			generated_monomorph_specs = __multi_ret_685.arg2;
+			multi_return_map_Array_Array __multi_ret_687 = transform__monomorphize_with_used_checked_config_scoped_cached(a, pre_tc, monomorph_input_used, !current_no_parallel && driver__should_parallel_monomorphize(), monomorph_scope, cached_monomorph_specs, true);
+			monomorph_used_fns = __multi_ret_687.arg0;
+			monomorph_errors = __multi_ret_687.arg1;
+			generated_monomorph_specs = __multi_ret_687.arg2;
 			driver__prealloc_scope_leave_for_v3(monomorph_scope);
 			if (verbose) {
 				eprintln(({ string __v3_internal_symbol_join_86[9]; __v3_internal_symbol_join_86[0] = _str_2548; u8 __v3_internal_symbol_join_86_number_1[66]; __v3_internal_symbol_join_86[1] = v3_i64_buf((i64)(a->nodes.len), 10, __v3_internal_symbol_join_86_number_1); __v3_internal_symbol_join_86[2] = _str_197; u8 __v3_internal_symbol_join_86_number_3[66]; __v3_internal_symbol_join_86[3] = v3_i64_buf((i64)(a->nodes.cap), 10, __v3_internal_symbol_join_86_number_3); __v3_internal_symbol_join_86[4] = _str_2546; u8 __v3_internal_symbol_join_86_number_5[66]; __v3_internal_symbol_join_86[5] = v3_i64_buf((i64)(a->children.len), 10, __v3_internal_symbol_join_86_number_5); __v3_internal_symbol_join_86[6] = _str_197; u8 __v3_internal_symbol_join_86_number_7[66]; __v3_internal_symbol_join_86[7] = v3_i64_buf((i64)(a->children.cap), 10, __v3_internal_symbol_join_86_number_7); __v3_internal_symbol_join_86[8] = _str_2547; string_plus_many(9, __v3_internal_symbol_join_86); }));
@@ -216011,10 +216161,10 @@ void driver__run(Array args) {
 			types__TypeChecker__set_fresh_type_cache(pre_tc, true);
 			driver__prealloc_scope_free_for_v3(monomorph_scope);
 		} else {
-			multi_return_map_Array_Array __multi_ret_686 = transform__monomorphize_with_used_checked_config_scoped_cached(a, pre_tc, monomorph_input_used, !current_no_parallel && driver__should_parallel_monomorphize() && !incremental_cache_hit, (void*)(NULL), cached_monomorph_specs, true);
-			monomorph_used_fns = __multi_ret_686.arg0;
-			monomorph_errors = __multi_ret_686.arg1;
-			generated_monomorph_specs = __multi_ret_686.arg2;
+			multi_return_map_Array_Array __multi_ret_688 = transform__monomorphize_with_used_checked_config_scoped_cached(a, pre_tc, monomorph_input_used, !current_no_parallel && driver__should_parallel_monomorphize() && !incremental_cache_hit, (void*)(NULL), cached_monomorph_specs, true);
+			monomorph_used_fns = __multi_ret_688.arg0;
+			monomorph_errors = __multi_ret_688.arg1;
+			generated_monomorph_specs = __multi_ret_688.arg2;
 		}
 		texts_canonical_after_annotation = true;
 		transform_texts_canonical = true;
@@ -216023,12 +216173,12 @@ void driver__run(Array args) {
 			{
 				__v_int idx = incremental_monomorph_node_start;
 				for (; idx < a->nodes.len; idx++) {
-					__v_int __map_key_687 = idx;
-					bool __map_zero_688 = false;
-					if (*(bool*)(map__get(&a->specialized_fn_nodes, &__map_key_687, &__map_zero_688)) && (((*(flat__Node*)array_get(a->nodes, idx))).kind == flat__NodeKind__fn_decl)) {
-						string __map_key_689 = ((*(flat__Node*)array_get(a->nodes, idx))).value;
-						bool __map_val_690 = true;
-						map__set(&incremental_changed_names, &__map_key_689, &__map_val_690);
+					__v_int __map_key_689 = idx;
+					bool __map_zero_690 = false;
+					if (*(bool*)(map__get(&a->specialized_fn_nodes, &__map_key_689, &__map_zero_690)) && (((*(flat__Node*)array_get(a->nodes, idx))).kind == flat__NodeKind__fn_decl)) {
+						string __map_key_691 = ((*(flat__Node*)array_get(a->nodes, idx))).value;
+						bool __map_val_692 = true;
+						map__set(&incremental_changed_names, &__map_key_691, &__map_val_692);
 					}
 				}
 			}
@@ -216040,8 +216190,8 @@ void driver__run(Array args) {
 		}
 		if ((pre_tc->notices.len > 0) || (pre_tc->errors.len > 0)) {
 			if (cache_state->manager.enabled) {
-				Array __push_many_691 = driver__cache_v3_type_diagnostics(a, pre_tc->notices);
-				array__push_many(&cached_checker_diagnostics, __push_many_691.data, __push_many_691.len);
+				Array __push_many_693 = driver__cache_v3_type_diagnostics(a, pre_tc->notices);
+				array__push_many(&cached_checker_diagnostics, __push_many_693.data, __push_many_693.len);
 			}
 			if (pre_tc->errors.len > 0) {
 				driver__restart_v3_for_checker_errors_of_pruned_build(&cache_state->manager, pre_tc->errors, &pruned_declarations, checker_notices_printed);
@@ -216054,9 +216204,9 @@ void driver__run(Array args) {
 				checker_notices_printed = driver__v3_checker_notices_printed(true);
 			}
 			{
-				__v_int __for_idx_692 = 0;
-				for (; __for_idx_692 < pre_tc->notices.len; __for_idx_692++) {
-					types__TypeError notice = *(types__TypeError*)(array_get(pre_tc->notices, __for_idx_692));
+				__v_int __for_idx_694 = 0;
+				for (; __for_idx_694 < pre_tc->notices.len; __for_idx_694++) {
+					types__TypeError notice = *(types__TypeError*)(array_get(pre_tc->notices, __for_idx_694));
 					if (skip_notices && (string__eq(notice.severity, _str_34) || string__eq(notice.severity, _str_2381))) {
 						continue;
 					}
@@ -216077,23 +216227,23 @@ void driver__run(Array args) {
 			if (driver__ProgramInstanceCheck__finish(program_instance_check) == 1) {
 				v_exit(1);
 			}
-			bool __any_693 = false;
+			bool __any_695 = false;
 			{
-				__v_int __any_idx_694 = 0;
-				for (; __any_idx_694 < monomorph_errors.len; __any_idx_694++) {
-					string __any_it_695 = *(string*)(array_get(monomorph_errors, __any_idx_694));
-					if (string__contains(__any_it_695, _str_2549)) {
-						__any_693 = true;
+				__v_int __any_idx_696 = 0;
+				for (; __any_idx_696 < monomorph_errors.len; __any_idx_696++) {
+					string __any_it_697 = *(string*)(array_get(monomorph_errors, __any_idx_696));
+					if (string__contains(__any_it_697, _str_2549)) {
+						__any_695 = true;
 					}
 				}
 			}
-			if (__any_693) {
+			if (__any_695) {
 			}
 			if (errors__json_output()) {
 				{
-					__v_int __for_idx_696 = 0;
-					for (; __for_idx_696 < monomorph_errors.len; __for_idx_696++) {
-						string message = *(string*)(array_get(monomorph_errors, __for_idx_696));
+					__v_int __for_idx_698 = 0;
+					for (; __for_idx_698 < monomorph_errors.len; __for_idx_698++) {
+						string message = *(string*)(array_get(monomorph_errors, __for_idx_698));
 						if (string__starts_with(message, _str_2550) || string__starts_with(message, _str_2551)) {
 							eprintln(message);
 						} else {
@@ -216105,9 +216255,9 @@ void driver__run(Array args) {
 			}
 			eprintln(({ string __v3_internal_symbol_join_87[3]; __v3_internal_symbol_join_87[0] = _str_2537; u8 __v3_internal_symbol_join_87_number_1[66]; __v3_internal_symbol_join_87[1] = v3_i64_buf((i64)(monomorph_errors.len), 10, __v3_internal_symbol_join_87_number_1); __v3_internal_symbol_join_87[2] = _str_2538; string_plus_many(3, __v3_internal_symbol_join_87); }));
 			{
-				__v_int __for_idx_697 = 0;
-				for (; __for_idx_697 < monomorph_errors.len; __for_idx_697++) {
-					string message = *(string*)(array_get(monomorph_errors, __for_idx_697));
+				__v_int __for_idx_699 = 0;
+				for (; __for_idx_699 < monomorph_errors.len; __for_idx_699++) {
+					string message = *(string*)(array_get(monomorph_errors, __for_idx_699));
 					eprintln(message);
 				}
 			}
@@ -216152,9 +216302,9 @@ void driver__run(Array args) {
 	}
 	time__StopWatch cg_pre_sw = time__new_stopwatch((time__StopWatchOptions){.auto_start = true});
 	if (string__eq(backend, _str_229)) {
-		__v_option_string __if_guard_698 = driver__unsupported_backend_error(a, pre_tc, used_fns, backend);
-		if (__if_guard_698.ok) {
-			string msg = __if_guard_698.value;
+		__v_option_string __if_guard_700 = driver__unsupported_backend_error(a, pre_tc, used_fns, backend);
+		if (__if_guard_700.ok) {
+			string msg = __if_guard_700.value;
 			eprintln(msg);
 			v_exit(1);
 		}
@@ -216166,9 +216316,9 @@ void driver__run(Array args) {
 	}
 	__v_int newly_cached_module_count = 0;
 	if (string__eq(backend, _str_225)) {
-		__v_option_string __if_guard_699 = driver__unsupported_backend_error(a, pre_tc, used_fns, backend);
-		if (__if_guard_699.ok) {
-			string msg = __if_guard_699.value;
+		__v_option_string __if_guard_701 = driver__unsupported_backend_error(a, pre_tc, used_fns, backend);
+		if (__if_guard_701.ok) {
+			string msg = __if_guard_701.value;
 			eprintln(msg);
 			v_exit(1);
 		}
@@ -216178,31 +216328,31 @@ void driver__run(Array args) {
 			v_exit(1);
 		}
 	} else if (string__eq(backend, _str_224)) {
-		Array __if_val_700 = {0};
+		Array __if_val_702 = {0};
 		if (string__eq(target.os, _str_741) || string__eq(target.os, _str_739)) {
-			__if_val_700 = c__cache_directive_flags(a, prefs->vroot, prefs->target, prefs->compile_values);
+			__if_val_702 = c__cache_directive_flags(a, prefs->vroot, prefs->target, prefs->compile_values);
 		} else {
-			__if_val_700 = array_new(			sizeof(string), 0, 0);
+			__if_val_702 = array_new(			sizeof(string), 0, 0);
 		}
-		Array arm64_directive_flags = __if_val_700;
-		int __if_result_701 = 0;
-		string __if_result_702 = _str_34;
+		Array arm64_directive_flags = __if_val_702;
+		int __if_result_703 = 0;
+		string __if_result_704 = _str_34;
 		if (string__eq(target.os, _str_741) && !is_o) {
-			multi_return_int_string __multi_if_ret_703 = driver__arm64_link_mode(a, arm64_directive_flags, prefs->user_defines);
-			__if_result_701 = __multi_if_ret_703.arg0;
-			__if_result_702 = __multi_if_ret_703.arg1;
+			multi_return_int_string __multi_if_ret_705 = driver__arm64_link_mode(a, arm64_directive_flags, prefs->user_defines);
+			__if_result_703 = __multi_if_ret_705.arg0;
+			__if_result_704 = __multi_if_ret_705.arg1;
 		} else {
-			int __multi_if_704 = driver__Arm64LinkMode__internal;
-			string __multi_if_705 = _str_34;
-			__if_result_701 = __multi_if_704;
-			__if_result_702 = __multi_if_705;
+			int __multi_if_706 = driver__Arm64LinkMode__internal;
+			string __multi_if_707 = _str_34;
+			__if_result_703 = __multi_if_706;
+			__if_result_704 = __multi_if_707;
 		}
-		int arm64_link_mode = __if_result_701;
-		string arm64_link_reason = __if_result_702;
+		int arm64_link_mode = __if_result_703;
+		string arm64_link_reason = __if_result_704;
 		if ((arm64_link_mode == driver__Arm64LinkMode__internal) && !is_o) {
-			__v_option_string __if_guard_706 = driver__unsupported_arm64_c_source_error(a);
-			if (__if_guard_706.ok) {
-				string msg = __if_guard_706.value;
+			__v_option_string __if_guard_708 = driver__unsupported_arm64_c_source_error(a);
+			if (__if_guard_708.ok) {
+				string msg = __if_guard_708.value;
 				eprintln(msg);
 				v_exit(1);
 			}
@@ -216216,46 +216366,46 @@ void driver__run(Array args) {
 		Array arm64_link_preparation = array_new(		sizeof(__v_thread), 0, 0);
 		Array arm64_unknown_c_constants = array_new(		sizeof(string), 0, 0);
 		if ((arm64_link_mode == driver__Arm64LinkMode__external) || (arm64_unknown_c_constants.len > 0)) {
-			__v_result_driver__Arm64CSide __or_opt_707 = driver__arm64_c_side((driver__Arm64CSideOptions){.no_cache = no_cache, .a = a, .prefs = prefs, .user_c_flags = user_c_flags, .environment_cflags = environment_c_flags, .optimization_flags = driver__v3_prod_c_object_optimization_flags(is_prod, no_prod_options, false, parallel_cc, false), .c_compiler = c_compiler, .compiler_explicit = c_compiler_explicit});
-			driver__Arm64CSide __or_val_708 = {0};
-			if (__or_opt_707.ok) {
-				__or_val_708 = __or_opt_707.value;
+			__v_result_driver__Arm64CSide __or_opt_709 = driver__arm64_c_side((driver__Arm64CSideOptions){.no_cache = no_cache, .a = a, .prefs = prefs, .user_c_flags = user_c_flags, .environment_cflags = environment_c_flags, .optimization_flags = driver__v3_prod_c_object_optimization_flags(is_prod, no_prod_options, false, parallel_cc, false), .c_compiler = c_compiler, .compiler_explicit = c_compiler_explicit});
+			driver__Arm64CSide __or_val_710 = {0};
+			if (__or_opt_709.ok) {
+				__or_val_710 = __or_opt_709.value;
 			} else {
-				IError err = __or_opt_707.err;
+				IError err = __or_opt_709.err;
 				eprintln(IError__msg(&(err)));
 				v_exit(1);
 			}
-			arm64_c_side_info = __or_val_708;
+			arm64_c_side_info = __or_val_710;
 			if (arm64_link_mode == driver__Arm64LinkMode__external) {
-				__v_thread __arr_val_709 = ({ driver__arm64_prepare_link_inputs_thread_args* _sa89 = (driver__arm64_prepare_link_inputs_thread_args*)__v_thread_alloc(sizeof(driver__arm64_prepare_link_inputs_thread_args)); _sa89->a0 = 				arm64_c_side_info; _sa89->a1 = 				arm64_link_inputs; __v_thread_spawn(driver__arm64_prepare_link_inputs_args_thread_wrapper, (void*)_sa89, __v_thread_free); });
-				array_push(&arm64_link_preparation, &__arr_val_709);
+				__v_thread __arr_val_711 = ({ driver__arm64_prepare_link_inputs_thread_args* _sa89 = (driver__arm64_prepare_link_inputs_thread_args*)__v_thread_alloc(sizeof(driver__arm64_prepare_link_inputs_thread_args)); _sa89->a0 = 				arm64_c_side_info; _sa89->a1 = 				arm64_link_inputs; __v_thread_spawn(driver__arm64_prepare_link_inputs_args_thread_wrapper, (void*)_sa89, __v_thread_free); });
+				array_push(&arm64_link_preparation, &__arr_val_711);
 			}
-			Array __if_val_710 = {0};
-			if (arm64_link_mode == driver__Arm64LinkMode__external) {
-				__if_val_710 = driver__arm64_c_function_decl_names(a);
-			} else {
-				__if_val_710 = array_new(				sizeof(string), 0, 0);
-			}
-			Array __struct_field_711 = __if_val_710;
 			Array __if_val_712 = {0};
 			if (arm64_link_mode == driver__Arm64LinkMode__external) {
-				__if_val_712 = driver__arm64_c_constant_names(a);
+				__if_val_712 = driver__arm64_c_function_decl_names(a);
 			} else {
-				__if_val_712 = arm64_unknown_c_constants;
+				__if_val_712 = array_new(				sizeof(string), 0, 0);
 			}
 			Array __struct_field_713 = __if_val_712;
 			Array __if_val_714 = {0};
 			if (arm64_link_mode == driver__Arm64LinkMode__external) {
-				__if_val_714 = driver__arm64_c_structs(a);
+				__if_val_714 = driver__arm64_c_constant_names(a);
 			} else {
-				__if_val_714 = array_new(				sizeof(driver__Arm64CStruct), 0, 0);
+				__if_val_714 = arm64_unknown_c_constants;
 			}
-			arm64_c_probes = driver__arm64_probe_c_side((driver__Arm64CProbeRequest){.functions = __struct_field_711, .constants = __struct_field_713, .structs = __if_val_714}, arm64_c_side_info);
+			Array __struct_field_715 = __if_val_714;
+			Array __if_val_716 = {0};
+			if (arm64_link_mode == driver__Arm64LinkMode__external) {
+				__if_val_716 = driver__arm64_c_structs(a);
+			} else {
+				__if_val_716 = array_new(				sizeof(driver__Arm64CStruct), 0, 0);
+			}
+			arm64_c_probes = driver__arm64_probe_c_side((driver__Arm64CProbeRequest){.functions = __struct_field_713, .constants = __struct_field_715, .structs = __if_val_716}, arm64_c_side_info);
 			v__bench__Bench__step(&b, _str_2562);
 		}
-		__v_option_string __if_guard_715 = driver__unsupported_backend_error(a, pre_tc, used_fns, backend);
-		if (__if_guard_715.ok) {
-			string msg = __if_guard_715.value;
+		__v_option_string __if_guard_717 = driver__unsupported_backend_error(a, pre_tc, used_fns, backend);
+		if (__if_guard_717.ok) {
+			string msg = __if_guard_717.value;
 			eprintln(msg);
 			v_exit(1);
 		}
@@ -216265,18 +216415,18 @@ void driver__run(Array args) {
 			v_exit(1);
 		}
 	} else {
-		__v_option_string __if_guard_716 = c__manual_stdlib_c_headers_error();
-		if (__if_guard_716.ok) {
-			string msg = __if_guard_716.value;
+		__v_option_string __if_guard_718 = c__manual_stdlib_c_headers_error();
+		if (__if_guard_718.ok) {
+			string msg = __if_guard_718.value;
 			if (c__uses_manual_stdlib_c_headers(a, pre_tc, prefs, user_c_flags, is_o)) {
 				eprintln(msg);
 				v_exit(1);
 			}
 		}
 		if (driver__c_compiler_rejects_gnu_asm(c_compiler) && !c_only && !output_cross_c) {
-			__v_option_string __if_guard_717 = driver__msvc_inline_asm_error(a, used_fns);
-			if (__if_guard_717.ok) {
-				string msg = __if_guard_717.value;
+			__v_option_string __if_guard_719 = driver__msvc_inline_asm_error(a, used_fns);
+			if (__if_guard_719.ok) {
+				string msg = __if_guard_719.value;
 				eprintln(msg);
 				v_exit(1);
 			}
@@ -216284,21 +216434,21 @@ void driver__run(Array args) {
 		if (scope_prealloc_cgen && !building_v && !cmd_v_build && (a->nodes.len >= driver__scoped_serial_user_cgen_node_threshold)) {
 			cache_no_parallel_cgen = true;
 		}
-		string __if_val_718 = {0};
+		string __if_val_720 = {0};
 		if (string__eq(effective_c_compiler, _str_1876)) {
-			__if_val_718 = driver__cxx_standard_flag(prefs->c99, no_std);
+			__if_val_720 = driver__cxx_standard_flag(prefs->c99, no_std);
 		} else {
-			__if_val_718 = driver__c_standard_flag(prefs->c99, no_std);
+			__if_val_720 = driver__c_standard_flag(prefs->c99, no_std);
 		}
-		string c_standard = __if_val_718;
+		string c_standard = __if_val_720;
 		Array embed_incbin_payloads = array_new(		sizeof(c__EmbedIncbinPayload), 0, 0);
 		string embed_incbin_assembler = _str_34;
 		if ((is_prod || prefs->output_cross_c) && driver__v3_embed_incbin_supported(pref__Preferences__normalized_target_os(prefs), host_os, effective_c_compiler, backend, c_only, is_o, macos_linux_cross_compile, reusable_c_output, prefs->user_defines)) {
 			Array candidates = c__embed_incbin_payloads(a, c__cache_program_file_set(a, user_files), cache_state->manager.enabled);
 			if (candidates.len > 0) {
-				__v_option_string __if_guard_719 = driver__v3_embed_incbin_assembler(c_compiler, effective_tcc, prefs->target, host_target);
-				if (__if_guard_719.ok) {
-					string assembler = __if_guard_719.value;
+				__v_option_string __if_guard_721 = driver__v3_embed_incbin_assembler(c_compiler, effective_tcc, prefs->target, host_target);
+				if (__if_guard_721.ok) {
+					string assembler = __if_guard_721.value;
 					embed_incbin_payloads = array__clone(&candidates);
 					embed_incbin_assembler = assembler;
 				}
@@ -216313,13 +216463,13 @@ void driver__run(Array args) {
 		if (!c_only) {
 			cc_dir = os__join_path_single(driver__v3_output_dir(bin_file), ({ string __v3_internal_symbol_join_90[4]; __v3_internal_symbol_join_90[0] = _str_2; __v3_internal_symbol_join_90[1] = os__base(bin_file); __v3_internal_symbol_join_90[2] = _str_195; __v3_internal_symbol_join_90[3] = tempname__unique_token(); string_plus_many(4, __v3_internal_symbol_join_90); }));
 			if (program_executable_output_dir.len == 0) {
-				multi_return_string_bool __multi_ret_720 = driver__v3_short_build_dir(cc_dir);
-				cc_dir = __multi_ret_720.arg0;
-				cc_dir_moved = __multi_ret_720.arg1;
+				multi_return_string_bool __multi_ret_722 = driver__v3_short_build_dir(cc_dir);
+				cc_dir = __multi_ret_722.arg0;
+				cc_dir_moved = __multi_ret_722.arg1;
 			}
-			__v_result __or_opt_721 = driver__v3_mkdir_all_shared(cc_dir);
-			if (!__or_opt_721.ok) {
-				IError err = __or_opt_721.err;
+			__v_result __or_opt_723 = driver__v3_mkdir_all_shared(cc_dir);
+			if (!__or_opt_723.ok) {
+				IError err = __or_opt_723.err;
 				eprintln(({ string __v3_internal_symbol_join_91[4]; __v3_internal_symbol_join_91[0] = _str_2565; __v3_internal_symbol_join_91[1] = cc_dir; __v3_internal_symbol_join_91[2] = _str_434; __v3_internal_symbol_join_91[3] = IError__str(err); string_plus_many(4, __v3_internal_symbol_join_91); }));
 				v_exit(1);
 			}
@@ -216328,75 +216478,75 @@ void driver__run(Array args) {
 		}
 		cache_state->c_build_dir = cc_dir;
 		string published_c_source = cc_src;
-		string __if_val_722 = {0};
+		string __if_val_724 = {0};
 		if (cache_state->manager.enabled) {
-			__if_val_722 = os__join_path_single(cc_dir, _str_2567);
+			__if_val_724 = os__join_path_single(cc_dir, _str_2567);
 		} else {
-			__if_val_722 = _str_34;
+			__if_val_724 = _str_34;
 		}
-		string cache_plan_file = __if_val_722;
+		string cache_plan_file = __if_val_724;
 		Array generated_c_flags = array__clone(&cgen_cache_metadata.flags);
 		bool windows_gui_entry_point = cgen_cache_metadata.windows_gui_entry_point;
 		string interface_impl_signature = cgen_cache_metadata.interface_impl_signature;
 		bool cgen_was_parallel = false;
 		bool generated_literal_output_only = false;
-		string __if_val_723 = {0};
+		string __if_val_725 = {0};
 		if (incremental_cache_restored) {
-			__v_result_string __or_opt_724 = os__read_file(incremental_tcc_declarations_path);
-			string __or_val_725 = {0};
-			if (__or_opt_724.ok) {
-				__or_val_725 = __or_opt_724.value;
+			__v_result_string __or_opt_726 = os__read_file(incremental_tcc_declarations_path);
+			string __or_val_727 = {0};
+			if (__or_opt_726.ok) {
+				__or_val_727 = __or_opt_726.value;
 			} else {
-				IError err = __or_opt_724.err;
+				IError err = __or_opt_726.err;
 				eprintln(({ string __v3_internal_symbol_join_92[4]; __v3_internal_symbol_join_92[0] = _str_2568; __v3_internal_symbol_join_92[1] = incremental_tcc_declarations_path; __v3_internal_symbol_join_92[2] = _str_434; __v3_internal_symbol_join_92[3] = IError__msg(&(err)); string_plus_many(4, __v3_internal_symbol_join_92); }));
 				driver__cleanup_c_build_dir(cc_dir);
 				v_exit(1);
 			}
-			__if_val_723 = __or_val_725;
+			__if_val_725 = __or_val_727;
 		} else {
-			__if_val_723 = _str_34;
+			__if_val_725 = _str_34;
 		}
-		string incremental_c_declarations = __if_val_723;
-		string __if_val_726 = {0};
+		string incremental_c_declarations = __if_val_725;
+		string __if_val_728 = {0};
 		if (incremental_cache_hit) {
-			__if_val_726 = driver__incremental_c_cached_declarations(incremental_cached_body);
+			__if_val_728 = driver__incremental_c_cached_declarations(incremental_cached_body);
 		} else {
-			__if_val_726 = _str_34;
+			__if_val_728 = _str_34;
 		}
-		string incremental_cached_support = __if_val_726;
+		string incremental_cached_support = __if_val_728;
 		string incremental_known_declarations = ({ string __v3_internal_symbol_join_93[3]; __v3_internal_symbol_join_93[0] = incremental_c_declarations; __v3_internal_symbol_join_93[1] = _str_0; __v3_internal_symbol_join_93[2] = incremental_cached_support; string_plus_many(3, __v3_internal_symbol_join_93); });
-		bool __if_val_727 = {0};
+		bool __if_val_729 = {0};
 		if (generic_cache_hit && (generic_cache_entry.prefix.len > 0)) {
-			__v_result_string __or_opt_728 = os__read_file(generic_cache_entry.prefix);
-			string __or_val_729 = {0};
-			if (__or_opt_728.ok) {
-				__or_val_729 = __or_opt_728.value;
+			__v_result_string __or_opt_730 = os__read_file(generic_cache_entry.prefix);
+			string __or_val_731 = {0};
+			if (__or_opt_730.ok) {
+				__or_val_731 = __or_opt_730.value;
 			} else {
-				IError err = __or_opt_728.err;
+				IError err = __or_opt_730.err;
 				eprintln(({ string __v3_internal_symbol_join_94[4]; __v3_internal_symbol_join_94[0] = _str_2569; __v3_internal_symbol_join_94[1] = generic_cache_entry.prefix; __v3_internal_symbol_join_94[2] = _str_434; __v3_internal_symbol_join_94[3] = IError__msg(&(err)); string_plus_many(4, __v3_internal_symbol_join_94); }));
 				driver__cleanup_c_build_dir(cc_dir);
 				v_exit(1);
 			}
-			string prefix = __or_val_729;
-			map __in_lhs_730 = modulecache__c_source_function_identifiers(prefix);
-			string __map_key_731 = _str_2570;
-			bool __map_zero_732 = false;
-			__if_val_727 = *(bool*)(map__get(&__in_lhs_730, &__map_key_731, &__map_zero_732));
+			string prefix = __or_val_731;
+			map __in_lhs_732 = modulecache__c_source_function_identifiers(prefix);
+			string __map_key_733 = _str_2570;
+			bool __map_zero_734 = false;
+			__if_val_729 = *(bool*)(map__get(&__in_lhs_732, &__map_key_733, &__map_zero_734));
 		} else {
-			__if_val_727 = false;
+			__if_val_729 = false;
 		}
-		bool cached_program_cleanup = __if_val_727;
-		map __if_val_733 = {0};
+		bool cached_program_cleanup = __if_val_729;
+		map __if_val_735 = {0};
 		if (incremental_cache_hit) {
-			__if_val_733 = incremental_stage_used_fns;
+			__if_val_735 = incremental_stage_used_fns;
 		} else {
-			__if_val_733 = used_fns;
+			__if_val_735 = used_fns;
 		}
-		map cgen_used_fns = __if_val_733;
+		map cgen_used_fns = __if_val_735;
 		if (cgen_cache_hit && !cgen_prepared_hit) {
-			__v_result __or_opt_734 = os__cp(cgen_cache_entry.source, cache_plan_file, (os__CopyParams){0});
-			if (!__or_opt_734.ok) {
-				IError err = __or_opt_734.err;
+			__v_result __or_opt_736 = os__cp(cgen_cache_entry.source, cache_plan_file, (os__CopyParams){0});
+			if (!__or_opt_736.ok) {
+				IError err = __or_opt_736.err;
 				eprintln(({ string __v3_internal_symbol_join_95[4]; __v3_internal_symbol_join_95[0] = _str_2571; __v3_internal_symbol_join_95[1] = cgen_cache_entry.source; __v3_internal_symbol_join_95[2] = _str_434; __v3_internal_symbol_join_95[3] = IError__msg(&(err)); string_plus_many(4, __v3_internal_symbol_join_95); }));
 				driver__cleanup_c_build_dir(cc_dir);
 				v_exit(1);
@@ -216424,26 +216574,26 @@ void driver__run(Array args) {
 			types__TypeChecker__freeze_type_cache_for_forks(pre_tc);
 			types__TypeChecker__discard_type_cache_overlay_after_forks(pre_tc);
 			Array scoped_generated_c_flags = array_new(			sizeof(string), 0, 0);
-			string __if_val_735 = {0};
+			string __if_val_737 = {0};
 			if (cache_state->manager.enabled) {
-				__if_val_735 = cache_plan_file;
+				__if_val_737 = cache_plan_file;
 			} else {
-				__if_val_735 = cc_src;
+				__if_val_737 = cc_src;
 			}
-			string generated_path = __if_val_735;
-			c__FlatGen __esc_736 = __v3_internal_symbol_static_632e466c617447656e40737461746963406e6577();
-			c__FlatGen* g = (c__FlatGen*)(memdup(&__esc_736, sizeof(c__FlatGen)));
+			string generated_path = __if_val_737;
+			c__FlatGen __esc_738 = __v3_internal_symbol_static_632e466c617447656e40737461746963406e6577();
+			c__FlatGen* g = (c__FlatGen*)(memdup(&__esc_738, sizeof(c__FlatGen)));
 			c__FlatGen__set_initial_c_flags(g, user_c_flags);
 			c__FlatGen__set_cache_refresh_project_flags(g, refresh_project_flags);
 			c__FlatGen__set_c99_mode(g, prefs->c99);
-			c__FlatGen* __order_snapshot_737 = g;
-			string __if_val_738 = {0};
+			c__FlatGen* __order_snapshot_739 = g;
+			string __if_val_740 = {0};
 			if (tcc_dylib) {
-				__if_val_738 = effective_c_compiler;
+				__if_val_740 = effective_c_compiler;
 			} else {
-				__if_val_738 = prefs->ccompiler;
+				__if_val_740 = prefs->ccompiler;
 			}
-			c__FlatGen__set_ccompiler(__order_snapshot_737, __if_val_738);
+			c__FlatGen__set_ccompiler(__order_snapshot_739, __if_val_740);
 			if (tcc_dylib) {
 				c__FlatGen__set_tcc_program_unit(g, true);
 				c__FlatGen__set_native_function_aliases(g, map__values(&native_closure.functions));
@@ -216456,16 +216606,16 @@ void driver__run(Array args) {
 			c__FlatGen__set_check_casts(g, check_casts);
 			c__FlatGen__set_check_scope_vroot(g, prefs->vroot);
 			c__FlatGen__set_force_bounds_checking(g, prefs->force_bounds_checking);
-			bool __contains_739 = false;
+			bool __contains_741 = false;
 			{
-				__v_int __contains_idx_740 = 0;
-				for (; __contains_idx_740 < prefs->user_defines.len; __contains_idx_740++) {
-					if (string__eq(*(string*)(array_get(prefs->user_defines, __contains_idx_740)), _str_2226)) {
-						__contains_739 = true;
+				__v_int __contains_idx_742 = 0;
+				for (; __contains_idx_742 < prefs->user_defines.len; __contains_idx_742++) {
+					if (string__eq(*(string*)(array_get(prefs->user_defines, __contains_idx_742)), _str_2226)) {
+						__contains_741 = true;
 					}
 				}
 			}
-			c__FlatGen__set_prealloc(g, __contains_739);
+			c__FlatGen__set_prealloc(g, __contains_741);
 			c__FlatGen__set_skip_generics(g, skip_transform_generics);
 			c__FlatGen__set_skip_enum_autostr(g, trivial_literal_output);
 			c__FlatGen__set_compiler_vexe(g, prefs->vexe);
@@ -216482,16 +216632,16 @@ void driver__run(Array args) {
 			c__FlatGen__set_thread_stack_size(g, prefs->thread_stack_size);
 			c__FlatGen__set_show_test_stats(g, show_test_stats);
 			c__FlatGen__set_show_test_summary(g, is_test_command);
-			c__FlatGen__set_show_test_file_results(g, is_test_command && ({bool __contains_741 = false;
+			c__FlatGen__set_show_test_file_results(g, is_test_command && ({bool __contains_743 = false;
 			{
-				__v_int __contains_idx_742 = 0;
-				for (; __contains_idx_742 < prefs->user_defines.len; __contains_idx_742++) {
-					if (string__eq(*(string*)(array_get(prefs->user_defines, __contains_idx_742)), _str_2203)) {
-						__contains_741 = true;
+				__v_int __contains_idx_744 = 0;
+				for (; __contains_idx_744 < prefs->user_defines.len; __contains_idx_744++) {
+					if (string__eq(*(string*)(array_get(prefs->user_defines, __contains_idx_744)), _str_2203)) {
+						__contains_743 = true;
 					}
 				}
 			}
-			!__contains_741;}));
+			!__contains_743;}));
 			c__FlatGen__set_test_run_only(g, run_only);
 			c__FlatGen__set_print_fn_names(g, print_fn_names);
 			c__FlatGen__set_profile(g, profile_file, profile_no_inline, profile_fns);
@@ -216499,37 +216649,37 @@ void driver__run(Array args) {
 			c__FlatGen__set_shared(g, prefs->is_shared);
 			c__FlatGen__set_object_file_mode(g, is_o);
 			c__FlatGen__set_no_builtin(g, no_builtin);
-			bool __contains_743 = false;
-			{
-				__v_int __contains_idx_744 = 0;
-				for (; __contains_idx_744 < prefs->user_defines.len; __contains_idx_744++) {
-					if (string__eq(*(string*)(array_get(prefs->user_defines, __contains_idx_744)), _str_2572)) {
-						__contains_743 = true;
-					}
-				}
-			}
-			c__FlatGen__set_suppress_main(g, __contains_743);
-			c__FlatGen__set_coverage(g, coverage_dir, Array_string__join(args, _str_1));
-			c__FlatGen__set_compile_values(g, prefs->compile_values);
 			bool __contains_745 = false;
 			{
 				__v_int __contains_idx_746 = 0;
 				for (; __contains_idx_746 < prefs->user_defines.len; __contains_idx_746++) {
-					if (string__eq(*(string*)(array_get(prefs->user_defines, __contains_idx_746)), _str_2032)) {
+					if (string__eq(*(string*)(array_get(prefs->user_defines, __contains_idx_746)), _str_2572)) {
 						__contains_745 = true;
 					}
 				}
 			}
-			c__FlatGen__set_track_heap(g, __contains_745);
+			c__FlatGen__set_suppress_main(g, __contains_745);
+			c__FlatGen__set_coverage(g, coverage_dir, Array_string__join(args, _str_1));
+			c__FlatGen__set_compile_values(g, prefs->compile_values);
+			bool __contains_747 = false;
+			{
+				__v_int __contains_idx_748 = 0;
+				for (; __contains_idx_748 < prefs->user_defines.len; __contains_idx_748++) {
+					if (string__eq(*(string*)(array_get(prefs->user_defines, __contains_idx_748)), _str_2032)) {
+						__contains_747 = true;
+					}
+				}
+			}
+			c__FlatGen__set_track_heap(g, __contains_747);
 			c__FlatGen__set_cache_split(g, cache_state->manager.enabled || use_parallel_c_compilation);
 			c__FlatGen__set_cache_stable_symbols(g, cache_state->manager.enabled);
 			if (no_skip_unused) {
 				c__FlatGen__set_program_uses_recover(g, kept_code_uses_recover);
 			}
 			if (cache_state->manager.enabled) {
-				string __map_key_747 = _str_1170;
-				bool __map_zero_748 = false;
-				c__FlatGen__set_program_uses_recover(g, *(bool*)(map__get(&program_used_fns, &__map_key_747, &__map_zero_748)) || cache_state->calls_recover);
+				string __map_key_749 = _str_1170;
+				bool __map_zero_750 = false;
+				c__FlatGen__set_program_uses_recover(g, *(bool*)(map__get(&program_used_fns, &__map_key_749, &__map_zero_750)) || cache_state->calls_recover);
 				c__FlatGen__set_cache_const_modules(g, map__keys(&cache_state->module_sources), map__keys(&cache_state->parsed_from_source));
 			}
 			c__FlatGen__set_parallel_cc(g, use_parallel_c_compilation);
@@ -216545,25 +216695,25 @@ void driver__run(Array args) {
 			if (verbose) {
 				eprintln(({ string __v3_internal_symbol_join_98[3]; __v3_internal_symbol_join_98[0] = _str_2573; u8 __v3_internal_symbol_join_98_number_1[314]; __v3_internal_symbol_join_98[1] = v3_numeric_pad_buf(v3_f64_fixed_buf((double)((double)(time__Duration__microseconds(time__StopWatch__elapsed(cg_pre_sw)))) / 1000.0, 2, __v3_internal_symbol_join_98_number_1), 7, 0, __v3_internal_symbol_join_98_number_1, 314); __v3_internal_symbol_join_98[2] = _str_2433; string_plus_many(3, __v3_internal_symbol_join_98); }));
 			}
-			__v_result __or_opt_749 = c__FlatGen__gen_to_file_with_used_test_options(g, generated_path, a, cgen_used_fns, pre_tc, cache_no_parallel_cgen || (test_files.len > 0), test_files);
-			if (!__or_opt_749.ok) {
-				IError err = __or_opt_749.err;
+			__v_result __or_opt_751 = c__FlatGen__gen_to_file_with_used_test_options(g, generated_path, a, cgen_used_fns, pre_tc, cache_no_parallel_cgen || (test_files.len > 0), test_files);
+			if (!__or_opt_751.ok) {
+				IError err = __or_opt_751.err;
 				eprintln(({ string __v3_internal_symbol_join_99[4]; __v3_internal_symbol_join_99[0] = _str_2574; __v3_internal_symbol_join_99[1] = generated_path; __v3_internal_symbol_join_99[2] = _str_434; __v3_internal_symbol_join_99[3] = IError__str(err); string_plus_many(4, __v3_internal_symbol_join_99); }));
 				driver__cleanup_c_build_dir(cc_dir);
 				v_exit(1);
 			}
 			cgen_was_parallel = c__FlatGen__was_parallel(g);
 			generated_literal_output_only = c__FlatGen__generated_literal_output_only(g);
-			multi_return_Array_bool __multi_ret_750 = c__FlatGen__referenced_pruned_cache_functions(g);
-			Array pruned_function_refs = __multi_ret_750.arg0;
-			bool pruned_functions_checked = __multi_ret_750.arg1;
+			multi_return_Array_bool __multi_ret_752 = c__FlatGen__referenced_pruned_cache_functions(g);
+			Array pruned_function_refs = __multi_ret_752.arg0;
+			bool pruned_functions_checked = __multi_ret_752.arg1;
 			if ((pruned_function_refs.len > 0) || !pruned_functions_checked) {
 				driver__cleanup_c_build_dir(cc_dir);
 				driver__restart_v3_with_all_cached_declarations(&cache_state->manager, string__plus(_str_2575, Array_string__str(pruned_function_refs)), pruned_function_refs, checker_notices_printed);
 			}
-			__v_option_bool __if_guard_751 = c__FlatGen__generated_windows_gui_entry_point(g);
-			if (__if_guard_751.ok) {
-				bool generated_gui_entry_point = __if_guard_751.value;
+			__v_option_bool __if_guard_753 = c__FlatGen__generated_windows_gui_entry_point(g);
+			if (__if_guard_753.ok) {
+				bool generated_gui_entry_point = __if_guard_753.value;
 				windows_gui_entry_point = generated_gui_entry_point;
 			}
 			if (!incremental_cache_hit) {
@@ -216588,26 +216738,26 @@ void driver__run(Array args) {
 			}
 			driver__track_release_thread(({ driver__release_cgen_scopes_thread_args* _sa100 = (driver__release_cgen_scopes_thread_args*)__v_thread_alloc(sizeof(driver__release_cgen_scopes_thread_args)); _sa100->a0 = 			array__clone(&cgen_worker_scopes); _sa100->a1 = cgen_scope; __v_thread_spawn(driver__release_cgen_scopes_args_thread_wrapper, (void*)_sa100, __v_thread_free); }));
 		} else if (!cgen_cache_hit) {
-			string __if_val_752 = {0};
+			string __if_val_754 = {0};
 			if (cache_state->manager.enabled) {
-				__if_val_752 = cache_plan_file;
+				__if_val_754 = cache_plan_file;
 			} else {
-				__if_val_752 = cc_src;
+				__if_val_754 = cc_src;
 			}
-			string generated_path = __if_val_752;
-			c__FlatGen __esc_753 = __v3_internal_symbol_static_632e466c617447656e40737461746963406e6577();
-			c__FlatGen* g = (c__FlatGen*)(memdup(&__esc_753, sizeof(c__FlatGen)));
+			string generated_path = __if_val_754;
+			c__FlatGen __esc_755 = __v3_internal_symbol_static_632e466c617447656e40737461746963406e6577();
+			c__FlatGen* g = (c__FlatGen*)(memdup(&__esc_755, sizeof(c__FlatGen)));
 			c__FlatGen__set_initial_c_flags(g, user_c_flags);
 			c__FlatGen__set_cache_refresh_project_flags(g, refresh_project_flags);
 			c__FlatGen__set_c99_mode(g, prefs->c99);
-			c__FlatGen* __order_snapshot_754 = g;
-			string __if_val_755 = {0};
+			c__FlatGen* __order_snapshot_756 = g;
+			string __if_val_757 = {0};
 			if (tcc_dylib) {
-				__if_val_755 = effective_c_compiler;
+				__if_val_757 = effective_c_compiler;
 			} else {
-				__if_val_755 = prefs->ccompiler;
+				__if_val_757 = prefs->ccompiler;
 			}
-			c__FlatGen__set_ccompiler(__order_snapshot_754, __if_val_755);
+			c__FlatGen__set_ccompiler(__order_snapshot_756, __if_val_757);
 			if (tcc_dylib) {
 				c__FlatGen__set_tcc_program_unit(g, true);
 				c__FlatGen__set_native_function_aliases(g, map__values(&native_closure.functions));
@@ -216620,16 +216770,16 @@ void driver__run(Array args) {
 			c__FlatGen__set_check_casts(g, check_casts);
 			c__FlatGen__set_check_scope_vroot(g, prefs->vroot);
 			c__FlatGen__set_force_bounds_checking(g, prefs->force_bounds_checking);
-			bool __contains_756 = false;
+			bool __contains_758 = false;
 			{
-				__v_int __contains_idx_757 = 0;
-				for (; __contains_idx_757 < prefs->user_defines.len; __contains_idx_757++) {
-					if (string__eq(*(string*)(array_get(prefs->user_defines, __contains_idx_757)), _str_2226)) {
-						__contains_756 = true;
+				__v_int __contains_idx_759 = 0;
+				for (; __contains_idx_759 < prefs->user_defines.len; __contains_idx_759++) {
+					if (string__eq(*(string*)(array_get(prefs->user_defines, __contains_idx_759)), _str_2226)) {
+						__contains_758 = true;
 					}
 				}
 			}
-			c__FlatGen__set_prealloc(g, __contains_756);
+			c__FlatGen__set_prealloc(g, __contains_758);
 			c__FlatGen__set_skip_generics(g, skip_transform_generics);
 			c__FlatGen__set_skip_enum_autostr(g, trivial_literal_output);
 			c__FlatGen__set_compiler_vexe(g, prefs->vexe);
@@ -216646,16 +216796,16 @@ void driver__run(Array args) {
 			c__FlatGen__set_thread_stack_size(g, prefs->thread_stack_size);
 			c__FlatGen__set_show_test_stats(g, show_test_stats);
 			c__FlatGen__set_show_test_summary(g, is_test_command);
-			c__FlatGen__set_show_test_file_results(g, is_test_command && ({bool __contains_758 = false;
+			c__FlatGen__set_show_test_file_results(g, is_test_command && ({bool __contains_760 = false;
 			{
-				__v_int __contains_idx_759 = 0;
-				for (; __contains_idx_759 < prefs->user_defines.len; __contains_idx_759++) {
-					if (string__eq(*(string*)(array_get(prefs->user_defines, __contains_idx_759)), _str_2203)) {
-						__contains_758 = true;
+				__v_int __contains_idx_761 = 0;
+				for (; __contains_idx_761 < prefs->user_defines.len; __contains_idx_761++) {
+					if (string__eq(*(string*)(array_get(prefs->user_defines, __contains_idx_761)), _str_2203)) {
+						__contains_760 = true;
 					}
 				}
 			}
-			!__contains_758;}));
+			!__contains_760;}));
 			c__FlatGen__set_test_run_only(g, run_only);
 			c__FlatGen__set_print_fn_names(g, print_fn_names);
 			c__FlatGen__set_profile(g, profile_file, profile_no_inline, profile_fns);
@@ -216663,37 +216813,37 @@ void driver__run(Array args) {
 			c__FlatGen__set_shared(g, prefs->is_shared);
 			c__FlatGen__set_object_file_mode(g, is_o);
 			c__FlatGen__set_no_builtin(g, no_builtin);
-			bool __contains_760 = false;
-			{
-				__v_int __contains_idx_761 = 0;
-				for (; __contains_idx_761 < prefs->user_defines.len; __contains_idx_761++) {
-					if (string__eq(*(string*)(array_get(prefs->user_defines, __contains_idx_761)), _str_2572)) {
-						__contains_760 = true;
-					}
-				}
-			}
-			c__FlatGen__set_suppress_main(g, __contains_760);
-			c__FlatGen__set_coverage(g, coverage_dir, Array_string__join(args, _str_1));
-			c__FlatGen__set_compile_values(g, prefs->compile_values);
 			bool __contains_762 = false;
 			{
 				__v_int __contains_idx_763 = 0;
 				for (; __contains_idx_763 < prefs->user_defines.len; __contains_idx_763++) {
-					if (string__eq(*(string*)(array_get(prefs->user_defines, __contains_idx_763)), _str_2032)) {
+					if (string__eq(*(string*)(array_get(prefs->user_defines, __contains_idx_763)), _str_2572)) {
 						__contains_762 = true;
 					}
 				}
 			}
-			c__FlatGen__set_track_heap(g, __contains_762);
+			c__FlatGen__set_suppress_main(g, __contains_762);
+			c__FlatGen__set_coverage(g, coverage_dir, Array_string__join(args, _str_1));
+			c__FlatGen__set_compile_values(g, prefs->compile_values);
+			bool __contains_764 = false;
+			{
+				__v_int __contains_idx_765 = 0;
+				for (; __contains_idx_765 < prefs->user_defines.len; __contains_idx_765++) {
+					if (string__eq(*(string*)(array_get(prefs->user_defines, __contains_idx_765)), _str_2032)) {
+						__contains_764 = true;
+					}
+				}
+			}
+			c__FlatGen__set_track_heap(g, __contains_764);
 			c__FlatGen__set_cache_split(g, cache_state->manager.enabled || use_parallel_c_compilation);
 			c__FlatGen__set_cache_stable_symbols(g, cache_state->manager.enabled);
 			if (no_skip_unused) {
 				c__FlatGen__set_program_uses_recover(g, kept_code_uses_recover);
 			}
 			if (cache_state->manager.enabled) {
-				string __map_key_764 = _str_1170;
-				bool __map_zero_765 = false;
-				c__FlatGen__set_program_uses_recover(g, *(bool*)(map__get(&program_used_fns, &__map_key_764, &__map_zero_765)) || cache_state->calls_recover);
+				string __map_key_766 = _str_1170;
+				bool __map_zero_767 = false;
+				c__FlatGen__set_program_uses_recover(g, *(bool*)(map__get(&program_used_fns, &__map_key_766, &__map_zero_767)) || cache_state->calls_recover);
 				c__FlatGen__set_cache_const_modules(g, map__keys(&cache_state->module_sources), map__keys(&cache_state->parsed_from_source));
 			}
 			c__FlatGen__set_parallel_cc(g, use_parallel_c_compilation);
@@ -216705,25 +216855,25 @@ void driver__run(Array args) {
 			c__FlatGen__set_incremental_fn_names(g, incremental_changed_names);
 			c__FlatGen__set_cached_support_declarations(g, incremental_known_declarations);
 			c__FlatGen__set_cached_program_cleanup(g, cached_program_cleanup);
-			__v_result __or_opt_766 = c__FlatGen__gen_to_file_with_used_test_options(g, generated_path, a, cgen_used_fns, pre_tc, cache_no_parallel_cgen, test_files);
-			if (!__or_opt_766.ok) {
-				IError err = __or_opt_766.err;
+			__v_result __or_opt_768 = c__FlatGen__gen_to_file_with_used_test_options(g, generated_path, a, cgen_used_fns, pre_tc, cache_no_parallel_cgen, test_files);
+			if (!__or_opt_768.ok) {
+				IError err = __or_opt_768.err;
 				eprintln(({ string __v3_internal_symbol_join_101[4]; __v3_internal_symbol_join_101[0] = _str_2574; __v3_internal_symbol_join_101[1] = generated_path; __v3_internal_symbol_join_101[2] = _str_434; __v3_internal_symbol_join_101[3] = IError__str(err); string_plus_many(4, __v3_internal_symbol_join_101); }));
 				driver__cleanup_c_build_dir(cc_dir);
 				v_exit(1);
 			}
 			cgen_was_parallel = c__FlatGen__was_parallel(g);
 			generated_literal_output_only = c__FlatGen__generated_literal_output_only(g);
-			multi_return_Array_bool __multi_ret_767 = c__FlatGen__referenced_pruned_cache_functions(g);
-			Array pruned_function_refs = __multi_ret_767.arg0;
-			bool pruned_functions_checked = __multi_ret_767.arg1;
+			multi_return_Array_bool __multi_ret_769 = c__FlatGen__referenced_pruned_cache_functions(g);
+			Array pruned_function_refs = __multi_ret_769.arg0;
+			bool pruned_functions_checked = __multi_ret_769.arg1;
 			if ((pruned_function_refs.len > 0) || !pruned_functions_checked) {
 				driver__cleanup_c_build_dir(cc_dir);
 				driver__restart_v3_with_all_cached_declarations(&cache_state->manager, string__plus(_str_2575, Array_string__str(pruned_function_refs)), pruned_function_refs, checker_notices_printed);
 			}
-			__v_option_bool __if_guard_768 = c__FlatGen__generated_windows_gui_entry_point(g);
-			if (__if_guard_768.ok) {
-				bool generated_gui_entry_point = __if_guard_768.value;
+			__v_option_bool __if_guard_770 = c__FlatGen__generated_windows_gui_entry_point(g);
+			if (__if_guard_770.ok) {
+				bool generated_gui_entry_point = __if_guard_770.value;
 				windows_gui_entry_point = generated_gui_entry_point;
 			}
 			if (!incremental_cache_hit) {
@@ -216731,55 +216881,55 @@ void driver__run(Array args) {
 			}
 		}
 		if (incremental_cache_hit) {
-			string __if_val_769 = {0};
+			string __if_val_771 = {0};
 			if (cache_plan_file.len > 0) {
-				__if_val_769 = cache_plan_file;
+				__if_val_771 = cache_plan_file;
 			} else {
-				__if_val_769 = cc_src;
+				__if_val_771 = cc_src;
 			}
-			string incremental_source_path = __if_val_769;
-			__v_result_string __or_opt_770 = os__read_file(incremental_source_path);
-			string __or_val_771 = {0};
-			if (__or_opt_770.ok) {
-				__or_val_771 = __or_opt_770.value;
+			string incremental_source_path = __if_val_771;
+			__v_result_string __or_opt_772 = os__read_file(incremental_source_path);
+			string __or_val_773 = {0};
+			if (__or_opt_772.ok) {
+				__or_val_773 = __or_opt_772.value;
 			} else {
-				IError err = __or_opt_770.err;
+				IError err = __or_opt_772.err;
 				eprintln(({ string __v3_internal_symbol_join_102[4]; __v3_internal_symbol_join_102[0] = _str_2576; __v3_internal_symbol_join_102[1] = incremental_source_path; __v3_internal_symbol_join_102[2] = _str_434; __v3_internal_symbol_join_102[3] = IError__msg(&(err)); string_plus_many(4, __v3_internal_symbol_join_102); }));
 				driver__cleanup_c_build_dir(cc_dir);
 				v_exit(1);
 			}
-			string changed_source = __or_val_771;
-			string __if_val_772 = {0};
+			string changed_source = __or_val_773;
+			string __if_val_774 = {0};
 			if (generic_cache_entry.prefix.len > 0) {
-				__v_result_string __or_opt_773 = os__read_file(generic_cache_entry.prefix);
-				string __or_val_774 = {0};
-				if (__or_opt_773.ok) {
-					__or_val_774 = __or_opt_773.value;
+				__v_result_string __or_opt_775 = os__read_file(generic_cache_entry.prefix);
+				string __or_val_776 = {0};
+				if (__or_opt_775.ok) {
+					__or_val_776 = __or_opt_775.value;
 				} else {
-					IError err = __or_opt_773.err;
+					IError err = __or_opt_775.err;
 					eprintln(({ string __v3_internal_symbol_join_103[4]; __v3_internal_symbol_join_103[0] = _str_2577; __v3_internal_symbol_join_103[1] = generic_cache_entry.prefix; __v3_internal_symbol_join_103[2] = _str_434; __v3_internal_symbol_join_103[3] = IError__msg(&(err)); string_plus_many(4, __v3_internal_symbol_join_103); }));
 					driver__cleanup_c_build_dir(cc_dir);
 					v_exit(1);
 				}
-				__if_val_772 = __or_val_774;
+				__if_val_774 = __or_val_776;
 			} else {
-				__if_val_772 = _str_34;
+				__if_val_774 = _str_34;
 			}
-			string cached_prefix = __if_val_772;
-			__v_option_string __or_opt_775 = driver__merge_incremental_program_body(incremental_cached_body, cached_prefix, changed_source, incremental_changed_keys);
-			string __or_val_776 = {0};
-			if (__or_opt_775.ok) {
-				__or_val_776 = __or_opt_775.value;
+			string cached_prefix = __if_val_774;
+			__v_option_string __or_opt_777 = driver__merge_incremental_program_body(incremental_cached_body, cached_prefix, changed_source, incremental_changed_keys);
+			string __or_val_778 = {0};
+			if (__or_opt_777.ok) {
+				__or_val_778 = __or_opt_777.value;
 			} else {
 				os__setenv(_str_2411, _str_245, true);
 				driver__restart_v3_after_cache_invalidation(cc_dir);
-				__or_val_776 = _str_34;
+				__or_val_778 = _str_34;
 			}
-			string merged_cached_source = __or_val_776;
+			string merged_cached_source = __or_val_778;
 			string merged_source = modulecache__materialize_cached_body_string_definitions(merged_cached_source);
-			__v_result __or_opt_777 = os__write_file(incremental_source_path, merged_source);
-			if (!__or_opt_777.ok) {
-				IError err = __or_opt_777.err;
+			__v_result __or_opt_779 = os__write_file(incremental_source_path, merged_source);
+			if (!__or_opt_779.ok) {
+				IError err = __or_opt_779.err;
 				eprintln(({ string __v3_internal_symbol_join_104[4]; __v3_internal_symbol_join_104[0] = _str_2578; __v3_internal_symbol_join_104[1] = incremental_source_path; __v3_internal_symbol_join_104[2] = _str_434; __v3_internal_symbol_join_104[3] = IError__msg(&(err)); string_plus_many(4, __v3_internal_symbol_join_104); }));
 				driver__cleanup_c_build_dir(cc_dir);
 				v_exit(1);
@@ -216800,9 +216950,9 @@ void driver__run(Array args) {
 			v__bench__Bench__step_parallel(&b, _str_2351, cgen_was_parallel);
 		}
 		if (string__eq(effective_c_compiler, _str_1324) && !cache_state->manager.enabled) {
-			__v_result __or_opt_778 = driver__msvc_lower_c_file(cc_src);
-			if (!__or_opt_778.ok) {
-				IError err = __or_opt_778.err;
+			__v_result __or_opt_780 = driver__msvc_lower_c_file(cc_src);
+			if (!__or_opt_780.ok) {
+				IError err = __or_opt_780.err;
 				eprintln(string__plus(_str_2581, IError__msg(&(err))));
 				driver__cleanup_c_build_dir(cc_dir);
 				v_exit(1);
@@ -216814,21 +216964,21 @@ void driver__run(Array args) {
 			msvc_saved_environment = driver__msvc_require_cl(c_compiler, host_os, prefs->target);
 		}
 		if (string__eq(effective_c_compiler, _str_1047) && string__eq(pref__Preferences__normalized_target_os(prefs), _str_742) && !c_only && !output_cross_c) {
-			__v_result_string __or_opt_779 = os__find_abs_path_of_executable(c_compiler);
-			string __or_val_780 = {0};
-			if (__or_opt_779.ok) {
-				__or_val_780 = __or_opt_779.value;
+			__v_result_string __or_opt_781 = os__find_abs_path_of_executable(c_compiler);
+			string __or_val_782 = {0};
+			if (__or_opt_781.ok) {
+				__or_val_782 = __or_opt_781.value;
 			} else {
-				IError err = __or_opt_779.err;
-				__or_val_780 = c_compiler;
+				IError err = __or_opt_781.err;
+				__or_val_782 = c_compiler;
 			}
-			string clang_path = __or_val_780;
+			string clang_path = __or_val_782;
 			string clang_triple = driver__v3_windows_prod_clang_triple(clang_path);
 			Array retarget_flags = array__clone(&environment_c_flags);
 			array__push_many(&retarget_flags, user_c_flags.data, user_c_flags.len);
-			__v_option_string __if_guard_781 = driver__v3_windows_clang_msvc_abi_error(c_compiler, effective_c_compiler, clang_triple, pref__Preferences__normalized_target_os(prefs), retarget_flags);
-			if (__if_guard_781.ok) {
-				string msg = __if_guard_781.value;
+			__v_option_string __if_guard_783 = driver__v3_windows_clang_msvc_abi_error(c_compiler, effective_c_compiler, clang_triple, pref__Preferences__normalized_target_os(prefs), retarget_flags);
+			if (__if_guard_783.ok) {
+				string msg = __if_guard_783.value;
 				driver__cleanup_c_build_dir(cc_dir);
 				eprintln(msg);
 				v_exit(1);
@@ -216837,66 +216987,66 @@ void driver__run(Array args) {
 		string pic_flag = driver__shared_pic_flag(is_shared || use_cached_dev_dylib, pref__Preferences__normalized_target_os(prefs));
 		string linux_cross_sysroot = _str_34;
 		if (macos_linux_cross_compile && !c_only) {
-			__v_result_string __or_opt_782 = driver__ensure_v3_linux_cross_sysroot();
-			string __or_val_783 = {0};
-			if (__or_opt_782.ok) {
-				__or_val_783 = __or_opt_782.value;
+			__v_result_string __or_opt_784 = driver__ensure_v3_linux_cross_sysroot();
+			string __or_val_785 = {0};
+			if (__or_opt_784.ok) {
+				__or_val_785 = __or_opt_784.value;
 			} else {
-				IError err = __or_opt_782.err;
+				IError err = __or_opt_784.err;
 				eprintln(IError__msg(&(err)));
 				driver__cleanup_c_build_dir(cc_dir);
 				v_exit(1);
 			}
-			linux_cross_sysroot = __or_val_783;
+			linux_cross_sysroot = __or_val_785;
 		}
-		Array __if_val_784 = {0};
+		Array __if_val_786 = {0};
 		if (c_only) {
-			__if_val_784 = array_new(			sizeof(string), 0, 0);
+			__if_val_786 = array_new(			sizeof(string), 0, 0);
 		} else {
-			__v_result_Array __or_opt_785 = driver__c_compiler_target_args(prefs->target, c_compiler, c_compiler_explicit, linux_cross_sysroot);
-			Array __or_val_786 = {0};
-			if (__or_opt_785.ok) {
-				__or_val_786 = __or_opt_785.value;
+			__v_result_Array __or_opt_787 = driver__c_compiler_target_args(prefs->target, c_compiler, c_compiler_explicit, linux_cross_sysroot);
+			Array __or_val_788 = {0};
+			if (__or_opt_787.ok) {
+				__or_val_788 = __or_opt_787.value;
 			} else {
-				IError err = __or_opt_785.err;
+				IError err = __or_opt_787.err;
 				eprintln(IError__msg(&(err)));
 				driver__cleanup_c_build_dir(cc_dir);
 				v_exit(1);
 			}
-			__if_val_784 = __or_val_786;
+			__if_val_786 = __or_val_788;
 		}
-		Array target_args = __if_val_784;
-		Array __if_val_787 = {0};
+		Array target_args = __if_val_786;
+		Array __if_val_789 = {0};
 		if (is_strict) {
-			__if_val_787 = new_array_from_c_array(7, 7, sizeof(string), (string[7]){_str_2583, _str_2584, _str_2585, _str_2586, _str_2587, _str_1438, _str_2588});
+			__if_val_789 = new_array_from_c_array(7, 7, sizeof(string), (string[7]){_str_2583, _str_2584, _str_2585, _str_2586, _str_2587, _str_1438, _str_2588});
 		} else {
-			__if_val_787 = new_array_from_c_array(1, 1, sizeof(string), (string[1]){_str_991});
+			__if_val_789 = new_array_from_c_array(1, 1, sizeof(string), (string[1]){_str_991});
 		}
-		Array warn_args = __if_val_787;
+		Array warn_args = __if_val_789;
 		if (string__eq(effective_c_compiler, _str_1876)) {
-			string __arr_val_788 = _str_2589;
-			array_push(&warn_args, &__arr_val_788);
+			string __arr_val_790 = _str_2589;
+			array_push(&warn_args, &__arr_val_790);
 		}
 		if (string__eq(pref__Preferences__normalized_target_os(prefs), _str_741)) {
-			Array __push_many_789 = new_array_from_c_array(2, 2, sizeof(string), (string[2]){_str_2590, _str_2591});
-			array__push_many(&warn_args, __push_many_789.data, __push_many_789.len);
+			Array __push_many_791 = new_array_from_c_array(2, 2, sizeof(string), (string[2]){_str_2590, _str_2591});
+			array__push_many(&warn_args, __push_many_791.data, __push_many_791.len);
 		} else if (string__eq(effective_c_compiler, _str_1047)) {
-			string __arr_val_790 = _str_2590;
-			array_push(&warn_args, &__arr_val_790);
+			string __arr_val_792 = _str_2590;
+			array_push(&warn_args, &__arr_val_792);
 		} else if (string__eq(effective_c_compiler, _str_5)) {
-			string __arr_val_791 = _str_2592;
-			array_push(&warn_args, &__arr_val_791);
+			string __arr_val_793 = _str_2592;
+			array_push(&warn_args, &__arr_val_793);
 		}
 		string wrapv_flag = driver__c_wrapv_flag(pref__Preferences__normalized_target_os(prefs));
 		if (wrapv_flag.len > 0) {
-			string __arr_val_792 = wrapv_flag;
-			array_push(&warn_args, &__arr_val_792);
+			string __arr_val_794 = wrapv_flag;
+			array_push(&warn_args, &__arr_val_794);
 		}
 		if (string__eq(effective_c_compiler, _str_1047) && (!c_only || (generate_c_project.len > 0))) {
-			multi_return_string_string __multi_ret_793 = driver__c_object_compiler_identity(c_compiler, &c_object_cache_stats);
-			string compiler_version = __multi_ret_793.arg1;
-			Array __push_many_794 = driver__v3_clang_lifetime_flags(compiler_version);
-			array__push_many(&warn_args, __push_many_794.data, __push_many_794.len);
+			multi_return_string_string __multi_ret_795 = driver__c_object_compiler_identity(c_compiler, &c_object_cache_stats);
+			string compiler_version = __multi_ret_795.arg1;
+			Array __push_many_796 = driver__v3_clang_lifetime_flags(compiler_version);
+			array__push_many(&warn_args, __push_many_796.data, __push_many_796.len);
 		}
 		Array all_compile_c_flags = array__clone(&environment_c_flags);
 		array__push_many(&all_compile_c_flags, generated_c_flags.data, generated_c_flags.len);
@@ -216905,20 +217055,20 @@ void driver__run(Array args) {
 		bool large_prod_c_unit = !use_parallel_c_compilation && os__is_file(published_c_source) && driver__v3_is_large_prod_c_unit(os__file_size(published_c_source));
 		bool limit_large_unit_inlining = large_prod_c_unit && string__eq(effective_c_compiler, _str_1047);
 		bool link_uses_non_c_language = driver__c_link_flags_use_non_c_language(all_compile_c_flags);
-		string __if_val_795 = {0};
+		string __if_val_797 = {0};
 		if (link_uses_non_c_language) {
-			__if_val_795 = _str_34;
+			__if_val_797 = _str_34;
 		} else {
-			__if_val_795 = c_standard;
+			__if_val_797 = c_standard;
 		}
-		string link_c_standard = __if_val_795;
-		Array __if_val_796 = {0};
+		string link_c_standard = __if_val_797;
+		Array __if_val_798 = {0};
 		if (generate_c_project.len > 0) {
-			__if_val_796 = driver__v3_c_project_dependency_flags(generated_c_flags);
+			__if_val_798 = driver__v3_c_project_dependency_flags(generated_c_flags);
 		} else {
-			__if_val_796 = array__clone(&generated_c_flags);
+			__if_val_798 = array__clone(&generated_c_flags);
 		}
-		Array resolved_c_flags = __if_val_796;
+		Array resolved_c_flags = __if_val_798;
 		if (!c_only && !is_o) {
 			driver__v3_require_c_link_libraries(new_array_from_c_array(1, 1, sizeof(Array), (Array[1]){environment_c_flags}), cc_dir, string__eq(effective_c_compiler, _str_1324));
 		}
@@ -216926,13 +217076,13 @@ void driver__run(Array args) {
 			Array object_optimization_flags = driver__v3_shared_object_compile_flags(driver__v3_prod_c_object_optimization_flags(is_prod, no_prod_options, is_shared, parallel_cc, effective_tcc), pref__Preferences__normalized_target_os(prefs), is_shared, is_liveshared);
 			Array primary_object_compiler_flags = array_new(			sizeof(string), 0, 0);
 			if (effective_tcc) {
-				string __if_val_797 = {0};
+				string __if_val_799 = {0};
 				if (string__eq(pref__Preferences__normalized_target_os(prefs), _str_741)) {
-					__if_val_797 = driver__V3MacosSdkRootCache__get(macos_sdk_root_cache);
+					__if_val_799 = driver__V3MacosSdkRootCache__get(macos_sdk_root_cache);
 				} else {
-					__if_val_797 = _str_34;
+					__if_val_799 = _str_34;
 				}
-				string object_tcc_sdk_root = __if_val_797;
+				string object_tcc_sdk_root = __if_val_799;
 				primary_object_compiler_flags = driver__v3_tcc_object_compile_flags(prefs->vroot, c_compiler, bundled_tcc, bundled_tcc_available, pref__Preferences__normalized_target_os(prefs), object_tcc_sdk_root);
 			}
 			if ((dump_c_flags.len > 0) && !string__eq(dump_c_flags, _str_72)) {
@@ -216942,24 +217092,24 @@ void driver__run(Array args) {
 				array__push_many(&early_dumped_flags, resolved_c_flags.data, resolved_c_flags.len);
 				driver__write_v3_c_flags_dump(dump_c_flags, early_dumped_flags, cc_dir);
 			}
-			__v_result_Array __or_opt_798 = driver__prepare_c_flags_for_link(generated_c_flags, environment_c_flags, primary_object_compiler_flags, object_optimization_flags, prefs->c99, no_std, pic_flag, target_args, prefs->target, c_compiler, use_implicit_tcc_semantics, cc_dir, &c_object_cache_stats);
-			Array __or_val_799 = {0};
-			if (__or_opt_798.ok) {
-				__or_val_799 = __or_opt_798.value;
+			__v_result_Array __or_opt_800 = driver__prepare_c_flags_for_link(generated_c_flags, environment_c_flags, primary_object_compiler_flags, object_optimization_flags, prefs->c99, no_std, pic_flag, target_args, prefs->target, c_compiler, use_implicit_tcc_semantics, cc_dir, &c_object_cache_stats);
+			Array __or_val_801 = {0};
+			if (__or_opt_800.ok) {
+				__or_val_801 = __or_opt_800.value;
 			} else {
-				IError err = __or_opt_798.err;
+				IError err = __or_opt_800.err;
 				string message = IError__msg(&(err));
 				if (retry_compilation && explicit_tcc) {
 					string fallback = driver__v3_platform_c_compiler_command(host_os);
-					string __if_val_800 = {0};
-					__v_option___v_int __if_guard_801 = string__index(message, _str_0);
-					if (__if_guard_801.ok) {
-						__v_int newline = __if_guard_801.value;
-						__if_val_800 = string__substr(						message, 						newline + 1, (						message).len);
+					string __if_val_802 = {0};
+					__v_option___v_int __if_guard_803 = string__index(message, _str_0);
+					if (__if_guard_803.ok) {
+						__v_int newline = __if_guard_803.value;
+						__if_val_802 = string__substr(						message, 						newline + 1, (						message).len);
 					} else {
-						__if_val_800 = message;
+						__if_val_802 = message;
 					}
-					string diagnostics = __if_val_800;
+					string diagnostics = __if_val_802;
 					eprintln(driver__v3_explicit_tcc_fallback_warning(fallback, diagnostics));
 					if (show_c_output && (diagnostics.len > 0)) {
 						eprintln(diagnostics);
@@ -216974,17 +217124,17 @@ void driver__run(Array args) {
 					return;
 				}
 				if (driver__v3_should_regenerate_after_implicit_tcc(retry_compilation, use_implicit_tcc_semantics, false, 0)) {
-					Array __order_snapshot_802 = args;
-					__v_int __order_snapshot_803 = c_compiler_arg_index;
-					string __order_snapshot_804 = cc_dir;
-					bool __order_snapshot_805 = silent;
-					string __if_val_806 = {0};
+					Array __order_snapshot_804 = args;
+					__v_int __order_snapshot_805 = c_compiler_arg_index;
+					string __order_snapshot_806 = cc_dir;
+					bool __order_snapshot_807 = silent;
+					string __if_val_808 = {0};
 					if (message.len > 0) {
-						__if_val_806 = message;
+						__if_val_808 = message;
 					} else {
-						__if_val_806 = _str_2593;
+						__if_val_808 = _str_2593;
 					}
-					driver__v3_regenerate_after_implicit_tcc(__order_snapshot_802, __order_snapshot_803, __order_snapshot_804, __order_snapshot_805, __if_val_806);
+					driver__v3_regenerate_after_implicit_tcc(__order_snapshot_804, __order_snapshot_805, __order_snapshot_806, __order_snapshot_807, __if_val_808);
 					{
 						flat__FlatAst__close_workers(a);
 					}
@@ -216997,188 +217147,188 @@ void driver__run(Array args) {
 				driver__cleanup_c_build_dir(cc_dir);
 				v_exit(1);
 			}
-			resolved_c_flags = __or_val_799;
+			resolved_c_flags = __or_val_801;
 			v__bench__Bench__step(&b, _str_2594);
 		}
 		resolved_c_flags = driver__v3_shared_object_compile_flags(resolved_c_flags, pref__Preferences__normalized_target_os(prefs), is_shared, is_liveshared);
 		if (effective_tcc && string__eq(pref__Preferences__normalized_target_os(prefs), _str_741) && !c_only && !is_o) {
-			Array __arr_lit_809 = array_new(			sizeof(string), 0, 0);
-			__v_result_driver__TccMacosLibgcPlan __or_opt_807 = driver__plan_tcc_macos_libgc_store(prefs->vroot, resolved_c_flags, __arr_lit_809);
-			driver__TccMacosLibgcPlan __or_val_808 = {0};
-			if (__or_opt_807.ok) {
-				__or_val_808 = __or_opt_807.value;
+			Array __arr_lit_811 = array_new(			sizeof(string), 0, 0);
+			__v_result_driver__TccMacosLibgcPlan __or_opt_809 = driver__plan_tcc_macos_libgc_store(prefs->vroot, resolved_c_flags, __arr_lit_811);
+			driver__TccMacosLibgcPlan __or_val_810 = {0};
+			if (__or_opt_809.ok) {
+				__or_val_810 = __or_opt_809.value;
 			} else {
-				IError err = __or_opt_807.err;
+				IError err = __or_opt_809.err;
 				eprintln(IError__msg(&(err)));
 				driver__cleanup_c_build_dir(cc_dir);
 				v_exit(1);
 			}
-			driver__TccMacosLibgcPlan gc_plan = __or_val_808;
+			driver__TccMacosLibgcPlan gc_plan = __or_val_810;
 			if (gc_plan.required) {
-				Array __arr_lit_813 = array_new(				sizeof(string), 0, 0);
-				__v_result_multi_return_Array_Array __or_opt_811 = driver__materialize_and_rewrite_tcc_macos_libgc_flags(gc_plan, resolved_c_flags, __arr_lit_813);
-				multi_return_Array_Array __or_val_812 = {0};
-				if (__or_opt_811.ok) {
-					__or_val_812 = __or_opt_811.value;
+				Array __arr_lit_815 = array_new(				sizeof(string), 0, 0);
+				__v_result_multi_return_Array_Array __or_opt_813 = driver__materialize_and_rewrite_tcc_macos_libgc_flags(gc_plan, resolved_c_flags, __arr_lit_815);
+				multi_return_Array_Array __or_val_814 = {0};
+				if (__or_opt_813.ok) {
+					__or_val_814 = __or_opt_813.value;
 				} else {
-					IError err = __or_opt_811.err;
+					IError err = __or_opt_813.err;
 					eprintln(IError__msg(&(err)));
 					driver__cleanup_c_build_dir(cc_dir);
 					v_exit(1);
 				}
-				multi_return_Array_Array __multi_ret_810 = __or_val_812;
-				Array rewritten = __multi_ret_810.arg0;
+				multi_return_Array_Array __multi_ret_812 = __or_val_814;
+				Array rewritten = __multi_ret_812.arg0;
 				resolved_c_flags = array__clone(&rewritten);
 			}
 		}
-		Array __if_val_814 = {0};
+		Array __if_val_816 = {0};
 		if (tcc_dylib) {
-			__if_val_814 = driver__v3_tcc_dylib_native_flags(resolved_c_flags);
+			__if_val_816 = driver__v3_tcc_dylib_native_flags(resolved_c_flags);
 		} else {
-			__if_val_814 = resolved_c_flags;
+			__if_val_816 = resolved_c_flags;
 		}
-		Array cached_object_c_flags = driver__c_object_compile_flags(__if_val_814);
+		Array cached_object_c_flags = driver__c_object_compile_flags(__if_val_816);
 		if (tcc_dylib) {
 			{
-				__v_int __for_idx_815 = 0;
-				for (; __for_idx_815 < driver__v3_time_macro_names.len; __for_idx_815++) {
-					string macro_name = *(string*)(array_get(driver__v3_time_macro_names, __for_idx_815));
-					string __arr_val_816 = ({ string __v3_internal_symbol_join_106[3]; __v3_internal_symbol_join_106[0] = _str_1383; __v3_internal_symbol_join_106[1] = macro_name; __v3_internal_symbol_join_106[2] = _str_2595; string_plus_many(3, __v3_internal_symbol_join_106); });
-					array_push(&cached_object_c_flags, &__arr_val_816);
+				__v_int __for_idx_817 = 0;
+				for (; __for_idx_817 < driver__v3_time_macro_names.len; __for_idx_817++) {
+					string macro_name = *(string*)(array_get(driver__v3_time_macro_names, __for_idx_817));
+					string __arr_val_818 = ({ string __v3_internal_symbol_join_106[3]; __v3_internal_symbol_join_106[0] = _str_1383; __v3_internal_symbol_join_106[1] = macro_name; __v3_internal_symbol_join_106[2] = _str_2595; string_plus_many(3, __v3_internal_symbol_join_106); });
+					array_push(&cached_object_c_flags, &__arr_val_818);
 				}
 			}
 		}
 		if (!c_only && !is_o) {
-			__v_option_string __if_guard_817 = driver__v3_missing_bundled_gc_library(resolved_c_flags, prefs->vroot);
-			if (__if_guard_817.ok) {
-				string missing_gc = __if_guard_817.value;
+			__v_option_string __if_guard_819 = driver__v3_missing_bundled_gc_library(resolved_c_flags, prefs->vroot);
+			if (__if_guard_819.ok) {
+				string missing_gc = __if_guard_819.value;
 				eprintln(driver__v3_missing_gc_library_message(missing_gc));
 				driver__cleanup_c_build_dir(cc_dir);
 				v_exit(1);
 			}
 			driver__v3_require_c_link_libraries(new_array_from_c_array(2, 2, sizeof(Array), (Array[2]){resolved_c_flags, link_ld_flags}), cc_dir, string__eq(effective_c_compiler, _str_1324));
 		}
-		string __if_val_818 = {0};
+		string __if_val_820 = {0};
 		if (effective_tcc && string__eq(pref__Preferences__normalized_target_os(prefs), _str_741)) {
-			__if_val_818 = driver__V3MacosSdkRootCache__get(macos_sdk_root_cache);
+			__if_val_820 = driver__V3MacosSdkRootCache__get(macos_sdk_root_cache);
 		} else {
-			__if_val_818 = _str_34;
+			__if_val_820 = _str_34;
 		}
-		string flag_plan_sdk_root = __if_val_818;
+		string flag_plan_sdk_root = __if_val_820;
 		Array shared_link_ld_flags = array__clone(&link_ld_flags);
 		if (is_shared && !is_liveshared && string__eq(pref__Preferences__normalized_target_os(prefs), _str_739) && !effective_tcc && (!c_only || (generate_c_project.len > 0)) && !driver__v3_has_linker_version_script(resolved_c_flags) && !driver__v3_has_linker_version_script(environment_c_flags) && !driver__v3_has_linker_version_script(link_ld_flags)) {
-			string __if_val_819 = {0};
+			string __if_val_821 = {0};
 			if (generate_c_project.len > 0) {
-				__if_val_819 = generate_c_project;
+				__if_val_821 = generate_c_project;
 			} else {
-				__if_val_819 = cc_dir;
+				__if_val_821 = cc_dir;
 			}
-			string exports_dir = __if_val_819;
+			string exports_dir = __if_val_821;
 			string exports_script = os__join_path_single(exports_dir, _str_2596);
-			__v_result __or_opt_820 = os__write_file(exports_script, driver__v3_shared_exports_version_script(a->export_fn_names, driver__v3_shared_exports_data_names(a)));
-			if (!__or_opt_820.ok) {
-				IError err = __or_opt_820.err;
+			__v_result __or_opt_822 = os__write_file(exports_script, driver__v3_shared_exports_version_script(a->export_fn_names, driver__v3_shared_exports_data_names(a)));
+			if (!__or_opt_822.ok) {
+				IError err = __or_opt_822.err;
 				eprintln(({ string __v3_internal_symbol_join_107[4]; __v3_internal_symbol_join_107[0] = _str_2597; __v3_internal_symbol_join_107[1] = exports_script; __v3_internal_symbol_join_107[2] = _str_434; __v3_internal_symbol_join_107[3] = IError__msg(&(err)); string_plus_many(4, __v3_internal_symbol_join_107); }));
 				driver__cleanup_c_build_dir(cc_dir);
 				v_exit(1);
 			}
-			string __arr_val_821 = string__plus(_str_2598, exports_script);
-			array_push(&shared_link_ld_flags, &__arr_val_821);
+			string __arr_val_823 = string__plus(_str_2598, exports_script);
+			array_push(&shared_link_ld_flags, &__arr_val_823);
 		}
-		string __if_val_822 = {0};
+		string __if_val_824 = {0};
 		if (explicit_tcc && (string__eq(c_compiler, _str_988) || string__eq(c_compiler, _str_987)) && bundled_tcc_available) {
-			__if_val_822 = bundled_tcc;
+			__if_val_824 = bundled_tcc;
 		} else {
-			__if_val_822 = c_compiler;
+			__if_val_824 = c_compiler;
 		}
-		string planned_tcc_compiler = __if_val_822;
+		string planned_tcc_compiler = __if_val_824;
 		Array program_warn_args = array__clone(&warn_args);
-		if (effective_tcc && (pruned_declarations.count > 0) && ({bool __contains_823 = false;
+		if (effective_tcc && (pruned_declarations.count > 0) && ({bool __contains_825 = false;
 		{
-			__v_int __contains_idx_824 = 0;
-			for (; __contains_idx_824 < program_warn_args.len; __contains_idx_824++) {
-				if (string__eq(*(string*)(array_get(program_warn_args, __contains_idx_824)), _str_2585)) {
-					__contains_823 = true;
+			__v_int __contains_idx_826 = 0;
+			for (; __contains_idx_826 < program_warn_args.len; __contains_idx_826++) {
+				if (string__eq(*(string*)(array_get(program_warn_args, __contains_idx_826)), _str_2585)) {
+					__contains_825 = true;
 				}
 			}
 		}
-		!__contains_823;})) {
-			string __arr_val_825 = _str_2585;
-			array_push(&program_warn_args, &__arr_val_825);
-		}
-		bool __contains_826 = false;
-		{
-			__v_int __contains_idx_827 = 0;
-			for (; __contains_idx_827 < prefs->user_defines.len; __contains_idx_827++) {
-				if (string__eq(*(string*)(array_get(prefs->user_defines, __contains_idx_827)), _str_1667)) {
-					__contains_826 = true;
-				}
-			}
+		!__contains_825;})) {
+			string __arr_val_827 = _str_2585;
+			array_push(&program_warn_args, &__arr_val_827);
 		}
 		bool __contains_828 = false;
 		{
 			__v_int __contains_idx_829 = 0;
 			for (; __contains_idx_829 < prefs->user_defines.len; __contains_idx_829++) {
-				if (string__eq(*(string*)(array_get(prefs->user_defines, __contains_idx_829)), _str_2034)) {
+				if (string__eq(*(string*)(array_get(prefs->user_defines, __contains_idx_829)), _str_1667)) {
 					__contains_828 = true;
 				}
 			}
 		}
-		driver__V3CCompilerFlagOptions c_flag_options = (driver__V3CCompilerFlagOptions){.environment_c_flags = environment_c_flags, .link_ld_flags = shared_link_ld_flags, .target_args = target_args, .link_c_standard = link_c_standard, .dependencies = resolved_c_flags, .warn_args = program_warn_args, .tcc_resources = (__v_option_driver__V3TccResourceFlags){.ok = true, .value = driver__v3_tcc_resource_flags_for_compiler(prefs->vroot, planned_tcc_compiler, bundled_tcc, bundled_tcc_available)}, .vroot = prefs->vroot, .target_os = pref__Preferences__normalized_target_os(prefs), .target_arch = pref__Preferences__normalized_target_arch(prefs), .c_compiler = effective_c_compiler, .subsystem = prefs->subsystem, .windows_gui_app = windows_gui_entry_point, .macos_sdk_root = flag_plan_sdk_root, .pic_flag = pic_flag, .is_prod = is_prod, .no_prod_options = no_prod_options, .is_shared = is_shared, .parallel_cc = parallel_cc, .large_c_unit = large_prod_c_unit, .limit_inlining = limit_large_unit_inlining, .is_tcc = effective_tcc, .is_c_debug = is_c_debug, .no_backtrace = __contains_826, .is_o = is_o, .is_liveshared = is_liveshared, .is_freestanding = __contains_828, .race = race};
+		bool __contains_830 = false;
+		{
+			__v_int __contains_idx_831 = 0;
+			for (; __contains_idx_831 < prefs->user_defines.len; __contains_idx_831++) {
+				if (string__eq(*(string*)(array_get(prefs->user_defines, __contains_idx_831)), _str_2034)) {
+					__contains_830 = true;
+				}
+			}
+		}
+		driver__V3CCompilerFlagOptions c_flag_options = (driver__V3CCompilerFlagOptions){.environment_c_flags = environment_c_flags, .link_ld_flags = shared_link_ld_flags, .target_args = target_args, .link_c_standard = link_c_standard, .dependencies = resolved_c_flags, .warn_args = program_warn_args, .tcc_resources = (__v_option_driver__V3TccResourceFlags){.ok = true, .value = driver__v3_tcc_resource_flags_for_compiler(prefs->vroot, planned_tcc_compiler, bundled_tcc, bundled_tcc_available)}, .vroot = prefs->vroot, .target_os = pref__Preferences__normalized_target_os(prefs), .target_arch = pref__Preferences__normalized_target_arch(prefs), .c_compiler = effective_c_compiler, .subsystem = prefs->subsystem, .windows_gui_app = windows_gui_entry_point, .macos_sdk_root = flag_plan_sdk_root, .pic_flag = pic_flag, .is_prod = is_prod, .no_prod_options = no_prod_options, .is_shared = is_shared, .parallel_cc = parallel_cc, .large_c_unit = large_prod_c_unit, .limit_inlining = limit_large_unit_inlining, .is_tcc = effective_tcc, .is_c_debug = is_c_debug, .no_backtrace = __contains_828, .is_o = is_o, .is_liveshared = is_liveshared, .is_freestanding = __contains_830, .race = race};
 		driver__V3CCompilerFlagPlan c_flag_plan = driver__v3_c_compiler_flag_plan(c_flag_options);
-		driver__V3CCompilerFlagOptions __assoc_830 = c_flag_options;
-		__assoc_830.large_c_unit = true;
-		__assoc_830.limit_inlining = string__eq(effective_c_compiler, _str_1047);
-		driver__V3CCompilerFlagOptions large_c_flag_options = __assoc_830;
+		driver__V3CCompilerFlagOptions __assoc_832 = c_flag_options;
+		__assoc_832.large_c_unit = true;
+		__assoc_832.limit_inlining = string__eq(effective_c_compiler, _str_1047);
+		driver__V3CCompilerFlagOptions large_c_flag_options = __assoc_832;
 		driver__V3CCompilerFlagPlan large_c_flag_plan = driver__v3_c_compiler_flag_plan(large_c_flag_options);
 		Array native_support_inputs = array_new(		sizeof(string), 0, 0);
 		if (!string__eq(icon_path, _str_34) && !string__eq(os__user_os(), _str_742)) {
-			__v_result_string __or_opt_831 = driver__prepare_cross_windows_icon_resource(icon_path, cc_dir, c_compiler, verbose || show_cc);
-			string __or_val_832 = {0};
-			if (__or_opt_831.ok) {
-				__or_val_832 = __or_opt_831.value;
+			__v_result_string __or_opt_833 = driver__prepare_cross_windows_icon_resource(icon_path, cc_dir, c_compiler, verbose || show_cc);
+			string __or_val_834 = {0};
+			if (__or_opt_833.ok) {
+				__or_val_834 = __or_opt_833.value;
 			} else {
-				IError err = __or_opt_831.err;
+				IError err = __or_opt_833.err;
 				eprintln(IError__msg(&(err)));
 				driver__cleanup_c_build_dir(cc_dir);
 				v_exit(1);
 			}
-			string icon_object = __or_val_832;
-			string __arr_val_833 = icon_object;
-			array_push(&native_support_inputs, &__arr_val_833);
+			string icon_object = __or_val_834;
+			string __arr_val_835 = icon_object;
+			array_push(&native_support_inputs, &__arr_val_835);
 		}
 		#if defined(_WIN32)
 		{
 			if (!string__eq(icon_path, _str_34)) {
-				Array __arr_lit_834 = array_new(				sizeof(string), 0, 0);
-				string icon_arch = driver__windows_icon_resource_arch(pref__Preferences__normalized_target_arch(prefs), c_compiler, driver__V3CCompilerFlagPlan__all_flags(&c_flag_plan, __arr_lit_834));
-				__v_result_string __or_opt_835 = driver__prepare_windows_icon_resource(icon_path, cc_dir, icon_arch, driver__c_compiler_is_msvc(c_compiler));
-				string __or_val_836 = {0};
-				if (__or_opt_835.ok) {
-					__or_val_836 = __or_opt_835.value;
+				Array __arr_lit_836 = array_new(				sizeof(string), 0, 0);
+				string icon_arch = driver__windows_icon_resource_arch(pref__Preferences__normalized_target_arch(prefs), c_compiler, driver__V3CCompilerFlagPlan__all_flags(&c_flag_plan, __arr_lit_836));
+				__v_result_string __or_opt_837 = driver__prepare_windows_icon_resource(icon_path, cc_dir, icon_arch, driver__c_compiler_is_msvc(c_compiler));
+				string __or_val_838 = {0};
+				if (__or_opt_837.ok) {
+					__or_val_838 = __or_opt_837.value;
 				} else {
-					IError err = __or_opt_835.err;
+					IError err = __or_opt_837.err;
 					eprintln(IError__msg(&(err)));
 					driver__cleanup_c_build_dir(cc_dir);
 					v_exit(1);
 				}
-				string icon_object = __or_val_836;
-				string __arr_val_837 = icon_object;
-				array_push(&native_support_inputs, &__arr_val_837);
+				string icon_object = __or_val_838;
+				string __arr_val_839 = icon_object;
+				array_push(&native_support_inputs, &__arr_val_839);
 			}
 		}
 		#endif
 		if (effective_tcc && !is_o && !generated_literal_output_only) {
-			string __if_val_838 = {0};
+			string __if_val_840 = {0};
 			if (generate_c_project.len > 0) {
-				__if_val_838 = driver__tcc_atomic_s_arg(prefs);
+				__if_val_840 = driver__tcc_atomic_s_arg(prefs);
 			} else {
-				__if_val_838 = driver__tcc_atomic_arg(prefs, c_compiler, c_flag_plan.tcc_includes);
+				__if_val_840 = driver__tcc_atomic_arg(prefs, c_compiler, c_flag_plan.tcc_includes);
 			}
-			string atomic_input = __if_val_838;
+			string atomic_input = __if_val_840;
 			if (atomic_input.len > 0) {
-				string __arr_val_839 = atomic_input;
-				array_push(&native_support_inputs, &__arr_val_839);
+				string __arr_val_841 = atomic_input;
+				array_push(&native_support_inputs, &__arr_val_841);
 			}
 		}
 		Array embed_incbin_objects = array_new(		sizeof(string), 0, 0);
@@ -217186,66 +217336,66 @@ void driver__run(Array args) {
 			Array assembly_flag_candidates = array__clone(&c_flag_plan.before_inputs);
 			array__push_many(&assembly_flag_candidates, c_flag_plan.after_inputs.data, c_flag_plan.after_inputs.len);
 			Array assembly_flags = driver__v3_embed_incbin_assembly_flags(assembly_flag_candidates);
-			__v_result_Array __or_opt_840 = driver__assemble_v3_embed_incbin_objects(embed_incbin_payloads, embed_incbin_assembler, assembly_flags, cc_dir, verbose || show_cc);
-			Array __or_val_841 = {0};
-			if (__or_opt_840.ok) {
-				__or_val_841 = __or_opt_840.value;
+			__v_result_Array __or_opt_842 = driver__assemble_v3_embed_incbin_objects(embed_incbin_payloads, embed_incbin_assembler, assembly_flags, cc_dir, verbose || show_cc);
+			Array __or_val_843 = {0};
+			if (__or_opt_842.ok) {
+				__or_val_843 = __or_opt_842.value;
 			} else {
-				IError err = __or_opt_840.err;
+				IError err = __or_opt_842.err;
 				eprintln(IError__msg(&(err)));
 				driver__cleanup_c_build_dir(cc_dir);
 				v_exit(1);
 			}
-			embed_incbin_objects = __or_val_841;
+			embed_incbin_objects = __or_val_843;
 			array__push_many(&native_support_inputs, embed_incbin_objects.data, embed_incbin_objects.len);
 		}
 		if (dump_c_flags.len > 0) {
 			Array dump_support_flags = driver__v3_c_source_mode_flags(needs_objective_c);
 			array__push_many(&dump_support_flags, native_support_inputs.data, native_support_inputs.len);
-			Array __if_val_842 = {0};
+			Array __if_val_844 = {0};
 			if (effective_tcc) {
-				__if_val_842 = driver__v3_tcc_macos_framework_flags(driver__V3CCompilerFlagPlan__all_flags(&c_flag_plan, dump_support_flags), pref__Preferences__normalized_target_os(prefs), flag_plan_sdk_root);
+				__if_val_844 = driver__v3_tcc_macos_framework_flags(driver__V3CCompilerFlagPlan__all_flags(&c_flag_plan, dump_support_flags), pref__Preferences__normalized_target_os(prefs), flag_plan_sdk_root);
 			} else {
-				__if_val_842 = driver__V3CCompilerFlagPlan__all_flags(&c_flag_plan, dump_support_flags);
+				__if_val_844 = driver__V3CCompilerFlagPlan__all_flags(&c_flag_plan, dump_support_flags);
 			}
-			Array dumped_flags = __if_val_842;
+			Array dumped_flags = __if_val_844;
 			driver__write_v3_c_flags_dump(dump_c_flags, dumped_flags, cc_dir);
 		}
 		if (c_only) {
 			if (headerless_snapshot && (cross_libc_headers_output.len == 0) && string__eq(types__platform_int_c_spelling(), types__portable_int_c_type)) {
-				__v_result __or_opt_843 = driver__add_cross_libc_headers_variant(cc_src);
-				if (!__or_opt_843.ok) {
-					IError err = __or_opt_843.err;
+				__v_result __or_opt_845 = driver__add_cross_libc_headers_variant(cc_src);
+				if (!__or_opt_845.ok) {
+					IError err = __or_opt_845.err;
 					eprintln(IError__msg(&(err)));
-					__v_result __or_opt_844 = os__rm(cc_src);
-					if (!__or_opt_844.ok) {
+					__v_result __or_opt_846 = os__rm(cc_src);
+					if (!__or_opt_846.ok) {
 					}
 					v_exit(1);
 				}
 			}
 			v__bench__Bench__metric(&b, _str_2599, (i64)(os__file_size(cc_src)), _str_2600);
 			if (c_to_stdout) {
-				__v_result_string __or_opt_845 = os__read_file(cc_src);
-				string __or_val_846 = {0};
-				if (__or_opt_845.ok) {
-					__or_val_846 = __or_opt_845.value;
+				__v_result_string __or_opt_847 = os__read_file(cc_src);
+				string __or_val_848 = {0};
+				if (__or_opt_847.ok) {
+					__or_val_848 = __or_opt_847.value;
 				} else {
-					IError err = __or_opt_845.err;
+					IError err = __or_opt_847.err;
 					eprintln(({ string __v3_internal_symbol_join_108[4]; __v3_internal_symbol_join_108[0] = _str_2601; __v3_internal_symbol_join_108[1] = cc_src; __v3_internal_symbol_join_108[2] = _str_434; __v3_internal_symbol_join_108[3] = IError__msg(&(err)); string_plus_many(4, __v3_internal_symbol_join_108); }));
-					__v_result __or_opt_847 = os__rm(cc_src);
-					if (!__or_opt_847.ok) {
+					__v_result __or_opt_849 = os__rm(cc_src);
+					if (!__or_opt_849.ok) {
 					}
 					v_exit(1);
 				}
-				string source = __or_val_846;
+				string source = __or_val_848;
 				print(source);
-				__v_result __or_opt_848 = os__rm(cc_src);
-				if (!__or_opt_848.ok) {
+				__v_result __or_opt_850 = os__rm(cc_src);
+				if (!__or_opt_850.ok) {
 				}
 			} else if (generate_c_project.len > 0) {
-				__v_result __or_opt_849 = driver__write_v3_c_project(generate_c_project, cc_src, c_compiler, c_flag_plan, native_support_inputs, needs_objective_c);
-				if (!__or_opt_849.ok) {
-					IError err = __or_opt_849.err;
+				__v_result __or_opt_851 = driver__write_v3_c_project(generate_c_project, cc_src, c_compiler, c_flag_plan, native_support_inputs, needs_objective_c);
+				if (!__or_opt_851.ok) {
+					IError err = __or_opt_851.err;
 					eprintln(string__plus(_str_2602, IError__msg(&(err))));
 					v_exit(1);
 				}
@@ -217299,13 +217449,13 @@ void driver__run(Array args) {
 		string tcc_main_file = _str_34;
 		string cache_full_tcc_source = _str_34;
 		string retained_full_c_source = _str_34;
-		string __if_val_850 = {0};
+		string __if_val_852 = {0};
 		if (cgen_cache_hit) {
-			__if_val_850 = cgen_cache_entry.source;
+			__if_val_852 = cgen_cache_entry.source;
 		} else {
-			__if_val_850 = _str_34;
+			__if_val_852 = _str_34;
 		}
-		string cached_program_body_source = __if_val_850;
+		string cached_program_body_source = __if_val_852;
 		string refreshed_incremental_body = _str_34;
 		if (cache_with_tcc && cache_state->manager.enabled) {
 			if (needs_objective_c || link_uses_non_c_language || tcc_link_has_incompatible_objects || (target_args.len > 0) || !driver__v3_tcc_builds_c_debug(is_c_debug, host_os, target.os) || (dump_c_flags.len > 0)) {
@@ -217313,18 +217463,18 @@ void driver__run(Array args) {
 				driver__restart_v3_without_cache(cc_dir);
 			}
 			Array object_compiler_args = driver__v3_tcc_object_compile_flags(prefs->vroot, bundled_tcc, bundled_tcc, bundled_tcc_available, pref__Preferences__normalized_target_os(prefs), flag_plan_sdk_root);
-			bool __contains_851 = false;
+			bool __contains_853 = false;
 			{
-				__v_int __contains_idx_852 = 0;
-				for (; __contains_idx_852 < prefs->user_defines.len; __contains_idx_852++) {
-					if (string__eq(*(string*)(array_get(prefs->user_defines, __contains_idx_852)), _str_1667)) {
-						__contains_851 = true;
+				__v_int __contains_idx_854 = 0;
+				for (; __contains_idx_854 < prefs->user_defines.len; __contains_idx_854++) {
+					if (string__eq(*(string*)(array_get(prefs->user_defines, __contains_idx_854)), _str_1667)) {
+						__contains_853 = true;
 					}
 				}
 			}
-			if (!__contains_851 && driver__v3_tcc_backtrace_enabled(pref__Preferences__normalized_target_os(prefs), pref__Preferences__normalized_target_arch(prefs), is_shared)) {
-				string __arr_val_853 = _str_1702;
-				array_push(&object_compiler_args, &__arr_val_853);
+			if (!__contains_853 && driver__v3_tcc_backtrace_enabled(pref__Preferences__normalized_target_os(prefs), pref__Preferences__normalized_target_arch(prefs), is_shared)) {
+				string __arr_val_855 = _str_1702;
+				array_push(&object_compiler_args, &__arr_val_855);
 			}
 			cache_state->object_compiler = (driver__V3CachedObjectCompiler){.path = bundled_tcc, .args = object_compiler_args, .identity = cache_state->object_compiler.identity};
 			cache_state->objects_only = true;
@@ -217344,80 +217494,80 @@ void driver__run(Array args) {
 			if (cgen_prepared_hit) {
 				if ((generated_c_flags.len == 0) && !generic_cache_hit && !incremental_cache_hit && (p->parsed_v_header_files == 0) && os__is_file(cgen_cache_entry.source)) {
 					cache_full_tcc_source = os__join_path_single(cc_dir, _str_2605);
-					__v_result __or_opt_854 = os__cp(cgen_cache_entry.source, cache_full_tcc_source, (os__CopyParams){0});
-					if (!__or_opt_854.ok) {
-						IError err = __or_opt_854.err;
+					__v_result __or_opt_856 = os__cp(cgen_cache_entry.source, cache_full_tcc_source, (os__CopyParams){0});
+					if (!__or_opt_856.ok) {
+						IError err = __or_opt_856.err;
 						cache_full_tcc_source = _str_34;
 					}
 				}
 				if (retain_backend_c && os__is_file(cgen_cache_entry.source)) {
 					retained_full_c_source = os__join_path_single(cc_dir, _str_2606);
-					__v_result __or_opt_855 = os__cp(cgen_cache_entry.source, retained_full_c_source, (os__CopyParams){0});
-					if (!__or_opt_855.ok) {
-						IError err = __or_opt_855.err;
+					__v_result __or_opt_857 = os__cp(cgen_cache_entry.source, retained_full_c_source, (os__CopyParams){0});
+					if (!__or_opt_857.ok) {
+						IError err = __or_opt_857.err;
 						eprintln(({ string __v3_internal_symbol_join_113[4]; __v3_internal_symbol_join_113[0] = _str_2607; __v3_internal_symbol_join_113[1] = cgen_cache_entry.source; __v3_internal_symbol_join_113[2] = _str_434; __v3_internal_symbol_join_113[3] = IError__msg(&(err)); string_plus_many(4, __v3_internal_symbol_join_113); }));
 						driver__cleanup_c_build_dir(cc_dir);
 						v_exit(1);
 					}
 				}
-				__v_result_string __or_opt_856 = os__read_file(cgen_prepared_entry.prefix);
-				string __or_val_857 = {0};
-				if (__or_opt_856.ok) {
-					__or_val_857 = __or_opt_856.value;
+				__v_result_string __or_opt_858 = os__read_file(cgen_prepared_entry.prefix);
+				string __or_val_859 = {0};
+				if (__or_opt_858.ok) {
+					__or_val_859 = __or_opt_858.value;
 				} else {
-					IError err = __or_opt_856.err;
+					IError err = __or_opt_858.err;
 					eprintln(({ string __v3_internal_symbol_join_114[4]; __v3_internal_symbol_join_114[0] = _str_2569; __v3_internal_symbol_join_114[1] = cgen_prepared_entry.prefix; __v3_internal_symbol_join_114[2] = _str_434; __v3_internal_symbol_join_114[3] = IError__msg(&(err)); string_plus_many(4, __v3_internal_symbol_join_114); }));
 					driver__cleanup_c_build_dir(cc_dir);
 					v_exit(1);
 				}
-				string prefix_source = __or_val_857;
+				string prefix_source = __or_val_859;
 				string program_suffix = driver__v3_cached_object_program_signature_suffix(prefix_source);
 				compile_signature = string__plus(compile_signature, program_suffix);
-				__v_option_Array __or_opt_858 = modulecache__Manager__valid_cgen_prepared_objects(&cache_state->manager, cgen_cache_entry, compile_signature);
-				Array __or_val_859 = {0};
-				if (__or_opt_858.ok) {
-					__or_val_859 = __or_opt_858.value;
+				__v_option_Array __or_opt_860 = modulecache__Manager__valid_cgen_prepared_objects(&cache_state->manager, cgen_cache_entry, compile_signature);
+				Array __or_val_861 = {0};
+				if (__or_opt_860.ok) {
+					__or_val_861 = __or_opt_860.value;
 				} else {
-					driver__V3InterfaceScopes __ref_arg_860 = driver__parse_v3_interface_scopes(interface_impl_signature);
-					if (driver__resolve_flag_specific_cache_objects(cache_state, a, string__plus(object_flags_signature, program_suffix), &__ref_arg_860)) {
+					driver__V3InterfaceScopes __ref_arg_862 = driver__parse_v3_interface_scopes(interface_impl_signature);
+					if (driver__resolve_flag_specific_cache_objects(cache_state, a, string__plus(object_flags_signature, program_suffix), &__ref_arg_862)) {
 						driver__restart_v3_after_cache_invalidation(cc_dir);
 					}
 					Array resolved_objects = driver__cache_object_paths(cache_state->objects);
-					__v_result __or_opt_861 = modulecache__Manager__write_cgen_prepared_objects(&cache_state->manager, cgen_cache_entry, compile_signature, resolved_objects);
-					if (!__or_opt_861.ok) {
+					__v_result __or_opt_863 = modulecache__Manager__write_cgen_prepared_objects(&cache_state->manager, cgen_cache_entry, compile_signature, resolved_objects);
+					if (!__or_opt_863.ok) {
 					}
-					__or_val_859 = resolved_objects;
+					__or_val_861 = resolved_objects;
 				}
-				Array objects = __or_val_859;
+				Array objects = __or_val_861;
 				prepared_cache = (driver__V3PreparedModuleCache){.program_prefix_source = prefix_source, .objects = objects, .main_source = _str_34, .tcc_main_source = _str_34, .main_body = _str_34, .program_body_cache = _str_34, .program_declarations = _str_34, .tcc_program_declarations = _str_34};
 				published_c_source = cgen_prepared_entry.main;
 			} else {
-				__v_result_string __or_opt_862 = os__read_file(cache_plan_file);
-				string __or_val_863 = {0};
-				if (__or_opt_862.ok) {
-					__or_val_863 = __or_opt_862.value;
+				__v_result_string __or_opt_864 = os__read_file(cache_plan_file);
+				string __or_val_865 = {0};
+				if (__or_opt_864.ok) {
+					__or_val_865 = __or_opt_864.value;
 				} else {
-					IError err = __or_opt_862.err;
+					IError err = __or_opt_864.err;
 					eprintln(({ string __v3_internal_symbol_join_115[4]; __v3_internal_symbol_join_115[0] = _str_2608; __v3_internal_symbol_join_115[1] = cache_plan_file; __v3_internal_symbol_join_115[2] = _str_434; __v3_internal_symbol_join_115[3] = IError__msg(&(err)); string_plus_many(4, __v3_internal_symbol_join_115); }));
 					v_exit(1);
 				}
-				string generated_source = __or_val_863;
+				string generated_source = __or_val_865;
 				string object_compile_signature = compile_signature;
 				string generated_suffix = driver__v3_cached_object_program_signature_suffix(generated_source);
 				compile_signature = string__plus(compile_signature, generated_suffix);
 				if ((generated_c_flags.len == 0) && !generic_cache_hit && !incremental_cache_hit && (p->parsed_v_header_files == 0) && !cache_with_tcc) {
 					cache_full_tcc_source = os__join_path_single(cc_dir, _str_2605);
-					__v_result __or_opt_864 = os__write_file(cache_full_tcc_source, generated_source);
-					if (!__or_opt_864.ok) {
-						IError err = __or_opt_864.err;
+					__v_result __or_opt_866 = os__write_file(cache_full_tcc_source, generated_source);
+					if (!__or_opt_866.ok) {
+						IError err = __or_opt_866.err;
 						cache_full_tcc_source = _str_34;
 					}
 				}
 				if (retain_backend_c) {
 					retained_full_c_source = os__join_path_single(cc_dir, _str_2606);
-					__v_result __or_opt_865 = os__write_file(retained_full_c_source, generated_source);
-					if (!__or_opt_865.ok) {
-						IError err = __or_opt_865.err;
+					__v_result __or_opt_867 = os__write_file(retained_full_c_source, generated_source);
+					if (!__or_opt_867.ok) {
+						IError err = __or_opt_867.err;
 						eprintln(({ string __v3_internal_symbol_join_116[4]; __v3_internal_symbol_join_116[0] = _str_2609; __v3_internal_symbol_join_116[1] = retained_full_c_source; __v3_internal_symbol_join_116[2] = _str_434; __v3_internal_symbol_join_116[3] = IError__msg(&(err)); string_plus_many(4, __v3_internal_symbol_join_116); }));
 						driver__cleanup_c_build_dir(cc_dir);
 						v_exit(1);
@@ -217425,17 +217575,17 @@ void driver__run(Array args) {
 				}
 				if (generic_cache_hit) {
 					if (incremental_cache_restored) {
-						__v_result_string __or_opt_866 = os__read_file(generic_cache_entry.prefix);
-						string __or_val_867 = {0};
-						if (__or_opt_866.ok) {
-							__or_val_867 = __or_opt_866.value;
+						__v_result_string __or_opt_868 = os__read_file(generic_cache_entry.prefix);
+						string __or_val_869 = {0};
+						if (__or_opt_868.ok) {
+							__or_val_869 = __or_opt_868.value;
 						} else {
-							IError err = __or_opt_866.err;
+							IError err = __or_opt_868.err;
 							eprintln(({ string __v3_internal_symbol_join_117[4]; __v3_internal_symbol_join_117[0] = _str_2610; __v3_internal_symbol_join_117[1] = generic_cache_entry.prefix; __v3_internal_symbol_join_117[2] = _str_434; __v3_internal_symbol_join_117[3] = IError__msg(&(err)); string_plus_many(4, __v3_internal_symbol_join_117); }));
 							driver__cleanup_c_build_dir(cc_dir);
 							v_exit(1);
 						}
-						string cached_prefix = __or_val_867;
+						string cached_prefix = __or_val_869;
 						if (prefs->target_libc_headers && driver__target_libc_cached_prefix_needs_thread_refresh(cached_prefix, generated_source)) {
 							driver__trace_v3_cache_fallback(_str_2611);
 							os__setenv(driver__v3_internal_cache_force_source_env, _str_245, true);
@@ -217443,80 +217593,80 @@ void driver__run(Array args) {
 						}
 						string prefix_suffix = driver__v3_cached_object_program_signature_suffix(cached_prefix);
 						compile_signature = string__plus(object_compile_signature, prefix_suffix);
-						__v_result_driver__V3PreparedModuleCache __or_opt_868 = driver__prepare_v3_incremental_cached_body(cache_plan_file, incremental_prefix_path, incremental_tcc_declarations_path, cached_prefix, string__plus(object_flags_signature, prefix_suffix), interface_impl_signature, a, cache_state);
-						driver__V3PreparedModuleCache __or_val_869 = {0};
-						if (__or_opt_868.ok) {
-							__or_val_869 = __or_opt_868.value;
+						__v_result_driver__V3PreparedModuleCache __or_opt_870 = driver__prepare_v3_incremental_cached_body(cache_plan_file, incremental_prefix_path, incremental_tcc_declarations_path, cached_prefix, string__plus(object_flags_signature, prefix_suffix), interface_impl_signature, a, cache_state);
+						driver__V3PreparedModuleCache __or_val_871 = {0};
+						if (__or_opt_870.ok) {
+							__or_val_871 = __or_opt_870.value;
 						} else {
-							IError err = __or_opt_868.err;
+							IError err = __or_opt_870.err;
 							string message = IError__msg(&(err));
 							eprintln(message);
 							driver__cleanup_c_build_dir(cc_dir);
 							v_exit(1);
 						}
-						prepared_cache = __or_val_869;
+						prepared_cache = __or_val_871;
 						prefix_source_identity = cgen_cache_metadata.prefix_source_identity;
 					} else {
-						__v_result_string __or_opt_870 = os__read_file(generic_cache_entry.prefix);
-						string __or_val_871 = {0};
-						if (__or_opt_870.ok) {
-							__or_val_871 = __or_opt_870.value;
-						} else {
-							IError err = __or_opt_870.err;
-							eprintln(({ string __v3_internal_symbol_join_118[4]; __v3_internal_symbol_join_118[0] = _str_2612; __v3_internal_symbol_join_118[1] = generic_cache_entry.prefix; __v3_internal_symbol_join_118[2] = _str_434; __v3_internal_symbol_join_118[3] = IError__msg(&(err)); string_plus_many(4, __v3_internal_symbol_join_118); }));
-							driver__cleanup_c_build_dir(cc_dir);
-							v_exit(1);
-						}
-						string cached_prefix = __or_val_871;
-						if (prefs->target_libc_headers && driver__target_libc_cached_prefix_needs_thread_refresh(cached_prefix, generated_source)) {
-							driver__trace_v3_cache_fallback(_str_2611);
-							os__setenv(driver__v3_internal_cache_force_source_env, _str_245, true);
-							driver__restart_v3_after_cache_invalidation(cc_dir);
-						}
-						__v_result_string __or_opt_872 = os__read_file(generic_cache_entry.declarations);
+						__v_result_string __or_opt_872 = os__read_file(generic_cache_entry.prefix);
 						string __or_val_873 = {0};
 						if (__or_opt_872.ok) {
 							__or_val_873 = __or_opt_872.value;
 						} else {
 							IError err = __or_opt_872.err;
-							eprintln(({ string __v3_internal_symbol_join_119[4]; __v3_internal_symbol_join_119[0] = _str_2613; __v3_internal_symbol_join_119[1] = generic_cache_entry.declarations; __v3_internal_symbol_join_119[2] = _str_434; __v3_internal_symbol_join_119[3] = IError__msg(&(err)); string_plus_many(4, __v3_internal_symbol_join_119); }));
+							eprintln(({ string __v3_internal_symbol_join_118[4]; __v3_internal_symbol_join_118[0] = _str_2612; __v3_internal_symbol_join_118[1] = generic_cache_entry.prefix; __v3_internal_symbol_join_118[2] = _str_434; __v3_internal_symbol_join_118[3] = IError__msg(&(err)); string_plus_many(4, __v3_internal_symbol_join_118); }));
 							driver__cleanup_c_build_dir(cc_dir);
 							v_exit(1);
 						}
-						string cached_declarations = __or_val_873;
-						__v_result_string __or_opt_874 = os__read_file(generic_cache_entry.body);
+						string cached_prefix = __or_val_873;
+						if (prefs->target_libc_headers && driver__target_libc_cached_prefix_needs_thread_refresh(cached_prefix, generated_source)) {
+							driver__trace_v3_cache_fallback(_str_2611);
+							os__setenv(driver__v3_internal_cache_force_source_env, _str_245, true);
+							driver__restart_v3_after_cache_invalidation(cc_dir);
+						}
+						__v_result_string __or_opt_874 = os__read_file(generic_cache_entry.declarations);
 						string __or_val_875 = {0};
 						if (__or_opt_874.ok) {
 							__or_val_875 = __or_opt_874.value;
 						} else {
 							IError err = __or_opt_874.err;
-							eprintln(({ string __v3_internal_symbol_join_120[4]; __v3_internal_symbol_join_120[0] = _str_2614; __v3_internal_symbol_join_120[1] = generic_cache_entry.body; __v3_internal_symbol_join_120[2] = _str_434; __v3_internal_symbol_join_120[3] = IError__msg(&(err)); string_plus_many(4, __v3_internal_symbol_join_120); }));
+							eprintln(({ string __v3_internal_symbol_join_119[4]; __v3_internal_symbol_join_119[0] = _str_2613; __v3_internal_symbol_join_119[1] = generic_cache_entry.declarations; __v3_internal_symbol_join_119[2] = _str_434; __v3_internal_symbol_join_119[3] = IError__msg(&(err)); string_plus_many(4, __v3_internal_symbol_join_119); }));
 							driver__cleanup_c_build_dir(cc_dir);
 							v_exit(1);
 						}
-						string cached_body = __or_val_875;
-						string prefix_suffix = driver__v3_cached_object_program_signature_suffix(cached_prefix);
-						compile_signature = string__plus(object_compile_signature, prefix_suffix);
-						__v_result_driver__V3PreparedModuleCache __or_opt_876 = driver__prepare_v3_cached_generic_body(generated_source, cached_prefix, cached_declarations, cached_body, string__plus(object_flags_signature, prefix_suffix), interface_impl_signature, a, cache_state);
-						driver__V3PreparedModuleCache __or_val_877 = {0};
+						string cached_declarations = __or_val_875;
+						__v_result_string __or_opt_876 = os__read_file(generic_cache_entry.body);
+						string __or_val_877 = {0};
 						if (__or_opt_876.ok) {
 							__or_val_877 = __or_opt_876.value;
 						} else {
 							IError err = __or_opt_876.err;
+							eprintln(({ string __v3_internal_symbol_join_120[4]; __v3_internal_symbol_join_120[0] = _str_2614; __v3_internal_symbol_join_120[1] = generic_cache_entry.body; __v3_internal_symbol_join_120[2] = _str_434; __v3_internal_symbol_join_120[3] = IError__msg(&(err)); string_plus_many(4, __v3_internal_symbol_join_120); }));
+							driver__cleanup_c_build_dir(cc_dir);
+							v_exit(1);
+						}
+						string cached_body = __or_val_877;
+						string prefix_suffix = driver__v3_cached_object_program_signature_suffix(cached_prefix);
+						compile_signature = string__plus(object_compile_signature, prefix_suffix);
+						__v_result_driver__V3PreparedModuleCache __or_opt_878 = driver__prepare_v3_cached_generic_body(generated_source, cached_prefix, cached_declarations, cached_body, string__plus(object_flags_signature, prefix_suffix), interface_impl_signature, a, cache_state);
+						driver__V3PreparedModuleCache __or_val_879 = {0};
+						if (__or_opt_878.ok) {
+							__or_val_879 = __or_opt_878.value;
+						} else {
+							IError err = __or_opt_878.err;
 							string message = IError__msg(&(err));
 							eprintln(message);
 							driver__cleanup_c_build_dir(cc_dir);
 							v_exit(1);
 						}
-						prepared_cache = __or_val_877;
+						prepared_cache = __or_val_879;
 					}
 				} else {
-					__v_result_driver__V3PreparedModuleCache __or_opt_878 = driver__prepare_v3_module_cache(generated_source, &cgen_used_fns, &program_used_fns, pre_tc, c_standard, opt_flag, pic_flag, warning_flags, cached_object_c_flags, needs_objective_c, interface_impl_signature, string__plus(object_flags_signature, generated_suffix), cache_prepare_scope, cache_state);
-					driver__V3PreparedModuleCache __or_val_879 = {0};
-					if (__or_opt_878.ok) {
-						__or_val_879 = __or_opt_878.value;
+					__v_result_driver__V3PreparedModuleCache __or_opt_880 = driver__prepare_v3_module_cache(generated_source, &cgen_used_fns, &program_used_fns, pre_tc, c_standard, opt_flag, pic_flag, warning_flags, cached_object_c_flags, needs_objective_c, interface_impl_signature, string__plus(object_flags_signature, generated_suffix), cache_prepare_scope, cache_state);
+					driver__V3PreparedModuleCache __or_val_881 = {0};
+					if (__or_opt_880.ok) {
+						__or_val_881 = __or_opt_880.value;
 					} else {
-						IError err = __or_opt_878.err;
+						IError err = __or_opt_880.err;
 						string message = IError__msg(&(err));
 						if (tcc_dylib && retry_compilation && !string__eq(os__getenv(_str_2156), _str_245)) {
 							driver__trace_v3_cache_fallback(string__plus(_str_2615, string__all_before(message, _str_0)));
@@ -217531,11 +217681,11 @@ void driver__run(Array args) {
 						driver__cleanup_c_build_dir(cc_dir);
 						v_exit(1);
 					}
-					prepared_cache = __or_val_879;
+					prepared_cache = __or_val_881;
 				}
-				__v_result __or_opt_880 = os__write_file(cc_src, prepared_cache.main_source);
-				if (!__or_opt_880.ok) {
-					IError err = __or_opt_880.err;
+				__v_result __or_opt_882 = os__write_file(cc_src, prepared_cache.main_source);
+				if (!__or_opt_882.ok) {
+					IError err = __or_opt_882.err;
 					eprintln(({ string __v3_internal_symbol_join_121[4]; __v3_internal_symbol_join_121[0] = _str_2617; __v3_internal_symbol_join_121[1] = cc_src; __v3_internal_symbol_join_121[2] = _str_434; __v3_internal_symbol_join_121[3] = IError__msg(&(err)); string_plus_many(4, __v3_internal_symbol_join_121); }));
 					driver__cleanup_c_build_dir(cc_dir);
 					v_exit(1);
@@ -217543,45 +217693,45 @@ void driver__run(Array args) {
 				if (prefix_source_identity.len == 0) {
 					prefix_source_identity = driver__v3_program_prefix_source_identity(prepared_cache.program_prefix_source, prepared_cache.objects);
 				}
-				driver__V3CgenCacheInput __if_val_881 = {0};
+				driver__V3CgenCacheInput __if_val_883 = {0};
 				if (program_cache_enabled) {
-					__if_val_881 = driver__v3_cgen_cache_input(a, cache_state, user_files, cache_c_flags, prefs->vroot);
+					__if_val_883 = driver__v3_cgen_cache_input(a, cache_state, user_files, cache_c_flags, prefs->vroot);
 				} else {
-					__if_val_881 = (driver__V3CgenCacheInput){.source_files = array_new(sizeof(string), 0, 0), .dependency_inputs = new_map(sizeof(string), sizeof(string), map_hash_string, map_eq_string, map_clone_string, map_free_string), .generation_signature = _str_34};
+					__if_val_883 = (driver__V3CgenCacheInput){.source_files = array_new(sizeof(string), 0, 0), .dependency_inputs = new_map(sizeof(string), sizeof(string), map_hash_string, map_eq_string, map_clone_string, map_free_string), .generation_signature = _str_34};
 				}
-				driver__V3CgenCacheInput published_cache_input = __if_val_881;
+				driver__V3CgenCacheInput published_cache_input = __if_val_883;
 				if (!cgen_cache_hit && program_cache_enabled) {
 					driver__V3CgenCacheInput published_cgen_cache_input = published_cache_input;
-					__v_result_modulecache__CgenEntry __or_opt_882 = modulecache__Manager__write_cgen(&cache_state->manager, published_cgen_cache_input.source_files, published_cgen_cache_input.generation_signature, published_cgen_cache_input.dependency_inputs, generated_source, driver__encode_v3_cgen_metadata(generated_c_flags, interface_impl_signature, prefix_source_identity, windows_gui_entry_point, cached_checker_diagnostics));
-					modulecache__CgenEntry __or_val_883 = {0};
-					if (__or_opt_882.ok) {
-						__or_val_883 = __or_opt_882.value;
-					} else {
-						IError err = __or_opt_882.err;
-						__or_val_883 = (modulecache__CgenEntry){.source = _str_34, .metadata = _str_34, .stamp = _str_34, .prepared_main = _str_34, .prepared_tcc = _str_34, .prepared_prefix = _str_34, .prepared_objects = _str_34, .prepared_stamp = _str_34};
-					}
-					prepared_plan_entry = __or_val_883;
-				}
-				if (incremental_cache_restored && (prepared_plan_entry.source.len > 0)) {
-					__v_result_string __or_opt_884 = os__read_file(prepared_plan_entry.source);
-					string __or_val_885 = {0};
+					__v_result_modulecache__CgenEntry __or_opt_884 = modulecache__Manager__write_cgen(&cache_state->manager, published_cgen_cache_input.source_files, published_cgen_cache_input.generation_signature, published_cgen_cache_input.dependency_inputs, generated_source, driver__encode_v3_cgen_metadata(generated_c_flags, interface_impl_signature, prefix_source_identity, windows_gui_entry_point, cached_checker_diagnostics));
+					modulecache__CgenEntry __or_val_885 = {0};
 					if (__or_opt_884.ok) {
 						__or_val_885 = __or_opt_884.value;
 					} else {
 						IError err = __or_opt_884.err;
+						__or_val_885 = (modulecache__CgenEntry){.source = _str_34, .metadata = _str_34, .stamp = _str_34, .prepared_main = _str_34, .prepared_tcc = _str_34, .prepared_prefix = _str_34, .prepared_objects = _str_34, .prepared_stamp = _str_34};
+					}
+					prepared_plan_entry = __or_val_885;
+				}
+				if (incremental_cache_restored && (prepared_plan_entry.source.len > 0)) {
+					__v_result_string __or_opt_886 = os__read_file(prepared_plan_entry.source);
+					string __or_val_887 = {0};
+					if (__or_opt_886.ok) {
+						__or_val_887 = __or_opt_886.value;
+					} else {
+						IError err = __or_opt_886.err;
 						eprintln(({ string __v3_internal_symbol_join_122[4]; __v3_internal_symbol_join_122[0] = _str_2618; __v3_internal_symbol_join_122[1] = prepared_plan_entry.source; __v3_internal_symbol_join_122[2] = _str_434; __v3_internal_symbol_join_122[3] = IError__msg(&(err)); string_plus_many(4, __v3_internal_symbol_join_122); }));
 						driver__cleanup_c_build_dir(cc_dir);
 						v_exit(1);
 					}
-					string stable_body_source = __or_val_885;
+					string stable_body_source = __or_val_887;
 					refreshed_incremental_body = stable_body_source;
 					string stable_main_source = driver__v3_incremental_program_main_source(prepared_cache.program_prefix_source, stable_body_source);
 					string stable_tcc_main_source = driver__v3_incremental_main_source(incremental_tcc_declarations_path, incremental_c_declarations, stable_body_source);
 					prepared_cache.main_source = stable_main_source;
 					prepared_cache.tcc_main_source = stable_tcc_main_source;
-					__v_result __or_opt_886 = os__write_file(cc_src, stable_main_source);
-					if (!__or_opt_886.ok) {
-						IError err = __or_opt_886.err;
+					__v_result __or_opt_888 = os__write_file(cc_src, stable_main_source);
+					if (!__or_opt_888.ok) {
+						IError err = __or_opt_888.err;
 						eprintln(({ string __v3_internal_symbol_join_123[4]; __v3_internal_symbol_join_123[0] = _str_2619; __v3_internal_symbol_join_123[1] = cc_src; __v3_internal_symbol_join_123[2] = _str_434; __v3_internal_symbol_join_123[3] = IError__msg(&(err)); string_plus_many(4, __v3_internal_symbol_join_123); }));
 						driver__cleanup_c_build_dir(cc_dir);
 						v_exit(1);
@@ -217589,60 +217739,60 @@ void driver__run(Array args) {
 				}
 				if (prepared_plan_entry.stamp.len > 0) {
 					cached_program_body_source = prepared_plan_entry.source;
-					__v_result __or_opt_887 = modulecache__Manager__write_cgen_prepared(&cache_state->manager, prepared_plan_entry, prepared_cache.main_source, prepared_cache.tcc_main_source, prepared_cache.program_prefix_source);
-					if (!__or_opt_887.ok) {
+					__v_result __or_opt_889 = modulecache__Manager__write_cgen_prepared(&cache_state->manager, prepared_plan_entry, prepared_cache.main_source, prepared_cache.tcc_main_source, prepared_cache.program_prefix_source);
+					if (!__or_opt_889.ok) {
 					}
-					__v_result __or_opt_888 = modulecache__Manager__write_cgen_prepared_objects(&cache_state->manager, prepared_plan_entry, compile_signature, prepared_cache.objects);
-					if (!__or_opt_888.ok) {
+					__v_result __or_opt_890 = modulecache__Manager__write_cgen_prepared_objects(&cache_state->manager, prepared_plan_entry, compile_signature, prepared_cache.objects);
+					if (!__or_opt_890.ok) {
 					}
 				}
 				if (!generic_cache_hit && (generic_cache_signature.len > 0) && (generated_monomorph_specs.len > 0)) {
 					driver__V3CgenCacheInput published_generic_input = published_cache_input;
-					__v_result_modulecache__GenericProgramEntry __or_opt_889 = modulecache__Manager__write_generic_program(&cache_state->manager, published_generic_input.source_files, generic_cache_signature, published_generic_input.generation_signature, published_generic_input.dependency_inputs, driver__encode_monomorph_cache_specs(generated_monomorph_specs), driver__encode_cached_used_fns(program_used_fns), prepared_cache.program_prefix_source, modulecache__prune_unreferenced_static_string_definitions(prepared_cache.program_declarations), prepared_cache.program_body_cache, driver__encode_cached_runtime_strings(generic_cache_runtime_strings), driver__encode_v3_cgen_metadata(generated_c_flags, interface_impl_signature, prefix_source_identity, windows_gui_entry_point, cached_checker_diagnostics));
-					if (!__or_opt_889.ok) {
+					__v_result_modulecache__GenericProgramEntry __or_opt_891 = modulecache__Manager__write_generic_program(&cache_state->manager, published_generic_input.source_files, generic_cache_signature, published_generic_input.generation_signature, published_generic_input.dependency_inputs, driver__encode_monomorph_cache_specs(generated_monomorph_specs), driver__encode_cached_used_fns(program_used_fns), prepared_cache.program_prefix_source, modulecache__prune_unreferenced_static_string_definitions(prepared_cache.program_declarations), prepared_cache.program_body_cache, driver__encode_cached_runtime_strings(generic_cache_runtime_strings), driver__encode_v3_cgen_metadata(generated_c_flags, interface_impl_signature, prefix_source_identity, windows_gui_entry_point, cached_checker_diagnostics));
+					if (!__or_opt_891.ok) {
 					}
 				}
 				if ((!generic_cache_hit || incremental_cache_hit) && (incremental_snapshot.declaration_signature.len > 0)) {
 					driver__V3CgenCacheInput published_incremental_input = published_cache_input;
-					string __if_val_890 = {0};
-					if (incremental_cache_hit) {
-						__if_val_890 = refreshed_incremental_body;
-					} else {
-						__if_val_890 = prepared_cache.program_body_cache;
-					}
-					string incremental_body = __if_val_890;
-					map __if_val_891 = {0};
-					if (incremental_cache_hit) {
-						__if_val_891 = cached_program_used_fns;
-					} else {
-						__if_val_891 = program_used_fns;
-					}
-					map incremental_used = __if_val_891;
-					Array incremental_specs = driver__merge_monomorph_cache_specs(cached_monomorph_specs, generated_monomorph_specs);
 					string __if_val_892 = {0};
 					if (incremental_cache_hit) {
-						__v_result_string __or_opt_893 = os__read_file(generic_cache_entry.declarations);
-						string __or_val_894 = {0};
-						if (__or_opt_893.ok) {
-							__or_val_894 = __or_opt_893.value;
-						} else {
-							IError err = __or_opt_893.err;
-							__or_val_894 = _str_34;
-						}
-						__if_val_892 = __or_val_894;
+						__if_val_892 = refreshed_incremental_body;
 					} else {
-						__if_val_892 = modulecache__prune_unreferenced_static_string_definitions(prepared_cache.program_declarations);
+						__if_val_892 = prepared_cache.program_body_cache;
 					}
-					string incremental_declarations = __if_val_892;
-					string __if_val_895 = {0};
+					string incremental_body = __if_val_892;
+					map __if_val_893 = {0};
 					if (incremental_cache_hit) {
-						__if_val_895 = incremental_c_declarations;
+						__if_val_893 = cached_program_used_fns;
 					} else {
-						__if_val_895 = prepared_cache.tcc_program_declarations;
+						__if_val_893 = program_used_fns;
 					}
-					string incremental_tcc_declarations = __if_val_895;
-					__v_result_modulecache__IncrementalProgramEntry __or_opt_896 = modulecache__Manager__write_incremental_program(&cache_state->manager, published_incremental_input.source_files, incremental_snapshot.declaration_signature, published_incremental_input.generation_signature, published_incremental_input.dependency_inputs, driver__encode_incremental_manifest(incremental_snapshot), incremental_body, driver__encode_cached_used_fns(incremental_used), driver__encode_monomorph_cache_specs(incremental_specs), prepared_cache.program_prefix_source, incremental_declarations, incremental_tcc_declarations, prepared_cache.objects, driver__encode_v3_cgen_metadata(generated_c_flags, interface_impl_signature, prefix_source_identity, windows_gui_entry_point, cached_checker_diagnostics));
-					if (!__or_opt_896.ok) {
+					map incremental_used = __if_val_893;
+					Array incremental_specs = driver__merge_monomorph_cache_specs(cached_monomorph_specs, generated_monomorph_specs);
+					string __if_val_894 = {0};
+					if (incremental_cache_hit) {
+						__v_result_string __or_opt_895 = os__read_file(generic_cache_entry.declarations);
+						string __or_val_896 = {0};
+						if (__or_opt_895.ok) {
+							__or_val_896 = __or_opt_895.value;
+						} else {
+							IError err = __or_opt_895.err;
+							__or_val_896 = _str_34;
+						}
+						__if_val_894 = __or_val_896;
+					} else {
+						__if_val_894 = modulecache__prune_unreferenced_static_string_definitions(prepared_cache.program_declarations);
+					}
+					string incremental_declarations = __if_val_894;
+					string __if_val_897 = {0};
+					if (incremental_cache_hit) {
+						__if_val_897 = incremental_c_declarations;
+					} else {
+						__if_val_897 = prepared_cache.tcc_program_declarations;
+					}
+					string incremental_tcc_declarations = __if_val_897;
+					__v_result_modulecache__IncrementalProgramEntry __or_opt_898 = modulecache__Manager__write_incremental_program(&cache_state->manager, published_incremental_input.source_files, incremental_snapshot.declaration_signature, published_incremental_input.generation_signature, published_incremental_input.dependency_inputs, driver__encode_incremental_manifest(incremental_snapshot), incremental_body, driver__encode_cached_used_fns(incremental_used), driver__encode_monomorph_cache_specs(incremental_specs), prepared_cache.program_prefix_source, incremental_declarations, incremental_tcc_declarations, prepared_cache.objects, driver__encode_v3_cgen_metadata(generated_c_flags, interface_impl_signature, prefix_source_identity, windows_gui_entry_point, cached_checker_diagnostics));
+					if (!__or_opt_898.ok) {
 					}
 				}
 			}
@@ -217659,62 +217809,62 @@ void driver__run(Array args) {
 			if (retained_full_c_source.len > 0) {
 				retained_full_c_source = string__clone(retained_full_c_source);
 			}
-			string __if_val_897 = {0};
+			string __if_val_899 = {0};
 			if (cgen_prepared_hit) {
-				__if_val_897 = _str_2620;
+				__if_val_899 = _str_2620;
 			} else {
-				__if_val_897 = _str_2621;
+				__if_val_899 = _str_2621;
 			}
-			v__bench__Bench__step(&b, __if_val_897);
+			v__bench__Bench__step(&b, __if_val_899);
 			cached_objects = driver__clone_string_list(prepared_cache.objects);
 			newly_cached_module_count = prepared_cache.newly_cached_modules;
 			Array project_flags = array__clone(&refresh_project_flags);
-			Array __in_lhs_898 = c__cache_project_flag_groups(a, prefs->vroot, prefs->target, prefs->compile_values, c__cache_program_file_set(a, user_files));
+			Array __in_lhs_900 = c__cache_project_flag_groups(a, prefs->vroot, prefs->target, prefs->compile_values, c__cache_program_file_set(a, user_files));
 			{
-				__v_int __for_idx_899 = 0;
-				for (; __for_idx_899 < __in_lhs_898.len; __for_idx_899++) {
-					cache_refresh__FlagGroup group = *(cache_refresh__FlagGroup*)(array_get(__in_lhs_898, __for_idx_899));
-					cache_refresh__FlagGroup __assoc_900 = group;
-					__assoc_900.flags = driver__c_object_compile_flags(group.flags);
-					__assoc_900.identity = Array_string__join(group.flags, _str_8);
-					cache_refresh__FlagGroup __arr_val_901 = __assoc_900;
-					array_push(&project_flags, &__arr_val_901);
+				__v_int __for_idx_901 = 0;
+				for (; __for_idx_901 < __in_lhs_900.len; __for_idx_901++) {
+					cache_refresh__FlagGroup group = *(cache_refresh__FlagGroup*)(array_get(__in_lhs_900, __for_idx_901));
+					cache_refresh__FlagGroup __assoc_902 = group;
+					__assoc_902.flags = driver__c_object_compile_flags(group.flags);
+					__assoc_902.identity = Array_string__join(group.flags, _str_8);
+					cache_refresh__FlagGroup __arr_val_903 = __assoc_902;
+					array_push(&project_flags, &__arr_val_903);
 				}
 			}
-			string __if_val_902 = {0};
+			string __if_val_904 = {0};
 			if (driver__v3_cache_refresh_needs_entry(interface_impl_signature, cache_state, prefs->vroot) && os__exists(input_file)) {
-				__if_val_902 = os__real_path(input_file);
+				__if_val_904 = os__real_path(input_file);
 			} else {
-				__if_val_902 = _str_34;
+				__if_val_904 = _str_34;
 			}
-			string refresh_entry = __if_val_902;
+			string refresh_entry = __if_val_904;
 			Array refresh_args = driver__v3_module_cache_refresh_args(args, c_compiler, prefs->module_search_paths, run_only);
 			if (!string__eq(refresh_entry, _str_34) && (file_list.len > 0)) {
-				Array __arr_lit_903 = array_new(				sizeof(string), 0, 2);
-				string __arr_val_904 = _str_2097;
-				array_push(&__arr_lit_903, &__arr_val_904);
-				Array __map_907 = array_new(				sizeof(string), 0, file_list.len);
+				Array __arr_lit_905 = array_new(				sizeof(string), 0, 2);
+				string __arr_val_906 = _str_2097;
+				array_push(&__arr_lit_905, &__arr_val_906);
+				Array __map_909 = array_new(				sizeof(string), 0, file_list.len);
 				{
-					__v_int __map_idx_908 = 0;
-					for (; __map_idx_908 < file_list.len; __map_idx_908++) {
-						string __map_it_906 = *(string*)(array_get(file_list, __map_idx_908));
-						string __map_val_909 = os__abs_path(__map_it_906);
-						array_push(&__map_907, &__map_val_909);
+					__v_int __map_idx_910 = 0;
+					for (; __map_idx_910 < file_list.len; __map_idx_910++) {
+						string __map_it_908 = *(string*)(array_get(file_list, __map_idx_910));
+						string __map_val_911 = os__abs_path(__map_it_908);
+						array_push(&__map_909, &__map_val_911);
 					}
 				}
-				string __arr_val_905 = Array_string__join(__map_907, _str_1053);
-				array_push(&__arr_lit_903, &__arr_val_905);
-				array__push_many(&refresh_args, __arr_lit_903.data, __arr_lit_903.len);
+				string __arr_val_907 = Array_string__join(__map_909, _str_1053);
+				array_push(&__arr_lit_905, &__arr_val_907);
+				array__push_many(&refresh_args, __arr_lit_905.data, __arr_lit_905.len);
 			}
-			__v_result __or_opt_910 = cache_refresh__record(cache_state->manager.dir, prefs->vroot, refresh_args, is_test_command || driver__is_v3_test_file(input_file, backend, target), cache_state->module_sources, project_flags, refresh_entry, show_test_stats);
-			if (!__or_opt_910.ok) {
-				IError err = __or_opt_910.err;
+			__v_result __or_opt_912 = cache_refresh__record(cache_state->manager.dir, prefs->vroot, refresh_args, is_test_command || driver__is_v3_test_file(input_file, backend, target), cache_state->module_sources, project_flags, refresh_entry, show_test_stats);
+			if (!__or_opt_912.ok) {
+				IError err = __or_opt_912.err;
 				driver__trace_v3_cache_fallback(string__plus(_str_2622, IError__str(err)));
 			}
 			if (string__eq(os__getenv(_str_2156), _str_245)) {
 				driver__prealloc_scope_free_for_v3(cache_prepare_scope);
-				__v_result __or_opt_911 = os__rm(cache_plan_file);
-				if (!__or_opt_911.ok) {
+				__v_result __or_opt_913 = os__rm(cache_plan_file);
+				if (!__or_opt_913.ok) {
 				}
 				driver__cleanup_c_build_dir(cc_dir);
 				{
@@ -217728,21 +217878,21 @@ void driver__run(Array args) {
 			if (use_cached_dev_dylib) {
 				tcc_main_file = os__join_path_single(cc_dir, _str_2623);
 				if (cgen_prepared_hit) {
-					__v_result __or_opt_912 = os__link(cgen_prepared_entry.tcc, tcc_main_file);
-					if (!__or_opt_912.ok) {
-						IError err = __or_opt_912.err;
-						__v_result __or_opt_913 = os__cp(cgen_prepared_entry.tcc, tcc_main_file, (os__CopyParams){0});
-						if (!__or_opt_913.ok) {
-							IError err = __or_opt_913.err;
+					__v_result __or_opt_914 = os__link(cgen_prepared_entry.tcc, tcc_main_file);
+					if (!__or_opt_914.ok) {
+						IError err = __or_opt_914.err;
+						__v_result __or_opt_915 = os__cp(cgen_prepared_entry.tcc, tcc_main_file, (os__CopyParams){0});
+						if (!__or_opt_915.ok) {
+							IError err = __or_opt_915.err;
 							eprintln(({ string __v3_internal_symbol_join_124[4]; __v3_internal_symbol_join_124[0] = _str_2624; __v3_internal_symbol_join_124[1] = cgen_prepared_entry.tcc; __v3_internal_symbol_join_124[2] = _str_434; __v3_internal_symbol_join_124[3] = IError__msg(&(err)); string_plus_many(4, __v3_internal_symbol_join_124); }));
 							driver__cleanup_c_build_dir(cc_dir);
 							v_exit(1);
 						}
 					}
 				} else {
-					__v_result __or_opt_914 = os__write_file(tcc_main_file, prepared_cache.tcc_main_source);
-					if (!__or_opt_914.ok) {
-						IError err = __or_opt_914.err;
+					__v_result __or_opt_916 = os__write_file(tcc_main_file, prepared_cache.tcc_main_source);
+					if (!__or_opt_916.ok) {
+						IError err = __or_opt_916.err;
 						eprintln(({ string __v3_internal_symbol_join_125[4]; __v3_internal_symbol_join_125[0] = _str_2625; __v3_internal_symbol_join_125[1] = tcc_main_file; __v3_internal_symbol_join_125[2] = _str_434; __v3_internal_symbol_join_125[3] = IError__msg(&(err)); string_plus_many(4, __v3_internal_symbol_join_125); }));
 						driver__cleanup_c_build_dir(cc_dir);
 						v_exit(1);
@@ -217751,25 +217901,25 @@ void driver__run(Array args) {
 				if (prefix_source_identity.len == 0) {
 					prefix_source_identity = driver__v3_program_prefix_source_identity(prepared_cache.program_prefix_source, prepared_cache.objects);
 				}
-				__v_result_string __or_opt_915 = driver__compile_v3_program_object(_str_2626, prepared_cache.program_prefix_source, prefix_source_identity, driver__v3_program_external_input_paths(cache_state), &cache_state->manager, c_standard, opt_flag, pic_flag, warning_flags, cached_object_c_flags, needs_objective_c, target_args, prefs->target, c_compiler, &c_object_cache_stats);
-				string __or_val_916 = {0};
-				if (__or_opt_915.ok) {
-					__or_val_916 = __or_opt_915.value;
+				__v_result_string __or_opt_917 = driver__compile_v3_program_object(_str_2626, prepared_cache.program_prefix_source, prefix_source_identity, driver__v3_program_external_input_paths(cache_state), &cache_state->manager, c_standard, opt_flag, pic_flag, warning_flags, cached_object_c_flags, needs_objective_c, target_args, prefs->target, c_compiler, &c_object_cache_stats);
+				string __or_val_918 = {0};
+				if (__or_opt_917.ok) {
+					__or_val_918 = __or_opt_917.value;
 				} else {
-					IError err = __or_opt_915.err;
+					IError err = __or_opt_917.err;
 					string message = IError__msg(&(err));
 					driver__restart_v3_without_restored_incremental_program(incremental_cache_restored, &cache_state->manager, (driver__v3_cgen_cache_input(a, cache_state, user_files, cache_c_flags, prefs->vroot)).source_files, cc_dir, _str_2627);
 					eprintln(message);
 					driver__cleanup_c_build_dir(cc_dir);
 					v_exit(1);
 				}
-				string prefix_object = __or_val_916;
-				__v_result_string __or_opt_917 = driver__compile_v3_dev_dylib(prefix_object, prepared_cache.objects, resolved_c_flags, &cache_state->manager, target_args, prefs->target, c_compiler, cc_dir, verbose || show_cc, &c_object_cache_stats);
-				string __or_val_918 = {0};
-				if (__or_opt_917.ok) {
-					__or_val_918 = __or_opt_917.value;
+				string prefix_object = __or_val_918;
+				__v_result_string __or_opt_919 = driver__compile_v3_dev_dylib(prefix_object, prepared_cache.objects, resolved_c_flags, &cache_state->manager, target_args, prefs->target, c_compiler, cc_dir, verbose || show_cc, &c_object_cache_stats);
+				string __or_val_920 = {0};
+				if (__or_opt_919.ok) {
+					__or_val_920 = __or_opt_919.value;
 				} else {
-					IError err = __or_opt_917.err;
+					IError err = __or_opt_919.err;
 					string message = IError__msg(&(err));
 					if (tcc_dylib && show_c_output && retry_compilation) {
 						eprintln(message);
@@ -217787,11 +217937,11 @@ void driver__run(Array args) {
 					driver__cleanup_c_build_dir(cc_dir);
 					v_exit(1);
 				}
-				cached_dev_dylib = __or_val_918;
+				cached_dev_dylib = __or_val_920;
 			}
 			driver__prealloc_scope_free_for_v3(cache_prepare_scope);
-			__v_result __or_opt_919 = os__rm(cache_plan_file);
-			if (!__or_opt_919.ok) {
+			__v_result __or_opt_921 = os__rm(cache_plan_file);
+			if (!__or_opt_921.ok) {
 			}
 		}
 		if (string__eq(os__getenv(_str_2156), _str_245)) {
@@ -217811,29 +217961,29 @@ void driver__run(Array args) {
 		if (retain_backend_c && !c_only) {
 			string retained_c = output_file;
 			string staged_c = ({ string __v3_internal_symbol_join_126[3]; __v3_internal_symbol_join_126[0] = retained_c; __v3_internal_symbol_join_126[1] = _str_1751; __v3_internal_symbol_join_126[2] = tempname__unique_token(); string_plus_many(3, __v3_internal_symbol_join_126); });
-			string __if_val_920 = {0};
+			string __if_val_922 = {0};
 			if (retained_full_c_source.len > 0) {
-				__if_val_920 = retained_full_c_source;
+				__if_val_922 = retained_full_c_source;
 			} else {
 				if (cache_full_tcc_source.len > 0) {
-					__if_val_920 = cache_full_tcc_source;
+					__if_val_922 = cache_full_tcc_source;
 				} else {
-					__if_val_920 = published_c_source;
+					__if_val_922 = published_c_source;
 				}
 			}
-			string retained_c_source = __if_val_920;
-			__v_result __or_opt_921 = os__cp(retained_c_source, staged_c, (os__CopyParams){0});
-			if (!__or_opt_921.ok) {
-				IError err = __or_opt_921.err;
+			string retained_c_source = __if_val_922;
+			__v_result __or_opt_923 = os__cp(retained_c_source, staged_c, (os__CopyParams){0});
+			if (!__or_opt_923.ok) {
+				IError err = __or_opt_923.err;
 				eprintln(({ string __v3_internal_symbol_join_127[4]; __v3_internal_symbol_join_127[0] = _str_2629; __v3_internal_symbol_join_127[1] = retained_c; __v3_internal_symbol_join_127[2] = _str_434; __v3_internal_symbol_join_127[3] = IError__str(err); string_plus_many(4, __v3_internal_symbol_join_127); }));
 				driver__cleanup_c_build_dir(cc_dir);
 				v_exit(1);
 			}
-			__v_result __or_opt_922 = os__mv(staged_c, retained_c, (os__MvParams){.overwrite = true});
-			if (!__or_opt_922.ok) {
-				IError err = __or_opt_922.err;
-				__v_result __or_opt_923 = os__rm(staged_c);
-				if (!__or_opt_923.ok) {
+			__v_result __or_opt_924 = os__mv(staged_c, retained_c, (os__MvParams){.overwrite = true});
+			if (!__or_opt_924.ok) {
+				IError err = __or_opt_924.err;
+				__v_result __or_opt_925 = os__rm(staged_c);
+				if (!__or_opt_925.ok) {
 				}
 				eprintln(({ string __v3_internal_symbol_join_128[4]; __v3_internal_symbol_join_128[0] = _str_2630; __v3_internal_symbol_join_128[1] = retained_c; __v3_internal_symbol_join_128[2] = _str_434; __v3_internal_symbol_join_128[3] = IError__str(err); string_plus_many(4, __v3_internal_symbol_join_128); }));
 				driver__cleanup_c_build_dir(cc_dir);
@@ -217842,48 +217992,48 @@ void driver__run(Array args) {
 		}
 		string cached_program_main_object = _str_34;
 		if (use_macos_dev_program_cache && !use_cached_dev_dylib && !is_c_debug) {
-			__v_result_string __or_opt_924 = os__read_file(published_c_source);
-			string __or_val_925 = {0};
-			if (__or_opt_924.ok) {
-				__or_val_925 = __or_opt_924.value;
-			} else {
-				IError err = __or_opt_924.err;
-				eprintln(({ string __v3_internal_symbol_join_129[4]; __v3_internal_symbol_join_129[0] = _str_2631; __v3_internal_symbol_join_129[1] = published_c_source; __v3_internal_symbol_join_129[2] = _str_434; __v3_internal_symbol_join_129[3] = IError__msg(&(err)); string_plus_many(4, __v3_internal_symbol_join_129); }));
-				driver__cleanup_c_build_dir(cc_dir);
-				v_exit(1);
-			}
-			string program_main_source = __or_val_925;
-			string program_main_identity = modulecache__file_signature(published_c_source);
-			__v_result_string __or_opt_926 = driver__compile_v3_program_object(_str_181, program_main_source, program_main_identity, driver__v3_program_external_input_paths(cache_state), &cache_state->manager, c_standard, _str_34, pic_flag, Array_string__join(warn_args, _str_1), cached_object_c_flags, needs_objective_c, target_args, prefs->target, c_compiler, &c_object_cache_stats);
+			__v_result_string __or_opt_926 = os__read_file(published_c_source);
 			string __or_val_927 = {0};
 			if (__or_opt_926.ok) {
 				__or_val_927 = __or_opt_926.value;
 			} else {
 				IError err = __or_opt_926.err;
+				eprintln(({ string __v3_internal_symbol_join_129[4]; __v3_internal_symbol_join_129[0] = _str_2631; __v3_internal_symbol_join_129[1] = published_c_source; __v3_internal_symbol_join_129[2] = _str_434; __v3_internal_symbol_join_129[3] = IError__msg(&(err)); string_plus_many(4, __v3_internal_symbol_join_129); }));
+				driver__cleanup_c_build_dir(cc_dir);
+				v_exit(1);
+			}
+			string program_main_source = __or_val_927;
+			string program_main_identity = modulecache__file_signature(published_c_source);
+			__v_result_string __or_opt_928 = driver__compile_v3_program_object(_str_181, program_main_source, program_main_identity, driver__v3_program_external_input_paths(cache_state), &cache_state->manager, c_standard, _str_34, pic_flag, Array_string__join(warn_args, _str_1), cached_object_c_flags, needs_objective_c, target_args, prefs->target, c_compiler, &c_object_cache_stats);
+			string __or_val_929 = {0};
+			if (__or_opt_928.ok) {
+				__or_val_929 = __or_opt_928.value;
+			} else {
+				IError err = __or_opt_928.err;
 				string message = IError__msg(&(err));
 				driver__restart_v3_without_restored_incremental_program(incremental_cache_restored, &cache_state->manager, (driver__v3_cgen_cache_input(a, cache_state, user_files, cache_c_flags, prefs->vroot)).source_files, cc_dir, _str_2632);
 				eprintln(message);
 				driver__cleanup_c_build_dir(cc_dir);
 				v_exit(1);
 			}
-			cached_program_main_object = __or_val_927;
+			cached_program_main_object = __or_val_929;
 			v__bench__Bench__step(&b, _str_2633);
 		}
 		if (keep_c) {
 			string keep_c_file = driver__keep_c_output_file(bin_file);
 			string staged_c = ({ string __v3_internal_symbol_join_130[3]; __v3_internal_symbol_join_130[0] = keep_c_file; __v3_internal_symbol_join_130[1] = _str_1751; __v3_internal_symbol_join_130[2] = tempname__unique_token(); string_plus_many(3, __v3_internal_symbol_join_130); });
-			__v_result __or_opt_928 = os__cp(published_c_source, staged_c, (os__CopyParams){0});
-			if (!__or_opt_928.ok) {
-				IError err = __or_opt_928.err;
+			__v_result __or_opt_930 = os__cp(published_c_source, staged_c, (os__CopyParams){0});
+			if (!__or_opt_930.ok) {
+				IError err = __or_opt_930.err;
 				eprintln(({ string __v3_internal_symbol_join_131[4]; __v3_internal_symbol_join_131[0] = _str_2629; __v3_internal_symbol_join_131[1] = keep_c_file; __v3_internal_symbol_join_131[2] = _str_434; __v3_internal_symbol_join_131[3] = IError__str(err); string_plus_many(4, __v3_internal_symbol_join_131); }));
 				driver__cleanup_c_build_dir(cc_dir);
 				v_exit(1);
 			}
-			__v_result __or_opt_929 = os__mv(staged_c, keep_c_file, (os__MvParams){.overwrite = true});
-			if (!__or_opt_929.ok) {
-				IError err = __or_opt_929.err;
-				__v_result __or_opt_930 = os__rm(staged_c);
-				if (!__or_opt_930.ok) {
+			__v_result __or_opt_931 = os__mv(staged_c, keep_c_file, (os__MvParams){.overwrite = true});
+			if (!__or_opt_931.ok) {
+				IError err = __or_opt_931.err;
+				__v_result __or_opt_932 = os__rm(staged_c);
+				if (!__or_opt_932.ok) {
 				}
 				eprintln(({ string __v3_internal_symbol_join_132[4]; __v3_internal_symbol_join_132[0] = _str_2630; __v3_internal_symbol_join_132[1] = keep_c_file; __v3_internal_symbol_join_132[2] = _str_434; __v3_internal_symbol_join_132[3] = IError__str(err); string_plus_many(4, __v3_internal_symbol_join_132); }));
 				driver__cleanup_c_build_dir(cc_dir);
@@ -217897,92 +218047,92 @@ void driver__run(Array args) {
 		driver__V3ProgramLinkInputs program_link_inputs = (driver__V3ProgramLinkInputs){.files = array_new(sizeof(string), 0, 0), .identities = array_new(sizeof(string), 0, 0), .missing = array_new(sizeof(string), 0, 0), .unknown = _str_34, .unknown_option = _str_34, .time_parts = array_new(sizeof(string), 0, 0), .time_question = _str_34};
 		if ((cached_dev_dylib.len > 0) && (tcc_main_file.len > 0) && (!link_uses_non_c_language || tcc_dylib) && driver__v3_tcc_builds_c_debug(is_c_debug, host_os, target.os) && (!string__eq(implicit_tcc, _str_34) || tcc_dylib)) {
 			tried_tcc = true;
-			string __if_val_931 = {0};
+			string __if_val_933 = {0};
 			if (tcc_dylib) {
-				__if_val_931 = bundled_tcc;
+				__if_val_933 = bundled_tcc;
 			} else {
-				__if_val_931 = implicit_tcc;
+				__if_val_933 = implicit_tcc;
 			}
-			string tcc_path = __if_val_931;
+			string tcc_path = __if_val_933;
 			driver__V3TccResourceFlags tcc_resources = driver__v3_tcc_resource_flags_for_compiler(prefs->vroot, tcc_path, bundled_tcc, bundled_tcc_available || tcc_dylib);
 			Array tcc_args = new_array_from_c_array(1, 1, sizeof(string), (string[1]){c_standard});
 			if (!string__eq(tcc_resources.base_arg, _str_34)) {
-				Array __arr_lit_932 = array_new(				sizeof(string), 0, 3);
-				string __arr_val_933 = tcc_resources.base_arg;
-				array_push(&__arr_lit_932, &__arr_val_933);
-				string __arr_val_934 = tcc_resources.include_arg;
-				array_push(&__arr_lit_932, &__arr_val_934);
-				string __arr_val_935 = tcc_resources.library_arg;
-				array_push(&__arr_lit_932, &__arr_val_935);
-				array__push_many(&tcc_args, __arr_lit_932.data, __arr_lit_932.len);
+				Array __arr_lit_934 = array_new(				sizeof(string), 0, 3);
+				string __arr_val_935 = tcc_resources.base_arg;
+				array_push(&__arr_lit_934, &__arr_val_935);
+				string __arr_val_936 = tcc_resources.include_arg;
+				array_push(&__arr_lit_934, &__arr_val_936);
+				string __arr_val_937 = tcc_resources.library_arg;
+				array_push(&__arr_lit_934, &__arr_val_937);
+				array__push_many(&tcc_args, __arr_lit_934.data, __arr_lit_934.len);
 			}
-			Array __push_many_936 = new_array_from_c_array(2, 2, sizeof(string), (string[2]){_str_991, _str_2585});
-			array__push_many(&tcc_args, __push_many_936.data, __push_many_936.len);
-			string __if_val_937 = {0};
+			Array __push_many_938 = new_array_from_c_array(2, 2, sizeof(string), (string[2]){_str_991, _str_2585});
+			array__push_many(&tcc_args, __push_many_938.data, __push_many_938.len);
+			string __if_val_939 = {0};
 			if (string__eq(pref__Preferences__normalized_target_os(prefs), _str_741)) {
-				__if_val_937 = driver__V3MacosSdkRootCache__get(macos_sdk_root_cache);
+				__if_val_939 = driver__V3MacosSdkRootCache__get(macos_sdk_root_cache);
 			} else {
-				__if_val_937 = _str_34;
+				__if_val_939 = _str_34;
 			}
-			string tcc_sdk_root = __if_val_937;
+			string tcc_sdk_root = __if_val_939;
 			if (!string__eq(tcc_resources.base_arg, _str_34)) {
-				Array __push_many_938 = driver__v3_tcc_host_system_flags(pref__Preferences__normalized_target_os(prefs), tcc_sdk_root);
-				array__push_many(&tcc_args, __push_many_938.data, __push_many_938.len);
+				Array __push_many_940 = driver__v3_tcc_host_system_flags(pref__Preferences__normalized_target_os(prefs), tcc_sdk_root);
+				array__push_many(&tcc_args, __push_many_940.data, __push_many_940.len);
 			}
-			bool __contains_939 = false;
+			bool __contains_941 = false;
 			{
-				__v_int __contains_idx_940 = 0;
-				for (; __contains_idx_940 < prefs->user_defines.len; __contains_idx_940++) {
-					if (string__eq(*(string*)(array_get(prefs->user_defines, __contains_idx_940)), _str_1667)) {
-						__contains_939 = true;
+				__v_int __contains_idx_942 = 0;
+				for (; __contains_idx_942 < prefs->user_defines.len; __contains_idx_942++) {
+					if (string__eq(*(string*)(array_get(prefs->user_defines, __contains_idx_942)), _str_1667)) {
+						__contains_941 = true;
 					}
 				}
 			}
-			if (!__contains_939 && driver__v3_tcc_backtrace_enabled(pref__Preferences__normalized_target_os(prefs), pref__Preferences__normalized_target_arch(prefs), is_shared)) {
-				string __arr_val_941 = _str_1702;
-				array_push(&tcc_args, &__arr_val_941);
+			if (!__contains_941 && driver__v3_tcc_backtrace_enabled(pref__Preferences__normalized_target_os(prefs), pref__Preferences__normalized_target_arch(prefs), is_shared)) {
+				string __arr_val_943 = _str_1702;
+				array_push(&tcc_args, &__arr_val_943);
 			}
 			if (wrapv_flag.len > 0) {
-				string __arr_val_942 = wrapv_flag;
-				array_push(&tcc_args, &__arr_val_942);
+				string __arr_val_944 = wrapv_flag;
+				array_push(&tcc_args, &__arr_val_944);
 			}
-			Array __push_many_943 = driver__v3_windows_executable_linker_flags(pref__Preferences__normalized_target_os(prefs), _str_987, is_shared, is_o, prefs->subsystem, windows_gui_entry_point);
-			array__push_many(&tcc_args, __push_many_943.data, __push_many_943.len);
-			Array __push_many_944 = driver__tcc_cached_main_flags(resolved_c_flags);
-			array__push_many(&tcc_args, __push_many_944.data, __push_many_944.len);
+			Array __push_many_945 = driver__v3_windows_executable_linker_flags(pref__Preferences__normalized_target_os(prefs), _str_987, is_shared, is_o, prefs->subsystem, windows_gui_entry_point);
+			array__push_many(&tcc_args, __push_many_945.data, __push_many_945.len);
+			Array __push_many_946 = driver__tcc_cached_main_flags(resolved_c_flags);
+			array__push_many(&tcc_args, __push_many_946.data, __push_many_946.len);
 			if (tcc_dylib) {
-				string __map_key_945 = _str_2634;
-				Array __map_zero_946 = array_new(sizeof(string), 0, 0);
-				Array __push_many_947 = driver__v3_tcc_dylib_sdk_flags(cache_state->manager.dir, *(Array*)(map__get(&native_closure.inputs, &__map_key_945, &__map_zero_946)));
-				array__push_many(&tcc_args, __push_many_947.data, __push_many_947.len);
+				string __map_key_947 = _str_2634;
+				Array __map_zero_948 = array_new(sizeof(string), 0, 0);
+				Array __push_many_949 = driver__v3_tcc_dylib_sdk_flags(cache_state->manager.dir, *(Array*)(map__get(&native_closure.inputs, &__map_key_947, &__map_zero_948)));
+				array__push_many(&tcc_args, __push_many_949.data, __push_many_949.len);
 			}
-			Array __arr_lit_948 = array_new(			sizeof(string), 0, 3);
-			string __arr_val_949 = _str_188;
-			array_push(&__arr_lit_948, &__arr_val_949);
-			string __arr_val_950 = cc_output_name;
-			array_push(&__arr_lit_948, &__arr_val_950);
-			string __arr_val_951 = os__base(tcc_main_file);
-			array_push(&__arr_lit_948, &__arr_val_951);
-			array__push_many(&tcc_args, __arr_lit_948.data, __arr_lit_948.len);
+			Array __arr_lit_950 = array_new(			sizeof(string), 0, 3);
+			string __arr_val_951 = _str_188;
+			array_push(&__arr_lit_950, &__arr_val_951);
+			string __arr_val_952 = cc_output_name;
+			array_push(&__arr_lit_950, &__arr_val_952);
+			string __arr_val_953 = os__base(tcc_main_file);
+			array_push(&__arr_lit_950, &__arr_val_953);
+			array__push_many(&tcc_args, __arr_lit_950.data, __arr_lit_950.len);
 			if (!is_o) {
 				string atomic_s = driver__tcc_atomic_arg(prefs, tcc_path, tcc_resources.include_arg);
 				if (atomic_s.len > 0) {
-					string __arr_val_952 = atomic_s;
-					array_push(&tcc_args, &__arr_val_952);
+					string __arr_val_954 = atomic_s;
+					array_push(&tcc_args, &__arr_val_954);
 				}
 				array__push_many(&tcc_args, embed_incbin_objects.data, embed_incbin_objects.len);
-				Array __push_many_953 = driver__tcc_native_c_source_flags(resolved_c_flags);
-				array__push_many(&tcc_args, __push_many_953.data, __push_many_953.len);
-				string __arr_val_954 = cached_dev_dylib;
-				array_push(&tcc_args, &__arr_val_954);
-				Array __if_val_955 = {0};
+				Array __push_many_955 = driver__tcc_native_c_source_flags(resolved_c_flags);
+				array__push_many(&tcc_args, __push_many_955.data, __push_many_955.len);
+				string __arr_val_956 = cached_dev_dylib;
+				array_push(&tcc_args, &__arr_val_956);
+				Array __if_val_957 = {0};
 				if (tcc_dylib) {
-					__v_result_Array __or_opt_956 = driver__v3_tcc_dylib_program_dependencies(c_compiler, resolved_c_flags, tcc_main_file, c_standard);
-					Array __or_val_957 = {0};
-					if (__or_opt_956.ok) {
-						__or_val_957 = __or_opt_956.value;
+					__v_result_Array __or_opt_958 = driver__v3_tcc_dylib_program_dependencies(c_compiler, resolved_c_flags, tcc_main_file, c_standard);
+					Array __or_val_959 = {0};
+					if (__or_opt_958.ok) {
+						__or_val_959 = __or_opt_958.value;
 					} else {
-						IError err = __or_opt_956.err;
+						IError err = __or_opt_958.err;
 						if (retry_compilation) {
 							driver__restart_v3_without_cache(cc_dir);
 						}
@@ -217990,12 +218140,12 @@ void driver__run(Array args) {
 						driver__cleanup_c_build_dir(cc_dir);
 						v_exit(1);
 					}
-					Array dependencies = __or_val_957;
-					__if_val_955 = driver__v3_tcc_dylib_program_link_flags(resolved_c_flags, dependencies, tcc_sdk_root);
+					Array dependencies = __or_val_959;
+					__if_val_957 = driver__v3_tcc_dylib_program_link_flags(resolved_c_flags, dependencies, tcc_sdk_root);
 				} else {
-					__if_val_955 = driver__tcc_dynamic_link_flags(resolved_c_flags);
+					__if_val_957 = driver__tcc_dynamic_link_flags(resolved_c_flags);
 				}
-				array__push_many(&tcc_args, __if_val_955.data, __if_val_955.len);
+				array__push_many(&tcc_args, __if_val_957.data, __if_val_957.len);
 			}
 			driver__add_v3_default_linker_flags(&tcc_args, pref__Preferences__normalized_target_os(prefs), is_o);
 			if (!is_o) {
@@ -218003,46 +218153,46 @@ void driver__run(Array args) {
 			}
 			tcc_args = driver__v3_tcc_macos_framework_flags(tcc_args, pref__Preferences__normalized_target_os(prefs), tcc_sdk_root);
 			tcc_args = driver__v3_tcc_cpp_runtime_flags(tcc_args, prefs->target);
-			string __interp_part_959 = prefix_source_identity;
-			string __interp_part_960 = _str_0;
-			string __interp_part_961 = modulecache__file_signature(tcc_main_file);
+			string __interp_part_961 = prefix_source_identity;
 			string __interp_part_962 = _str_0;
-			string __if_val_958 = {0};
+			string __interp_part_963 = modulecache__file_signature(tcc_main_file);
+			string __interp_part_964 = _str_0;
+			string __if_val_960 = {0};
 			if (cached_program_body_source.len > 0) {
-				__if_val_958 = modulecache__file_signature(cached_program_body_source);
+				__if_val_960 = modulecache__file_signature(cached_program_body_source);
 			} else {
-				__if_val_958 = _str_34;
+				__if_val_960 = _str_34;
 			}
-			string __interp_part_963 = __if_val_958;
-			string program_source_identity = ({ string __v3_internal_symbol_join_133[5]; __v3_internal_symbol_join_133[0] = __interp_part_959; __v3_internal_symbol_join_133[1] = __interp_part_960; __v3_internal_symbol_join_133[2] = __interp_part_961; __v3_internal_symbol_join_133[3] = __interp_part_962; __v3_internal_symbol_join_133[4] = __interp_part_963; string_plus_many(5, __v3_internal_symbol_join_133); });
+			string __interp_part_965 = __if_val_960;
+			string program_source_identity = ({ string __v3_internal_symbol_join_133[5]; __v3_internal_symbol_join_133[0] = __interp_part_961; __v3_internal_symbol_join_133[1] = __interp_part_962; __v3_internal_symbol_join_133[2] = __interp_part_963; __v3_internal_symbol_join_133[3] = __interp_part_964; __v3_internal_symbol_join_133[4] = __interp_part_965; string_plus_many(5, __v3_internal_symbol_join_133); });
 			string tcc_cached_executable = driver__v3_cached_tcc_executable_path(&cache_state->manager, program_source_identity, c_object_cache_stats.link_plan_signature, tcc_path, tcc_resources.install_dir, tcc_args);
 			if (os__is_file(tcc_cached_executable)) {
-				__v_result __or_opt_964 = os__cp(tcc_cached_executable, cc_out, (os__CopyParams){0});
-				if (!__or_opt_964.ok) {
+				__v_result __or_opt_966 = os__cp(tcc_cached_executable, cc_out, (os__CopyParams){0});
+				if (!__or_opt_966.ok) {
 				}
 				tcc_cache_hit = os__is_file(cc_out);
 				used_tcc = tcc_cache_hit;
 			}
 			if (verbose || show_cc) {
-				string __interp_part_966 = _str_1366;
-				string __interp_part_967 = cmdexec__display(tcc_path, tcc_args);
-				string __if_val_965 = {0};
+				string __interp_part_968 = _str_1366;
+				string __interp_part_969 = cmdexec__display(tcc_path, tcc_args);
+				string __if_val_967 = {0};
 				if (tcc_cache_hit) {
-					__if_val_965 = _str_1666;
+					__if_val_967 = _str_1666;
 				} else {
-					__if_val_965 = _str_34;
+					__if_val_967 = _str_34;
 				}
-				string __interp_part_968 = __if_val_965;
-				println(({ string __v3_internal_symbol_join_134[3]; __v3_internal_symbol_join_134[0] = __interp_part_966; __v3_internal_symbol_join_134[1] = __interp_part_967; __v3_internal_symbol_join_134[2] = __interp_part_968; string_plus_many(3, __v3_internal_symbol_join_134); }));
+				string __interp_part_970 = __if_val_967;
+				println(({ string __v3_internal_symbol_join_134[3]; __v3_internal_symbol_join_134[0] = __interp_part_968; __v3_internal_symbol_join_134[1] = __interp_part_969; __v3_internal_symbol_join_134[2] = __interp_part_970; string_plus_many(3, __v3_internal_symbol_join_134); }));
 			}
 			if (!tcc_cache_hit) {
-				os__Result __if_val_969 = {0};
+				os__Result __if_val_971 = {0};
 				if (is_o) {
-					__if_val_969 = cmdexec__run_in(tcc_path, tcc_args, cc_dir);
+					__if_val_971 = cmdexec__run_in(tcc_path, tcc_args, cc_dir);
 				} else {
-					__if_val_969 = driver__run_v3_tcc_executable_link(tcc_path, tcc_args, cc_dir, cc_out);
+					__if_val_971 = driver__run_v3_tcc_executable_link(tcc_path, tcc_args, cc_dir, cc_out);
 				}
-				result = __if_val_969;
+				result = __if_val_971;
 				driver__show_v3_c_compiler_output(show_c_output, tcc_path, result);
 				if (result.exit_code == 0) {
 					used_tcc = true;
@@ -218063,32 +218213,32 @@ void driver__run(Array args) {
 		}
 		if (!tried_tcc && (!is_prod || cache_with_tcc) && !needs_objective_c && !link_uses_non_c_language && (!tcc_link_has_incompatible_objects || (cache_full_tcc_source.len > 0)) && (target_args.len == 0) && (!c_compiler_explicit || explicit_tcc) && (!cache_state->manager.enabled || (cache_full_tcc_source.len > 0) || cache_with_tcc) && driver__v3_tcc_builds_c_debug(is_c_debug, host_os, target.os) && (dump_c_flags.len == 0) && (explicit_tcc || !string__eq(implicit_tcc, _str_34))) {
 			tried_tcc = true;
-			string __if_val_970 = {0};
+			string __if_val_972 = {0};
 			if (explicit_tcc && (string__eq(c_compiler, _str_988) || string__eq(c_compiler, _str_987)) && bundled_tcc_available) {
-				__if_val_970 = bundled_tcc;
+				__if_val_972 = bundled_tcc;
 			} else {
 				if (explicit_tcc) {
-					__if_val_970 = c_compiler;
+					__if_val_972 = c_compiler;
 				} else {
-					__if_val_970 = implicit_tcc;
+					__if_val_972 = implicit_tcc;
 				}
 			}
-			string tcc_path = __if_val_970;
+			string tcc_path = __if_val_972;
 			driver__V3TccResourceFlags tcc_resources = driver__v3_tcc_resource_flags_for_compiler(prefs->vroot, tcc_path, bundled_tcc, bundled_tcc_available);
-			string __if_val_971 = {0};
+			string __if_val_973 = {0};
 			if (string__eq(pref__Preferences__normalized_target_os(prefs), _str_741)) {
-				__if_val_971 = driver__V3MacosSdkRootCache__get(macos_sdk_root_cache);
+				__if_val_973 = driver__V3MacosSdkRootCache__get(macos_sdk_root_cache);
 			} else {
-				__if_val_971 = _str_34;
+				__if_val_973 = _str_34;
 			}
-			string tcc_sdk_root = __if_val_971;
-			string __if_val_972 = {0};
+			string tcc_sdk_root = __if_val_973;
+			string __if_val_974 = {0};
 			if (cache_full_tcc_source.len > 0) {
-				__if_val_972 = os__base(cache_full_tcc_source);
+				__if_val_974 = os__base(cache_full_tcc_source);
 			} else {
-				__if_val_972 = _str_2566;
+				__if_val_974 = _str_2566;
 			}
-			string tcc_source = __if_val_972;
+			string tcc_source = __if_val_974;
 			Array tcc_support_inputs = array_new(			sizeof(string), 0, 0);
 			if (cache_with_tcc && cache_state->manager.enabled) {
 				array__push_many(&tcc_support_inputs, cached_objects.data, cached_objects.len);
@@ -218103,58 +218253,58 @@ void driver__run(Array args) {
 				println(string__plus(_str_1366, cmdexec__display(tcc_path, tcc_args)));
 			}
 			if (program_executable_enabled && !is_shared && !is_o) {
-				Array __filter_973 = array_new(				sizeof(string), 0, tcc_args.len);
+				Array __filter_975 = array_new(				sizeof(string), 0, tcc_args.len);
 				{
-					__v_int __filter_idx_974 = 0;
-					for (; __filter_idx_974 < tcc_args.len; __filter_idx_974++) {
-						string __filter_it_975 = *(string*)(array_get(tcc_args, __filter_idx_974));
-						if (string__starts_with(string__trim_space(__filter_it_975), _str_1677)) {
-							array_push(&__filter_973, &__filter_it_975);
+					__v_int __filter_idx_976 = 0;
+					for (; __filter_idx_976 < tcc_args.len; __filter_idx_976++) {
+						string __filter_it_977 = *(string*)(array_get(tcc_args, __filter_idx_976));
+						if (string__starts_with(string__trim_space(__filter_it_977), _str_1677)) {
+							array_push(&__filter_975, &__filter_it_977);
 						}
 					}
 				}
-				program_link_inputs = driver__v3_program_link_inputs(tcc_args, tcc_resources.install_dir, driver__v3_default_link_library_dirs(&cache_state->manager, tcc_path, __filter_973, tcc_sdk_root, cc_dir), cc_dir);
+				program_link_inputs = driver__v3_program_link_inputs(tcc_args, tcc_resources.install_dir, driver__v3_default_link_library_dirs(&cache_state->manager, tcc_path, __filter_975, tcc_sdk_root, cc_dir), cc_dir);
 			}
-			os__Result __if_val_976 = {0};
-			__v_option_string __if_guard_977 = os__getenv_opt(_str_2290);
-			if (__if_guard_977.ok) {
-				string injected_failure = __if_guard_977.value;
-				__if_val_976 = (os__Result){.exit_code = 1, .output = injected_failure};
+			os__Result __if_val_978 = {0};
+			__v_option_string __if_guard_979 = os__getenv_opt(_str_2290);
+			if (__if_guard_979.ok) {
+				string injected_failure = __if_guard_979.value;
+				__if_val_978 = (os__Result){.exit_code = 1, .output = injected_failure};
 			} else {
 				if (is_shared || is_o) {
-					__if_val_976 = cmdexec__run_in(tcc_path, tcc_args, cc_dir);
+					__if_val_978 = cmdexec__run_in(tcc_path, tcc_args, cc_dir);
 				} else {
-					__v_option_string __if_guard_978 = os__getenv_opt(_str_2635);
-					if (__if_guard_978.ok) {
-						string keep_unit = __if_guard_978.value;
-						__v_result __or_opt_979 = os__cp(cc_src, keep_unit, (os__CopyParams){0});
-						if (!__or_opt_979.ok) {
+					__v_option_string __if_guard_980 = os__getenv_opt(_str_2635);
+					if (__if_guard_980.ok) {
+						string keep_unit = __if_guard_980.value;
+						__v_result __or_opt_981 = os__cp(cc_src, keep_unit, (os__CopyParams){0});
+						if (!__or_opt_981.ok) {
 						}
 					}
 					Array link_args = array__clone(&tcc_args);
 					if (program_link_inputs.taken && (program_link_inputs.unknown.len == 0)) {
-						Array __push_many_980 = new_array_from_c_array(3, 3, sizeof(string), (string[3]){_str_1005, _str_1008, driver__v3_program_dependency_file});
-						array__push_many(&link_args, __push_many_980.data, __push_many_980.len);
+						Array __push_many_982 = new_array_from_c_array(3, 3, sizeof(string), (string[3]){_str_1005, _str_1008, driver__v3_program_dependency_file});
+						array__push_many(&link_args, __push_many_982.data, __push_many_982.len);
 					}
 					i64 before_tcc = time__Time__unix(time__utc()) - 1;
 					os__Result linked = driver__run_v3_tcc_executable_link(tcc_path, link_args, cc_dir, cc_out);
 					if (program_link_inputs.taken && (linked.exit_code == 0) && driver__V3ProgramLinkInputs__inputs_can_be_told(&program_link_inputs)) {
-						__v_result_string __or_opt_981 = os__read_file(os__join_path_single(cc_dir, tcc_source));
-						string __or_val_982 = {0};
-						if (__or_opt_981.ok) {
-							__or_val_982 = __or_opt_981.value;
+						__v_result_string __or_opt_983 = os__read_file(os__join_path_single(cc_dir, tcc_source));
+						string __or_val_984 = {0};
+						if (__or_opt_983.ok) {
+							__or_val_984 = __or_opt_983.value;
 						} else {
-							IError err = __or_opt_981.err;
-							__or_val_982 = _str_34;
+							IError err = __or_opt_983.err;
+							__or_val_984 = _str_34;
 						}
-						string unit = __or_val_982;
+						string unit = __or_val_984;
 						driver__V3IncludeSearch search = driver__v3_tcc_include_search(&cache_state->manager, tcc_path, driver__v3_tcc_compile_input_args(tcc_args, tcc_source), cc_dir);
 						driver__V3ProgramLinkInputs__add_compiled_headers(&program_link_inputs, &cache_state->manager, cc_dir, unit, search, before_tcc);
 					}
-					__if_val_976 = linked;
+					__if_val_978 = linked;
 				}
 			}
-			result = __if_val_976;
+			result = __if_val_978;
 			driver__show_v3_c_compiler_output(show_c_output, tcc_path, result);
 			used_tcc = result.exit_code == 0;
 			if (!used_tcc) {
@@ -218179,27 +218329,27 @@ void driver__run(Array args) {
 			driver__cleanup_c_build_dir(cc_dir);
 			Array restart_args = new_array_from_c_array(1, 1, sizeof(string), (string[1]){_str_236});
 			if (checker_notices_printed) {
-				string __arr_val_983 = driver__v3_internal_checker_notices_printed_flag;
-				array_push(&restart_args, &__arr_val_983);
+				string __arr_val_985 = driver__v3_internal_checker_notices_printed_flag;
+				array_push(&restart_args, &__arr_val_985);
 			}
 			driver__restart_v3_with_args(restart_args, cc_dir);
 		}
 		if (driver__v3_should_regenerate_after_implicit_tcc(retry_compilation, use_implicit_tcc_semantics, tried_tcc, result.exit_code)) {
-			Array __order_snapshot_984 = args;
-			__v_int __order_snapshot_985 = c_compiler_arg_index;
-			string __order_snapshot_986 = cc_dir;
-			bool __order_snapshot_987 = silent;
-			string __if_val_988 = {0};
+			Array __order_snapshot_986 = args;
+			__v_int __order_snapshot_987 = c_compiler_arg_index;
+			string __order_snapshot_988 = cc_dir;
+			bool __order_snapshot_989 = silent;
+			string __if_val_990 = {0};
 			if (!tried_tcc) {
-				__if_val_988 = _str_34;
+				__if_val_990 = _str_34;
 			} else {
 				if ((string__trim_space(result.output)).len > 0) {
-					__if_val_988 = result.output;
+					__if_val_990 = result.output;
 				} else {
-					__if_val_988 = ({ string __v3_internal_symbol_join_135[2]; __v3_internal_symbol_join_135[0] = _str_2638; u8 __v3_internal_symbol_join_135_number_1[66]; __v3_internal_symbol_join_135[1] = v3_i64_buf((i64)(result.exit_code), 10, __v3_internal_symbol_join_135_number_1); string_plus_many(2, __v3_internal_symbol_join_135); });
+					__if_val_990 = ({ string __v3_internal_symbol_join_135[2]; __v3_internal_symbol_join_135[0] = _str_2638; u8 __v3_internal_symbol_join_135_number_1[66]; __v3_internal_symbol_join_135[1] = v3_i64_buf((i64)(result.exit_code), 10, __v3_internal_symbol_join_135_number_1); string_plus_many(2, __v3_internal_symbol_join_135); });
 				}
 			}
-			driver__v3_regenerate_after_implicit_tcc(__order_snapshot_984, __order_snapshot_985, __order_snapshot_986, __order_snapshot_987, __if_val_988);
+			driver__v3_regenerate_after_implicit_tcc(__order_snapshot_986, __order_snapshot_987, __order_snapshot_988, __order_snapshot_989, __if_val_990);
 			{
 				flat__FlatAst__close_workers(a);
 			}
@@ -218221,52 +218371,52 @@ void driver__run(Array args) {
 		if ((is_prod && !cache_with_tcc) || !tried_tcc || (result.exit_code != 0)) {
 			used_tcc = false;
 			if (!os__is_file(cc_src)) {
-				__v_result __or_opt_989 = os__cp(published_c_source, cc_src, (os__CopyParams){0});
-				if (!__or_opt_989.ok) {
-					IError err = __or_opt_989.err;
+				__v_result __or_opt_991 = os__cp(published_c_source, cc_src, (os__CopyParams){0});
+				if (!__or_opt_991.ok) {
+					IError err = __or_opt_991.err;
 					eprintln(({ string __v3_internal_symbol_join_137[4]; __v3_internal_symbol_join_137[0] = _str_2641; __v3_internal_symbol_join_137[1] = published_c_source; __v3_internal_symbol_join_137[2] = _str_434; __v3_internal_symbol_join_137[3] = IError__msg(&(err)); string_plus_many(4, __v3_internal_symbol_join_137); }));
 					driver__cleanup_c_build_dir(cc_dir);
 					v_exit(1);
 				}
 			}
-			string __if_val_990 = {0};
+			string __if_val_992 = {0};
 			if ((cached_dev_dylib.len > 0) && (tcc_main_file.len > 0)) {
-				__if_val_990 = os__base(tcc_main_file);
+				__if_val_992 = os__base(tcc_main_file);
 			} else {
-				__if_val_990 = _str_2566;
+				__if_val_992 = _str_2566;
 			}
-			string fallback_source = __if_val_990;
+			string fallback_source = __if_val_992;
 			Array compiler_inputs = array_new(			sizeof(string), 0, 0);
 			if (cached_program_main_object.len > 0) {
-				string __arr_val_991 = cached_program_main_object;
-				array_push(&compiler_inputs, &__arr_val_991);
+				string __arr_val_993 = cached_program_main_object;
+				array_push(&compiler_inputs, &__arr_val_993);
 			} else if (string__eq(fallback_source, os__base(tcc_main_file))) {
-				string __arr_val_992 = _str_2642;
-				array_push(&compiler_inputs, &__arr_val_992);
-				Array __push_many_993 = driver__v3_c_source_inputs(fallback_source, needs_objective_c);
-				array__push_many(&compiler_inputs, __push_many_993.data, __push_many_993.len);
+				string __arr_val_994 = _str_2642;
+				array_push(&compiler_inputs, &__arr_val_994);
+				Array __push_many_995 = driver__v3_c_source_inputs(fallback_source, needs_objective_c);
+				array__push_many(&compiler_inputs, __push_many_995.data, __push_many_995.len);
 			} else {
-				if ((pruned_declarations.count > 0) && ({bool __contains_994 = false;
+				if ((pruned_declarations.count > 0) && ({bool __contains_996 = false;
 				{
-					__v_int __contains_idx_995 = 0;
-					for (; __contains_idx_995 < c_flag_plan.before_inputs.len; __contains_idx_995++) {
-						if (string__eq(*(string*)(array_get(c_flag_plan.before_inputs, __contains_idx_995)), _str_2585)) {
-							__contains_994 = true;
+					__v_int __contains_idx_997 = 0;
+					for (; __contains_idx_997 < c_flag_plan.before_inputs.len; __contains_idx_997++) {
+						if (string__eq(*(string*)(array_get(c_flag_plan.before_inputs, __contains_idx_997)), _str_2585)) {
+							__contains_996 = true;
 						}
 					}
 				}
-				!__contains_994;})) {
-					string __arr_val_996 = _str_2585;
-					array_push(&compiler_inputs, &__arr_val_996);
+				!__contains_996;})) {
+					string __arr_val_998 = _str_2585;
+					array_push(&compiler_inputs, &__arr_val_998);
 				}
-				Array __push_many_997 = driver__v3_c_source_inputs(fallback_source, needs_objective_c);
-				array__push_many(&compiler_inputs, __push_many_997.data, __push_many_997.len);
+				Array __push_many_999 = driver__v3_c_source_inputs(fallback_source, needs_objective_c);
+				array__push_many(&compiler_inputs, __push_many_999.data, __push_many_999.len);
 			}
 			if (!is_o) {
 				array__push_many(&compiler_inputs, native_support_inputs.data, native_support_inputs.len);
 				if (cached_dev_dylib.len > 0) {
-					string __arr_val_998 = cached_dev_dylib;
-					array_push(&compiler_inputs, &__arr_val_998);
+					string __arr_val_1000 = cached_dev_dylib;
+					array_push(&compiler_inputs, &__arr_val_1000);
 				} else {
 					array__push_many(&compiler_inputs, cached_objects.data, cached_objects.len);
 				}
@@ -218276,8 +218426,8 @@ void driver__run(Array args) {
 			} else if (use_parallel_c_compilation && (cached_program_main_object.len == 0) && string__eq(fallback_source, _str_2566)) {
 				result = driver__compile_v3_parallel_c(cc_src, c_compiler, &c_flag_plan, &large_c_flag_plan, native_support_inputs, cached_objects, cached_dev_dylib, needs_objective_c, cc_dir, cc_output_name, verbose || show_cc, parallel_c_job_count, parallel_c_unit_count, is_shared, building_v && is_bsd_host && is_prod && !no_cache && !is_shared, prefs->target, prefs->vroot, &c_object_cache_stats);
 			} else {
-				Array __arr_lit_999 = array_new(				sizeof(string), 0, 0);
-				Array cc_args = driver__V3CCompilerFlagPlan__compiler_args(&c_flag_plan, cc_output_name, compiler_inputs, __arr_lit_999);
+				Array __arr_lit_1001 = array_new(				sizeof(string), 0, 0);
+				Array cc_args = driver__V3CCompilerFlagPlan__compiler_args(&c_flag_plan, cc_output_name, compiler_inputs, __arr_lit_1001);
 				if (effective_tcc) {
 					cc_args = driver__v3_tcc_macos_framework_flags(cc_args, pref__Preferences__normalized_target_os(prefs), flag_plan_sdk_root);
 				}
@@ -218286,29 +218436,29 @@ void driver__run(Array args) {
 				}
 				i64 before_cc = time__Time__unix(time__utc()) - 1;
 				if (program_executable_enabled) {
-					Array __order_snapshot_1000 = cc_args;
-					modulecache__Manager* __order_snapshot_1001 = &cache_state->manager;
-					string __order_snapshot_1002 = c_compiler;
-					Array __order_snapshot_1003 = driver__v3_link_search_args(cc_args);
-					string __if_val_1004 = {0};
+					Array __order_snapshot_1002 = cc_args;
+					modulecache__Manager* __order_snapshot_1003 = &cache_state->manager;
+					string __order_snapshot_1004 = c_compiler;
+					Array __order_snapshot_1005 = driver__v3_link_search_args(cc_args);
+					string __if_val_1006 = {0};
 					if (string__eq(pref__Preferences__normalized_target_os(prefs), _str_741)) {
-						__if_val_1004 = driver__V3MacosSdkRootCache__get(macos_sdk_root_cache);
+						__if_val_1006 = driver__V3MacosSdkRootCache__get(macos_sdk_root_cache);
 					} else {
-						__if_val_1004 = _str_34;
+						__if_val_1006 = _str_34;
 					}
-					program_link_inputs = driver__v3_program_link_inputs(__order_snapshot_1000, _str_34, driver__v3_default_link_library_dirs(__order_snapshot_1001, __order_snapshot_1002, __order_snapshot_1003, __if_val_1004, cc_dir), cc_dir);
+					program_link_inputs = driver__v3_program_link_inputs(__order_snapshot_1002, _str_34, driver__v3_default_link_library_dirs(__order_snapshot_1003, __order_snapshot_1004, __order_snapshot_1005, __if_val_1006, cc_dir), cc_dir);
 				}
 				bool keeps_executable = program_link_inputs.taken && (program_link_inputs.unknown.len == 0);
-				Array __if_val_1005 = {0};
+				Array __if_val_1007 = {0};
 				if (keeps_executable) {
-					__if_val_1005 = driver__v3_compiled_sources(cc_args);
+					__if_val_1007 = driver__v3_compiled_sources(cc_args);
 				} else {
-					__if_val_1005 = array_new(					sizeof(string), 0, 0);
+					__if_val_1007 = array_new(					sizeof(string), 0, 0);
 				}
-				Array cc_sources = __if_val_1005;
+				Array cc_sources = __if_val_1007;
 				if (cc_sources.len == 1) {
-					Array __push_many_1006 = new_array_from_c_array(3, 3, sizeof(string), (string[3]){_str_1005, _str_1008, driver__v3_program_dependency_file});
-					array__push_many(&cc_args, __push_many_1006.data, __push_many_1006.len);
+					Array __push_many_1008 = new_array_from_c_array(3, 3, sizeof(string), (string[3]){_str_1005, _str_1008, driver__v3_program_dependency_file});
+					array__push_many(&cc_args, __push_many_1008.data, __push_many_1008.len);
 				}
 				int linker_report = driver__V3LinkerReport__no_report;
 				Array asked_for_linker_report = array_new(				sizeof(string), 0, 0);
@@ -218322,26 +218472,26 @@ void driver__run(Array args) {
 				}
 				result = cmdexec__run_in(c_compiler, cc_args, cc_dir);
 				if ((result.exit_code != 0) && (asked_for_linker_report.len > 0) && driver__v3_output_names_linker_report(linker_report, result.output)) {
-					Array __filter_1007 = array_new(					sizeof(string), 0, cc_args.len);
+					Array __filter_1009 = array_new(					sizeof(string), 0, cc_args.len);
 					{
-						__v_int __filter_idx_1008 = 0;
-						for (; __filter_idx_1008 < cc_args.len; __filter_idx_1008++) {
-							string __filter_it_1009 = *(string*)(array_get(cc_args, __filter_idx_1008));
-							bool __contains_1010 = false;
+						__v_int __filter_idx_1010 = 0;
+						for (; __filter_idx_1010 < cc_args.len; __filter_idx_1010++) {
+							string __filter_it_1011 = *(string*)(array_get(cc_args, __filter_idx_1010));
+							bool __contains_1012 = false;
 							{
-								__v_int __contains_idx_1011 = 0;
-								for (; __contains_idx_1011 < asked_for_linker_report.len; __contains_idx_1011++) {
-									if (string__eq(*(string*)(array_get(asked_for_linker_report, __contains_idx_1011)), __filter_it_1009)) {
-										__contains_1010 = true;
+								__v_int __contains_idx_1013 = 0;
+								for (; __contains_idx_1013 < asked_for_linker_report.len; __contains_idx_1013++) {
+									if (string__eq(*(string*)(array_get(asked_for_linker_report, __contains_idx_1013)), __filter_it_1011)) {
+										__contains_1012 = true;
 									}
 								}
 							}
-							if (!__contains_1010) {
-								array_push(&__filter_1007, &__filter_it_1009);
+							if (!__contains_1012) {
+								array_push(&__filter_1009, &__filter_it_1011);
 							}
 						}
 					}
-					Array without_report = __filter_1007;
+					Array without_report = __filter_1009;
 					os__Result again = cmdexec__run_in(c_compiler, without_report, cc_dir);
 					if (again.exit_code == 0) {
 						driver__v3_forget_linker_report(&cache_state->manager, c_compiler, driver__v3_link_search_args(cc_args), pref__Preferences__normalized_target_os(prefs));
@@ -218351,46 +218501,46 @@ void driver__run(Array args) {
 					result = again;
 				}
 				if ((result.exit_code == 0) && program_link_inputs.taken) {
-					int __order_snapshot_1012 = linker_report;
-					string __order_snapshot_1013 = os__join_path_single(cc_dir, driver__v3_linker_report_file);
-					string __order_snapshot_1014 = cc_dir;
-					i64 __order_snapshot_1015 = before_cc;
-					Array __if_val_1016 = {0};
+					int __order_snapshot_1014 = linker_report;
+					string __order_snapshot_1015 = os__join_path_single(cc_dir, driver__v3_linker_report_file);
+					string __order_snapshot_1016 = cc_dir;
+					i64 __order_snapshot_1017 = before_cc;
+					Array __if_val_1018 = {0};
 					if (string__eq(pref__Preferences__normalized_target_os(prefs), _str_741)) {
-						Array __arr_lit_1017 = array_new(						sizeof(string), 0, 1);
-						string __arr_val_1018 = driver__V3MacosSdkRootCache__get(macos_sdk_root_cache);
-						array_push(&__arr_lit_1017, &__arr_val_1018);
-						Array __filter_1019 = array_new(						sizeof(string), 0, __arr_lit_1017.len);
+						Array __arr_lit_1019 = array_new(						sizeof(string), 0, 1);
+						string __arr_val_1020 = driver__V3MacosSdkRootCache__get(macos_sdk_root_cache);
+						array_push(&__arr_lit_1019, &__arr_val_1020);
+						Array __filter_1021 = array_new(						sizeof(string), 0, __arr_lit_1019.len);
 						{
-							__v_int __filter_idx_1020 = 0;
-							for (; __filter_idx_1020 < __arr_lit_1017.len; __filter_idx_1020++) {
-								string __filter_it_1021 = *(string*)(array_get(__arr_lit_1017, __filter_idx_1020));
-								if (__filter_it_1021.len > 0) {
-									array_push(&__filter_1019, &__filter_it_1021);
+							__v_int __filter_idx_1022 = 0;
+							for (; __filter_idx_1022 < __arr_lit_1019.len; __filter_idx_1022++) {
+								string __filter_it_1023 = *(string*)(array_get(__arr_lit_1019, __filter_idx_1022));
+								if (__filter_it_1023.len > 0) {
+									array_push(&__filter_1021, &__filter_it_1023);
 								}
 							}
 						}
-						__if_val_1016 = __filter_1019;
+						__if_val_1018 = __filter_1021;
 					} else {
-						__if_val_1016 = array_new(						sizeof(string), 0, 0);
+						__if_val_1018 = array_new(						sizeof(string), 0, 0);
 					}
-					driver__V3ProgramLinkInputs__add_linker_report(&program_link_inputs, __order_snapshot_1012, __order_snapshot_1013, __order_snapshot_1014, __order_snapshot_1015, __if_val_1016);
+					driver__V3ProgramLinkInputs__add_linker_report(&program_link_inputs, __order_snapshot_1014, __order_snapshot_1015, __order_snapshot_1016, __order_snapshot_1017, __if_val_1018);
 				}
 				if ((result.exit_code == 0) && (cc_sources.len > 0) && driver__V3ProgramLinkInputs__compiler_tells_its_headers(&program_link_inputs, cc_sources)) {
-					__v_option_driver__V3IncludeSearch __if_guard_1022 = driver__v3_include_search(&cache_state->manager, c_compiler, cc_args, cc_dir);
-					if (__if_guard_1022.ok) {
-						driver__V3IncludeSearch search = __if_guard_1022.value;
-						modulecache__Manager* __order_snapshot_1023 = &cache_state->manager;
-						string __order_snapshot_1024 = cc_dir;
-						__v_result_string __or_opt_1025 = os__read_file(cc_src);
-						string __or_val_1026 = {0};
-						if (__or_opt_1025.ok) {
-							__or_val_1026 = __or_opt_1025.value;
+					__v_option_driver__V3IncludeSearch __if_guard_1024 = driver__v3_include_search(&cache_state->manager, c_compiler, cc_args, cc_dir);
+					if (__if_guard_1024.ok) {
+						driver__V3IncludeSearch search = __if_guard_1024.value;
+						modulecache__Manager* __order_snapshot_1025 = &cache_state->manager;
+						string __order_snapshot_1026 = cc_dir;
+						__v_result_string __or_opt_1027 = os__read_file(cc_src);
+						string __or_val_1028 = {0};
+						if (__or_opt_1027.ok) {
+							__or_val_1028 = __or_opt_1027.value;
 						} else {
-							IError err = __or_opt_1025.err;
-							__or_val_1026 = _str_34;
+							IError err = __or_opt_1027.err;
+							__or_val_1028 = _str_34;
 						}
-						driver__V3ProgramLinkInputs__add_compiled_headers(&program_link_inputs, __order_snapshot_1023, __order_snapshot_1024, __or_val_1026, search, before_cc);
+						driver__V3ProgramLinkInputs__add_compiled_headers(&program_link_inputs, __order_snapshot_1025, __order_snapshot_1026, __or_val_1028, search, before_cc);
 					} else {
 						program_link_inputs.unknown = _str_2643;
 					}
@@ -218400,12 +218550,12 @@ void driver__run(Array args) {
 				driver__cleanup_c_build_dir(cc_dir);
 				Array regeneration_args = new_array_from_c_array(2, 2, sizeof(string), (string[2]){_str_237, driver__v3_parallel_cc_monolithic_define});
 				{
-					__v_int __for_idx_1027 = 0;
-					for (; __for_idx_1027 < args.len; __for_idx_1027++) {
-						string arg = *(string*)(array_get(args, __for_idx_1027));
+					__v_int __for_idx_1029 = 0;
+					for (; __for_idx_1029 < args.len; __for_idx_1029++) {
+						string arg = *(string*)(array_get(args, __for_idx_1029));
 						if (!string__eq(arg, driver__macos_v3_compat_c99_flag)) {
-							string __arr_val_1028 = arg;
-							array_push(&regeneration_args, &__arr_val_1028);
+							string __arr_val_1030 = arg;
+							array_push(&regeneration_args, &__arr_val_1030);
 						}
 					}
 				}
@@ -218414,9 +218564,9 @@ void driver__run(Array args) {
 					driver__exit_with_child_build(os__executable(), regeneration_args);
 				}
 				#endif
-				__v_result __or_opt_1029 = os__execvp(os__executable(), regeneration_args);
-				if (!__or_opt_1029.ok) {
-					IError err = __or_opt_1029.err;
+				__v_result __or_opt_1031 = os__execvp(os__executable(), regeneration_args);
+				if (!__or_opt_1031.ok) {
+					IError err = __or_opt_1031.err;
 					eprintln(string__plus(_str_2644, IError__msg(&(err))));
 					v_exit(1);
 				}
@@ -218446,22 +218596,22 @@ void driver__run(Array args) {
 				if (retry_compilation && driver__v3_is_tcc_compilation_failure(c_compiler, result.output)) {
 					string fallback = driver__v3_platform_c_compiler_command(host_os);
 					eprintln(driver__v3_explicit_tcc_fallback_warning(fallback, result.output));
-					__v_option_Array __if_guard_1030 = driver__v3_unrepaired_cache_failure_artifacts(result.output);
-					if (__if_guard_1030.ok) {
-						Array artifacts = __if_guard_1030.value;
+					__v_option_Array __if_guard_1032 = driver__v3_unrepaired_cache_failure_artifacts(result.output);
+					if (__if_guard_1032.ok) {
+						Array artifacts = __if_guard_1032.value;
 						eprintln(_str_2646);
 						{
-							__v_int __for_idx_1031 = 0;
-							for (; __for_idx_1031 < artifacts.len; __for_idx_1031++) {
-								string artifact = *(string*)(array_get(artifacts, __for_idx_1031));
+							__v_int __for_idx_1033 = 0;
+							for (; __for_idx_1033 < artifacts.len; __for_idx_1033++) {
+								string artifact = *(string*)(array_get(artifacts, __for_idx_1033));
 								eprintln(string__plus(_str_440, artifact));
 							}
 						}
 						eprintln(_str_2647);
 					}
 					Array retry_args = driver__v3_retry_compilation_args(args, c_compiler_arg_index, fallback);
-					Array __insert_many_1032 = driver__v3_restart_diagnostics_flags(retry_args);
-					array__insert_many(&retry_args, 0, __insert_many_1032.data, __insert_many_1032.len);
+					Array __insert_many_1034 = driver__v3_restart_diagnostics_flags(retry_args);
+					array__insert_many(&retry_args, 0, __insert_many_1034.data, __insert_many_1034.len);
 					driver__cleanup_c_build_dir(cc_dir);
 					driver__release_v3_cache_population_lock();
 					os__Result retry_result = cmdexec__run(os__executable(), retry_args);
@@ -218479,9 +218629,9 @@ void driver__run(Array args) {
 					}
 					return;
 				}
-				__v_option_string __if_guard_1033 = driver__v3_missing_c_library_name(result.output);
-				if (__if_guard_1033.ok) {
-					string missing_library = __if_guard_1033.value;
+				__v_option_string __if_guard_1035 = driver__v3_missing_c_library_name(result.output);
+				if (__if_guard_1035.ok) {
+					string missing_library = __if_guard_1035.value;
 					eprintln(({ string __v3_internal_symbol_join_138[3]; __v3_internal_symbol_join_138[0] = _str_2648; __v3_internal_symbol_join_138[1] = missing_library; __v3_internal_symbol_join_138[2] = _str_2649; string_plus_many(3, __v3_internal_symbol_join_138); }));
 				} else if (parallel_cc && (string__contains(result.output, _str_2650) || string__contains(result.output, _str_2651) || string__contains(result.output, _str_2652))) {
 					eprintln(_str_361);
@@ -218517,22 +218667,22 @@ void driver__run(Array args) {
 			if (!program_executable_input_ready) {
 				program_executable_input = driver__v3_cgen_cache_input(a, cache_state, user_files, cache_c_flags, prefs->vroot);
 			}
-			modulecache__Manager* __order_snapshot_1034 = &cache_state->manager;
-			driver__V3CgenCacheInput __order_snapshot_1035 = program_executable_input;
-			string __order_snapshot_1036 = program_executable_link;
-			driver__V3ProgramLinkInputs* __order_snapshot_1037 = &program_link_inputs;
-			string __order_snapshot_1038 = staged_binary;
-			Array __if_val_1039 = {0};
+			modulecache__Manager* __order_snapshot_1036 = &cache_state->manager;
+			driver__V3CgenCacheInput __order_snapshot_1037 = program_executable_input;
+			string __order_snapshot_1038 = program_executable_link;
+			driver__V3ProgramLinkInputs* __order_snapshot_1039 = &program_link_inputs;
+			string __order_snapshot_1040 = staged_binary;
+			Array __if_val_1041 = {0};
 			if (cgen_cache_hit) {
-				__if_val_1039 = cgen_cache_metadata.diagnostics;
+				__if_val_1041 = cgen_cache_metadata.diagnostics;
 			} else {
-				__if_val_1039 = cached_checker_diagnostics;
+				__if_val_1041 = cached_checker_diagnostics;
 			}
-			driver__publish_v3_program_executable(__order_snapshot_1034, __order_snapshot_1035, __order_snapshot_1036, __order_snapshot_1037, __order_snapshot_1038, __if_val_1039);
+			driver__publish_v3_program_executable(__order_snapshot_1036, __order_snapshot_1037, __order_snapshot_1038, __order_snapshot_1039, __order_snapshot_1040, __if_val_1041);
 		}
-		__v_result __or_opt_1040 = os__mv(staged_binary, bin_file, (os__MvParams){.overwrite = true});
-		if (!__or_opt_1040.ok) {
-			IError err = __or_opt_1040.err;
+		__v_result __or_opt_1042 = os__mv(staged_binary, bin_file, (os__MvParams){.overwrite = true});
+		if (!__or_opt_1042.ok) {
+			IError err = __or_opt_1042.err;
 			eprintln(({ string __v3_internal_symbol_join_140[4]; __v3_internal_symbol_join_140[0] = _str_2655; __v3_internal_symbol_join_140[1] = bin_file; __v3_internal_symbol_join_140[2] = _str_434; __v3_internal_symbol_join_140[3] = IError__str(err); string_plus_many(4, __v3_internal_symbol_join_140); }));
 			driver__cleanup_c_build_dir(cc_dir);
 			v_exit(1);
@@ -218548,36 +218698,36 @@ void driver__run(Array args) {
 			driver__v3_keep_macos_debug_symbols(staged_binary, bin_file);
 		}
 		{
-			__v_int __for_idx_1041 = 0;
-			for (; __for_idx_1041 < c_object_cache_stats.temporary_objects.len; __for_idx_1041++) {
-				string temporary_object = *(string*)(array_get(c_object_cache_stats.temporary_objects, __for_idx_1041));
-				__v_result __or_opt_1042 = os__rm(temporary_object);
-				if (!__or_opt_1042.ok) {
+			__v_int __for_idx_1043 = 0;
+			for (; __for_idx_1043 < c_object_cache_stats.temporary_objects.len; __for_idx_1043++) {
+				string temporary_object = *(string*)(array_get(c_object_cache_stats.temporary_objects, __for_idx_1043));
+				__v_result __or_opt_1044 = os__rm(temporary_object);
+				if (!__or_opt_1044.ok) {
 				}
 			}
 		}
 		bool c_debug_program_removed = (should_run && remove_binary_after_run) || (!should_run && !skip_running && (test_files.len > 0) && (!explicit_output || is_checker_fixture || show_test_stats));
 		if (!is_c_debug || c_debug_program_removed) {
 			{
-				__v_int __for_idx_1043 = 0;
-				for (; __for_idx_1043 < generated_c_flags.len; __for_idx_1043++) {
-					string source_flag = *(string*)(array_get(generated_c_flags, __for_idx_1043));
+				__v_int __for_idx_1045 = 0;
+				for (; __for_idx_1045 < generated_c_flags.len; __for_idx_1045++) {
+					string source_flag = *(string*)(array_get(generated_c_flags, __for_idx_1045));
 					string clean = string__trim_space(source_flag);
 					if (driver__c_generated_native_source_context(clean, cc_dir)) {
-						__v_result __or_opt_1044 = os__rm(clean);
-						if (!__or_opt_1044.ok) {
+						__v_result __or_opt_1046 = os__rm(clean);
+						if (!__or_opt_1046.ok) {
 						}
 					}
 				}
 			}
-			__v_result __or_opt_1045 = os__rm(tcc_main_file);
-			if (!__or_opt_1045.ok) {
-			}
-			__v_result __or_opt_1046 = os__rm(cache_full_tcc_source);
-			if (!__or_opt_1046.ok) {
-			}
-			__v_result __or_opt_1047 = os__rm(retained_full_c_source);
+			__v_result __or_opt_1047 = os__rm(tcc_main_file);
 			if (!__or_opt_1047.ok) {
+			}
+			__v_result __or_opt_1048 = os__rm(cache_full_tcc_source);
+			if (!__or_opt_1048.ok) {
+			}
+			__v_result __or_opt_1049 = os__rm(retained_full_c_source);
+			if (!__or_opt_1049.ok) {
 			}
 			driver__cleanup_c_build_dir(cc_dir);
 		}
@@ -218587,22 +218737,22 @@ void driver__run(Array args) {
 			}
 		}
 		driver__wait_release_threads();
-		string __if_val_1048 = {0};
+		string __if_val_1050 = {0};
 		if (tcc_cache_hit) {
-			__if_val_1048 = _str_2422;
+			__if_val_1050 = _str_2422;
 		} else {
 			if (used_tcc) {
-				__if_val_1048 = _str_988;
+				__if_val_1050 = _str_988;
 			} else {
-				__if_val_1048 = _str_3;
+				__if_val_1050 = _str_3;
 			}
 		}
-		v__bench__Bench__step(&b, __if_val_1048);
+		v__bench__Bench__step(&b, __if_val_1050);
 		driver__msvc_restore_environment(msvc_saved_environment);
 		if (should_run) {
 			if ((is_crun || is_direct_vsh) && !explicit_output && !remove_binary_after_run) {
-				__v_result __or_opt_1049 = driver__write_v3_crun_cache_marker(bin_file, crun_build_identity);
-				if (!__or_opt_1049.ok) {
+				__v_result __or_opt_1051 = driver__write_v3_crun_cache_marker(bin_file, crun_build_identity);
+				if (!__or_opt_1051.ok) {
 				}
 			}
 			__v_int run_result = driver__run_binary(bin_file, run_args, remove_binary_after_run);
@@ -218655,9 +218805,9 @@ void driver__run(Array args) {
 			transform_helper_release_pending = false;
 		}
 		{
-			__v_int __for_idx_1050 = 0;
-			for (; __for_idx_1050 < transform_helper_scopes.len; __for_idx_1050++) {
-				void* scope = *(void**)(array_get(transform_helper_scopes, __for_idx_1050));
+			__v_int __for_idx_1052 = 0;
+			for (; __for_idx_1052 < transform_helper_scopes.len; __for_idx_1052++) {
+				void* scope = *(void**)(array_get(transform_helper_scopes, __for_idx_1052));
 				driver__prealloc_scope_free_for_v3(scope);
 			}
 		}
@@ -239466,18 +239616,7 @@ flat__TypeTextBindings flat__TypeTextBindings__clone(flat__TypeTextBindings* bin
 }
 
 flat__TypeTextBindings flat__TypeTextBindings__clone_owned(flat__TypeTextBindings* bindings) {
-	flat__TypeTextBindings result = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = NULL, .ids = new_map(sizeof(string), sizeof(u32), map_hash_string, map_eq_string, map_clone_string, map_free_string)};
-	map__reserve(&result.ids, (u32)(bindings->ids.data->count));
-	for (int __mi_0 = 0; __mi_0 < (	bindings->ids).data->key_values.len; __mi_0++) {
-		if ((	bindings->ids).data->key_values.all_deleted && (	bindings->ids).data->key_values.all_deleted[__mi_0]) continue;
-		string name = *(string*)((	bindings->ids).data->key_values.keys + __mi_0 * (	bindings->ids).data->key_values.key_bytes);
-		name = string__clone(name);
-		u32 id = *(u32*)((	bindings->ids).data->key_values.values + __mi_0 * (	bindings->ids).data->key_values.value_bytes);
-		string __map_key_0 = string__clone(name);
-		u32 __map_val_1 = id;
-		map__set(&result.ids, &__map_key_0, &__map_val_1);
-	}
-	return result;
+	return (flat__TypeTextBindings){.ids = map__clone(&bindings->ids), .texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = NULL};
 }
 
 flat__TypeTextBindings flat__TypeTextBindings__clone_sharing_keys(flat__TypeTextBindings* bindings) {
@@ -252091,8 +252230,8 @@ __v_option_string markused__CallCollector__collection_alias_receiver_method_name
 	string owner = cur_module;
 	Array aliases = __new_array_noscan(0, 0, sizeof(u32));
 	{
-		__v_int __discard_6165468023465583894_400472_400473 = 0;
-		for (; __discard_6165468023465583894_400472_400473 < 16; __discard_6165468023465583894_400472_400473++) {
+		__v_int __discard_6165468023465583894_402525_402526 = 0;
+		for (; __discard_6165468023465583894_402525_402526 < 16; __discard_6165468023465583894_402525_402526++) {
 			u32 __if_val_0 = {0};
 			int __in_lhs_1 = flat__source_type_shape(current);
 			if ((__in_lhs_1 & 1) != 0) {
@@ -254529,8 +254668,8 @@ bool markused__CallCollector__selector_is_enum_value(markused__CallCollector* c,
 			u32 candidate = *(u32*)(array_get(candidates, __for_idx_2));
 			u32 enum_name = candidate;
 			{
-				__v_int __discard_6165468023465583894_380493_380494 = 0;
-				for (; __discard_6165468023465583894_380493_380494 < 16; __discard_6165468023465583894_380493_380494++) {
+				__v_int __discard_6165468023465583894_382546_382547 = 0;
+				for (; __discard_6165468023465583894_382546_382547 < 16; __discard_6165468023465583894_382546_382547++) {
 					u32 __map_key_3 = enum_name;
 					void* __map_ptr_4 = map__get_check(&c->tc->enum_fields, &__map_key_3);
 					if (__map_ptr_4 != NULL) {
@@ -256637,7 +256776,7 @@ u32 markused__array_init_element_type_text(flat__Node* node) {
 	return typ;
 }
 
-markused__MarkusedDeclScan markused__build_markused_decl_scan(flat__FlatAst* a, types__TypeChecker* tc, bool cache_mode, map cache_modules) {
+markused__MarkusedDeclScan markused__build_markused_decl_scan(flat__FlatAst* a, types__TypeChecker* tc) {
 	Array __any_source_0 = map__keys(&tc->file_modules);
 	bool __any_1 = false;
 	{
@@ -256650,49 +256789,35 @@ markused__MarkusedDeclScan markused__build_markused_decl_scan(flat__FlatAst* a, 
 		}
 	}
 	bool has_cached_headers = __any_1;
-	map cached_header_imports = new_map(sizeof(string), sizeof(bool), map_hash_string, map_eq_string, map_clone_string, map_free_string);
-	if (cache_mode && has_cached_headers) {
-		for (int __mi_0 = 0; __mi_0 < (		tc->file_imports).data->key_values.len; __mi_0++) {
-			if ((		tc->file_imports).data->key_values.all_deleted && (		tc->file_imports).data->key_values.all_deleted[__mi_0]) continue;
-			string key = *(string*)((		tc->file_imports).data->key_values.keys + __mi_0 * (		tc->file_imports).data->key_values.key_bytes);
-			key = string__clone(key);
-			string imported = *(string*)((		tc->file_imports).data->key_values.values + __mi_0 * (		tc->file_imports).data->key_values.value_bytes);
-			if (string__ends_with(string__all_before(key, _str_0), _str_1804)) {
-				string __map_key_4 = imported;
-				bool __map_val_5 = true;
-				map__set(&cached_header_imports, &__map_key_4, &__map_val_5);
-			}
-		}
-	}
-	markused__MarkusedDeclScan result = (markused__MarkusedDeclScan){.fn_decls = new_map(sizeof(string), sizeof(markused__FnDeclInfo), map_hash_string, map_eq_string, map_clone_string, map_free_string), .fn_decl_lists = new_map(sizeof(string), sizeof(Array), map_hash_string, map_eq_string, map_clone_string, map_free_string), .struct_decls = new_map(sizeof(u32), sizeof(markused__StructDeclInfo), map_hash_int_4, map_eq_int_4, map_clone_int_4, map_free_nop), .const_decls = new_map(sizeof(string), sizeof(markused__ConstDeclInfo), map_hash_string, map_eq_string, map_clone_string, map_free_string), .fn_name_suffixes = new_map(sizeof(string), sizeof(bool), map_hash_string, map_eq_string, map_clone_string, map_free_string), .const_name_suffixes = new_map(sizeof(string), sizeof(bool), map_hash_string, map_eq_string, map_clone_string, map_free_string), .suffix_map = new_map(sizeof(string), sizeof(Array), map_hash_string, map_eq_string, map_clone_string, map_free_string), .import_contexts = array_new(	sizeof(map), 0, 256), .body_ids = __new_array_noscan(0, 8192, sizeof(__v_int)), .body_modules = array_new(	sizeof(string), 0, 8192), .body_import_contexts = __new_array_noscan(0, 8192, sizeof(__v_int)), .convergence_index_complete = true, .cache_roots = array_new(sizeof(string), 0, 0), .cached_header_enum_str_roots = __new_array_noscan(0, 0, sizeof(u32)), .marked_roots = array_new(sizeof(string), 0, 0)};
-	map __arr_val_6 = new_map(sizeof(string), sizeof(string), map_hash_string, map_eq_string, map_clone_string, map_free_string);
-	array_push(&result.import_contexts, &__arr_val_6);
+	markused__MarkusedDeclScan result = (markused__MarkusedDeclScan){.fn_decls = new_map(sizeof(string), sizeof(markused__FnDeclInfo), map_hash_string, map_eq_string, map_clone_string, map_free_string), .fn_decl_lists = new_map(sizeof(string), sizeof(Array), map_hash_string, map_eq_string, map_clone_string, map_free_string), .struct_decls = new_map(sizeof(u32), sizeof(markused__StructDeclInfo), map_hash_int_4, map_eq_int_4, map_clone_int_4, map_free_nop), .const_decls = new_map(sizeof(string), sizeof(markused__ConstDeclInfo), map_hash_string, map_eq_string, map_clone_string, map_free_string), .fn_name_suffixes = new_map(sizeof(string), sizeof(bool), map_hash_string, map_eq_string, map_clone_string, map_free_string), .const_name_suffixes = new_map(sizeof(string), sizeof(bool), map_hash_string, map_eq_string, map_clone_string, map_free_string), .suffix_map = new_map(sizeof(string), sizeof(Array), map_hash_string, map_eq_string, map_clone_string, map_free_string), .import_contexts = array_new(	sizeof(map), 0, 256), .body_ids = __new_array_noscan(0, 8192, sizeof(__v_int)), .body_modules = array_new(	sizeof(string), 0, 8192), .body_import_contexts = __new_array_noscan(0, 8192, sizeof(__v_int)), .body_in_cached_header = __new_array_noscan(0, 8192, sizeof(bool)), .convergence_index_complete = true, .cache_roots = array_new(sizeof(string), 0, 0), .cached_header_enum_str_roots = __new_array_noscan(0, 0, sizeof(u32)), .marked_roots = array_new(sizeof(string), 0, 0)};
+	map __arr_val_4 = new_map(sizeof(string), sizeof(string), map_hash_string, map_eq_string, map_clone_string, map_free_string);
+	array_push(&result.import_contexts, &__arr_val_4);
 	map__reserve(&result.fn_decls, (u32)(tc->fn_ret_types.data->count));
 	map__reserve(&result.fn_decl_lists, (u32)(tc->fn_ret_types.data->count));
 	map__reserve(&result.struct_decls, (u32)(tc->structs.data->count * 2));
 	map__reserve(&result.const_decls, (u32)(tc->const_types.data->count));
 	map__reserve(&result.fn_name_suffixes, (u32)(tc->fn_ret_types.data->count));
 	map__reserve(&result.const_name_suffixes, (u32)(tc->const_types.data->count));
-	map__reserve(&result.suffix_map, (u32)(({ __v_int _t2 = (__v_int)(tc->fn_ret_types.data->count); __v_int _t3 = (__v_int)(2); if (_t3 == 0) v_panic(_S("division by zero")); (__v_int)(_t2 / _t3); })));
+	map__reserve(&result.suffix_map, (u32)(({ __v_int _t1 = (__v_int)(tc->fn_ret_types.data->count); __v_int _t2 = (__v_int)(2); if (_t2 == 0) v_panic(_S("division by zero")); (__v_int)(_t1 / _t2); })));
 	string cur_module = _str_34;
 	string cur_file = _str_34;
 	map import_context_by_file = new_map(sizeof(string), sizeof(__v_int), map_hash_string, map_eq_string, map_clone_string, map_free_string);
 	__v_int cur_import_context = 0;
 	bool collect_body_metadata = true;
 	{
-		__v_int __for_idx_7 = 0;
-		for (; __for_idx_7 < tc->top_level_idx.len; __for_idx_7++) {
-			i32 node_idx = *(i32*)(array_get(tc->top_level_idx, __for_idx_7));
+		__v_int __for_idx_5 = 0;
+		for (; __for_idx_5 < tc->top_level_idx.len; __for_idx_5++) {
+			i32 node_idx = *(i32*)(array_get(tc->top_level_idx, __for_idx_5));
 			flat__Node node = (*(flat__Node*)array_get(a->nodes, node_idx));
 			if (node.kind == flat__NodeKind__file) {
 				cur_file = node.value;
 				cur_module = _str_34;
-				map __arr_val_8 = markused__markused_top_level_file_imports(a, node);
-				array_push(&result.import_contexts, &__arr_val_8);
+				map __arr_val_6 = markused__markused_top_level_file_imports(a, node);
+				array_push(&result.import_contexts, &__arr_val_6);
 				cur_import_context = result.import_contexts.len - 1;
-				string __map_key_9 = cur_file;
-				__v_int __map_val_10 = cur_import_context;
-				map__set(&import_context_by_file, &__map_key_9, &__map_val_10);
+				string __map_key_7 = cur_file;
+				__v_int __map_val_8 = cur_import_context;
+				map__set(&import_context_by_file, &__map_key_7, &__map_val_8);
 				continue;
 			}
 			if (node.kind == flat__NodeKind__module_decl) {
@@ -256701,56 +256826,56 @@ markused__MarkusedDeclScan markused__build_markused_decl_scan(flat__FlatAst* a, 
 			}
 			if (node.kind == flat__NodeKind__import_decl) {
 				if ((cur_import_context >= 0) && (cur_import_context < result.import_contexts.len)) {
-					string __map_key_11 = flat__Node__typ_text(&node);
-					string __map_val_12 = node.value;
-					map__set(&(*(map*)array_get(result.import_contexts, cur_import_context)), &__map_key_11, &__map_val_12);
+					string __map_key_9 = flat__Node__typ_text(&node);
+					string __map_val_10 = node.value;
+					map__set(&(*(map*)array_get(result.import_contexts, cur_import_context)), &__map_key_9, &__map_val_10);
 				}
 				continue;
 			}
-			string __if_val_13 = {0};
-			__v_int __map_key_14 = node.pos.id;
-			void* __map_ptr_15 = map__get_check(&a->source_files, &__map_key_14);
-			if (__map_ptr_15 != NULL) {
-				token__File* source_file = *(token__File**)(__map_ptr_15);
-				__if_val_13 = source_file->name;
+			string __if_val_11 = {0};
+			__v_int __map_key_12 = node.pos.id;
+			void* __map_ptr_13 = map__get_check(&a->source_files, &__map_key_12);
+			if (__map_ptr_13 != NULL) {
+				token__File* source_file = *(token__File**)(__map_ptr_13);
+				__if_val_11 = source_file->name;
 			} else {
-				__if_val_13 = cur_file;
+				__if_val_11 = cur_file;
 			}
-			string decl_file = __if_val_13;
-			string __map_key_18 = decl_file;
-			void* __map_ptr_19 = map__get_check(&tc->file_modules, &__map_key_18);
-			string __map_val_20 = {0};
-			if (__map_ptr_19 != NULL) {
-				__map_val_20 = *(string*)(__map_ptr_19);
+			string decl_file = __if_val_11;
+			string __map_key_16 = decl_file;
+			void* __map_ptr_17 = map__get_check(&tc->file_modules, &__map_key_16);
+			string __map_val_18 = {0};
+			if (__map_ptr_17 != NULL) {
+				__map_val_18 = *(string*)(__map_ptr_17);
 			} else {
-				__map_val_20 = cur_module;
+				__map_val_18 = cur_module;
 			}
-			string decl_module = __map_val_20;
-			string __map_key_23 = decl_file;
-			void* __map_ptr_24 = map__get_check(&import_context_by_file, &__map_key_23);
-			__v_int __map_val_25 = {0};
-			if (__map_ptr_24 != NULL) {
-				__map_val_25 = *(__v_int*)(__map_ptr_24);
+			string decl_module = __map_val_18;
+			string __map_key_21 = decl_file;
+			void* __map_ptr_22 = map__get_check(&import_context_by_file, &__map_key_21);
+			__v_int __map_val_23 = {0};
+			if (__map_ptr_22 != NULL) {
+				__map_val_23 = *(__v_int*)(__map_ptr_22);
 			} else {
-				__map_val_25 = cur_import_context;
+				__map_val_23 = cur_import_context;
 			}
-			__v_int decl_import_context = __map_val_25;
+			__v_int decl_import_context = __map_val_23;
 			if ((node.kind == flat__NodeKind__enum_decl) && has_cached_headers) {
-				u32 __arr_val_26 = markused__markused_qualify_source_type(decl_module, flat__Node__source_value_id(node));
-				{ Array* __v3_internal_symbol_scalar_push_base_3 = &result.cached_header_enum_str_roots; u32 __v3_internal_symbol_scalar_push_value_3 = __arr_val_26; if (__v3_internal_symbol_scalar_push_base_3->len >= 0 && __v3_internal_symbol_scalar_push_base_3->len < __v3_internal_symbol_scalar_push_base_3->cap && !(__v3_internal_symbol_scalar_push_base_3->flags & ArrayFlags__is_slice)) { ((u32*)__v3_internal_symbol_scalar_push_base_3->data)[__v3_internal_symbol_scalar_push_base_3->len] = __v3_internal_symbol_scalar_push_value_3; __v3_internal_symbol_scalar_push_base_3->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_3, &__v3_internal_symbol_scalar_push_value_3); } }
+				u32 __arr_val_24 = markused__markused_qualify_source_type(decl_module, flat__Node__source_value_id(node));
+				{ Array* __v3_internal_symbol_scalar_push_base_2 = &result.cached_header_enum_str_roots; u32 __v3_internal_symbol_scalar_push_value_2 = __arr_val_24; if (__v3_internal_symbol_scalar_push_base_2->len >= 0 && __v3_internal_symbol_scalar_push_base_2->len < __v3_internal_symbol_scalar_push_base_2->cap && !(__v3_internal_symbol_scalar_push_base_2->flags & ArrayFlags__is_slice)) { ((u32*)__v3_internal_symbol_scalar_push_base_2->data)[__v3_internal_symbol_scalar_push_base_2->len] = __v3_internal_symbol_scalar_push_value_2; __v3_internal_symbol_scalar_push_base_2->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_2, &__v3_internal_symbol_scalar_push_value_2); } }
 			}
 			if (node.kind == flat__NodeKind__struct_decl) {
 				u32 name_id = flat__Node__source_value_id(node);
 				u32 full_name = markused__markused_qualify_source_type(decl_module, name_id);
 				markused__StructDeclInfo info = (markused__StructDeclInfo){.node_id = (i32)(node_idx), .module = decl_module, .import_context = decl_import_context};
-				u32 __map_key_27 = full_name;
-				markused__StructDeclInfo __map_val_28 = info;
-				map__set(&result.struct_decls, &__map_key_27, &__map_val_28);
-				u32 __map_key_29 = name_id;
-				if (!map__exists(&result.struct_decls, &__map_key_29)) {
-					u32 __map_key_30 = name_id;
-					markused__StructDeclInfo __map_val_31 = info;
-					map__set(&result.struct_decls, &__map_key_30, &__map_val_31);
+				u32 __map_key_25 = full_name;
+				markused__StructDeclInfo __map_val_26 = info;
+				map__set(&result.struct_decls, &__map_key_25, &__map_val_26);
+				u32 __map_key_27 = name_id;
+				if (!map__exists(&result.struct_decls, &__map_key_27)) {
+					u32 __map_key_28 = name_id;
+					markused__StructDeclInfo __map_val_29 = info;
+					map__set(&result.struct_decls, &__map_key_28, &__map_val_29);
 				}
 				continue;
 			}
@@ -256764,15 +256889,15 @@ markused__MarkusedDeclScan markused__build_markused_decl_scan(flat__FlatAst* a, 
 							continue;
 						}
 						markused__ConstDeclInfo info = (markused__ConstDeclInfo){.expr_id = flat__FlatAst__child(a, field, 0), .module = decl_module, .import_context = decl_import_context};
-						string __map_key_32 = field->value;
-						markused__ConstDeclInfo __map_val_33 = info;
-						map__set(&result.const_decls, &__map_key_32, &__map_val_33);
+						string __map_key_30 = field->value;
+						markused__ConstDeclInfo __map_val_31 = info;
+						map__set(&result.const_decls, &__map_key_30, &__map_val_31);
 						markused__add_candidate_suffix(&result.const_name_suffixes, field->value);
 						string full_name = markused__qualify_fn(decl_module, field->value);
 						if (!string__eq(full_name, field->value)) {
-							string __map_key_34 = full_name;
-							markused__ConstDeclInfo __map_val_35 = info;
-							map__set(&result.const_decls, &__map_key_34, &__map_val_35);
+							string __map_key_32 = full_name;
+							markused__ConstDeclInfo __map_val_33 = info;
+							map__set(&result.const_decls, &__map_key_32, &__map_val_33);
 							markused__add_candidate_suffix(&result.const_name_suffixes, full_name);
 						}
 					}
@@ -256781,43 +256906,45 @@ markused__MarkusedDeclScan markused__build_markused_decl_scan(flat__FlatAst* a, 
 			}
 			if ((node.kind == flat__NodeKind__fn_decl) || (node.kind == flat__NodeKind__c_fn_decl)) {
 				string decl_qname = markused__qualify_fn(decl_module, node.value);
-				string __map_key_38 = decl_qname;
-				void* __map_ptr_39 = map__get_check(&tc->fn_type_files, &__map_key_38);
-				string __map_val_40 = {0};
-				if (__map_ptr_39 != NULL) {
-					__map_val_40 = *(string*)(__map_ptr_39);
+				string __map_key_36 = decl_qname;
+				void* __map_ptr_37 = map__get_check(&tc->fn_type_files, &__map_key_36);
+				string __map_val_38 = {0};
+				if (__map_ptr_37 != NULL) {
+					__map_val_38 = *(string*)(__map_ptr_37);
 				} else {
-					__map_val_40 = decl_file;
+					__map_val_38 = decl_file;
 				}
-				string fn_decl_file = __map_val_40;
-				string __map_key_43 = decl_qname;
-				void* __map_ptr_44 = map__get_check(&tc->fn_type_modules, &__map_key_43);
-				string __map_val_45 = {0};
-				if (__map_ptr_44 != NULL) {
-					__map_val_45 = *(string*)(__map_ptr_44);
+				string fn_decl_file = __map_val_38;
+				string __map_key_41 = decl_qname;
+				void* __map_ptr_42 = map__get_check(&tc->fn_type_modules, &__map_key_41);
+				string __map_val_43 = {0};
+				if (__map_ptr_42 != NULL) {
+					__map_val_43 = *(string*)(__map_ptr_42);
 				} else {
-					__map_val_45 = decl_module;
+					__map_val_43 = decl_module;
 				}
-				string fn_decl_module = __map_val_45;
+				string fn_decl_module = __map_val_43;
 				if (!string__eq(fn_decl_module, decl_module)) {
 					result.convergence_index_complete = false;
 				}
-				string __map_key_48 = fn_decl_file;
-				void* __map_ptr_49 = map__get_check(&import_context_by_file, &__map_key_48);
-				__v_int __map_val_50 = {0};
-				if (__map_ptr_49 != NULL) {
-					__map_val_50 = *(__v_int*)(__map_ptr_49);
+				string __map_key_46 = fn_decl_file;
+				void* __map_ptr_47 = map__get_check(&import_context_by_file, &__map_key_46);
+				__v_int __map_val_48 = {0};
+				if (__map_ptr_47 != NULL) {
+					__map_val_48 = *(__v_int*)(__map_ptr_47);
 				} else {
-					__map_val_50 = decl_import_context;
+					__map_val_48 = decl_import_context;
 				}
-				__v_int fn_decl_import_context = __map_val_50;
+				__v_int fn_decl_import_context = __map_val_48;
 				if (collect_body_metadata) {
-					__v_int __arr_val_51 = node_idx;
-					{ Array* __v3_internal_symbol_scalar_push_base_4 = &result.body_ids; __v_int __v3_internal_symbol_scalar_push_value_4 = __arr_val_51; if (__v3_internal_symbol_scalar_push_base_4->len >= 0 && __v3_internal_symbol_scalar_push_base_4->len < __v3_internal_symbol_scalar_push_base_4->cap && !(__v3_internal_symbol_scalar_push_base_4->flags & ArrayFlags__is_slice)) { ((__v_int*)__v3_internal_symbol_scalar_push_base_4->data)[__v3_internal_symbol_scalar_push_base_4->len] = __v3_internal_symbol_scalar_push_value_4; __v3_internal_symbol_scalar_push_base_4->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_4, &__v3_internal_symbol_scalar_push_value_4); } }
-					string __arr_val_52 = fn_decl_module;
-					array_push(&result.body_modules, &__arr_val_52);
-					__v_int __arr_val_53 = fn_decl_import_context;
-					{ Array* __v3_internal_symbol_scalar_push_base_5 = &result.body_import_contexts; __v_int __v3_internal_symbol_scalar_push_value_5 = __arr_val_53; if (__v3_internal_symbol_scalar_push_base_5->len >= 0 && __v3_internal_symbol_scalar_push_base_5->len < __v3_internal_symbol_scalar_push_base_5->cap && !(__v3_internal_symbol_scalar_push_base_5->flags & ArrayFlags__is_slice)) { ((__v_int*)__v3_internal_symbol_scalar_push_base_5->data)[__v3_internal_symbol_scalar_push_base_5->len] = __v3_internal_symbol_scalar_push_value_5; __v3_internal_symbol_scalar_push_base_5->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_5, &__v3_internal_symbol_scalar_push_value_5); } }
+					__v_int __arr_val_49 = node_idx;
+					{ Array* __v3_internal_symbol_scalar_push_base_3 = &result.body_ids; __v_int __v3_internal_symbol_scalar_push_value_3 = __arr_val_49; if (__v3_internal_symbol_scalar_push_base_3->len >= 0 && __v3_internal_symbol_scalar_push_base_3->len < __v3_internal_symbol_scalar_push_base_3->cap && !(__v3_internal_symbol_scalar_push_base_3->flags & ArrayFlags__is_slice)) { ((__v_int*)__v3_internal_symbol_scalar_push_base_3->data)[__v3_internal_symbol_scalar_push_base_3->len] = __v3_internal_symbol_scalar_push_value_3; __v3_internal_symbol_scalar_push_base_3->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_3, &__v3_internal_symbol_scalar_push_value_3); } }
+					string __arr_val_50 = fn_decl_module;
+					array_push(&result.body_modules, &__arr_val_50);
+					__v_int __arr_val_51 = fn_decl_import_context;
+					{ Array* __v3_internal_symbol_scalar_push_base_4 = &result.body_import_contexts; __v_int __v3_internal_symbol_scalar_push_value_4 = __arr_val_51; if (__v3_internal_symbol_scalar_push_base_4->len >= 0 && __v3_internal_symbol_scalar_push_base_4->len < __v3_internal_symbol_scalar_push_base_4->cap && !(__v3_internal_symbol_scalar_push_base_4->flags & ArrayFlags__is_slice)) { ((__v_int*)__v3_internal_symbol_scalar_push_base_4->data)[__v3_internal_symbol_scalar_push_base_4->len] = __v3_internal_symbol_scalar_push_value_4; __v3_internal_symbol_scalar_push_base_4->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_4, &__v3_internal_symbol_scalar_push_value_4); } }
+					bool __arr_val_52 = string__ends_with(fn_decl_file, _str_1804);
+					{ Array* __v3_internal_symbol_scalar_push_base_5 = &result.body_in_cached_header; bool __v3_internal_symbol_scalar_push_value_5 = __arr_val_52; if (__v3_internal_symbol_scalar_push_base_5->len >= 0 && __v3_internal_symbol_scalar_push_base_5->len < __v3_internal_symbol_scalar_push_base_5->cap && !(__v3_internal_symbol_scalar_push_base_5->flags & ArrayFlags__is_slice)) { ((bool*)__v3_internal_symbol_scalar_push_base_5->data)[__v3_internal_symbol_scalar_push_base_5->len] = __v3_internal_symbol_scalar_push_value_5; __v3_internal_symbol_scalar_push_base_5->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_5, &__v3_internal_symbol_scalar_push_value_5); } }
 				}
 				bool has_dot = string__index_u8(node.value, '.') >= 0;
 				bool can_suffix_match = !markused__markused_fn_decl_is_generic_template(node, a);
@@ -256833,13 +256960,13 @@ markused__MarkusedDeclScan markused__build_markused_decl_scan(flat__FlatAst* a, 
 				markused__FnDeclInfo info = (markused__FnDeclInfo){.node_id = (i32)(node_idx), .module = fn_decl_module, .import_context = fn_decl_import_context, .positional_params = markused__markused_positional_param_count(a, &node), .body_idx = (i32)(result.body_ids.len - 1)};
 				string qname = markused__qualify_fn(fn_decl_module, node.value);
 				string lowered_name = markused__markused_c_name(node.value);
-				string __if_val_54 = {0};
+				string __if_val_53 = {0};
 				if (!string__eq(qname, node.value)) {
-					__if_val_54 = markused__markused_c_name(qname);
+					__if_val_53 = markused__markused_c_name(qname);
 				} else {
-					__if_val_54 = lowered_name;
+					__if_val_53 = lowered_name;
 				}
-				string lowered_qname = __if_val_54;
+				string lowered_qname = __if_val_53;
 				markused__add_fn_decl_info(&result.fn_decls, &result.fn_decl_lists, node.value, info, markused__markused_fn_decl_key_is_exact(node.value, qname, lowered_qname));
 				if (can_suffix_match) {
 					markused__add_candidate_suffix(&result.fn_name_suffixes, node.value);
@@ -256851,18 +256978,8 @@ markused__MarkusedDeclScan markused__build_markused_decl_scan(flat__FlatAst* a, 
 					}
 				}
 				if (markused__markused_fn_has_attribute(a, node_idx, _str_1274)) {
-					string __arr_val_55 = qname;
-					array_push(&result.marked_roots, &__arr_val_55);
-				}
-				bool cached_header_body = string__ends_with(fn_decl_file, _str_1804) && !node.is_mut;
-				string __map_key_56 = fn_decl_module;
-				bool __map_zero_57 = false;
-				bool cached_dependency_body = *(bool*)(map__get(&cached_header_imports, &__map_key_56, &__map_zero_57)) && !string__ends_with(fn_decl_file, _str_1804);
-				if (cache_mode && (node.kind == flat__NodeKind__fn_decl) && ((flat__Node__generic_params(&node)).len == 0) && ({string __map_key_58 = fn_decl_module;
-				bool __map_zero_59 = false;
-				(*(bool*)(map__get(&cache_modules, &__map_key_58, &__map_zero_59)) || cached_header_body || cached_dependency_body);})) {
-					string __arr_val_60 = qname;
-					array_push(&result.cache_roots, &__arr_val_60);
+					string __arr_val_54 = qname;
+					array_push(&result.marked_roots, &__arr_val_54);
 				}
 				if (!string__eq(qname, node.value)) {
 					markused__add_fn_decl_info(&result.fn_decls, &result.fn_decl_lists, qname, info, true);
@@ -257473,8 +257590,8 @@ void markused__enqueue_implicit_global_container_roots(flat__FlatAst* a, types__
 					}
 					types__Type* typ = types__TypeChecker__parse_type(tc, field->typ);
 					{
-						__v_int __discard_6165468023465583894_99361_99362 = 0;
-						for (; __discard_6165468023465583894_99361_99362 < 32; __discard_6165468023465583894_99361_99362++) {
+						__v_int __discard_6165468023465583894_101414_101415 = 0;
+						for (; __discard_6165468023465583894_101414_101415 < 32; __discard_6165468023465583894_101414_101415++) {
 							if ((typ)->typ == 23) {
 								typ = typ->types__Alias.AliasDataRef->base_type;
 								continue;
@@ -258629,6 +258746,20 @@ multi_return_map_bool markused__mark_used_for_cache_with_generic_usage(flat__Fla
 	return markused__mark_used_with_test_files(a, tc, file_map, source_modules, true, true, false, true, NULL, (void*)(NULL), false, NULL, false);
 }
 
+multi_return_map_bool markused__mark_used_for_cache_with_generic_usage_cached(flat__FlatAst* a, types__TypeChecker* tc, Array test_files, map source_modules, markused__MarkusedDeclCache* decl_cache) {
+	map file_map = new_map(sizeof(string), sizeof(bool), map_hash_string, map_eq_string, map_clone_string, map_free_string);
+	{
+		__v_int __for_idx_0 = 0;
+		for (; __for_idx_0 < test_files.len; __for_idx_0++) {
+			string file = *(string*)(array_get(test_files, __for_idx_0));
+			string __map_key_1 = file;
+			bool __map_val_2 = true;
+			map__set(&file_map, &__map_key_1, &__map_val_2);
+		}
+	}
+	return markused__mark_used_with_test_files(a, tc, file_map, source_modules, true, true, false, true, NULL, (void*)(NULL), false, decl_cache, false);
+}
+
 map markused__mark_used_for_cache_without_generic_detection(flat__FlatAst* a, types__TypeChecker* tc, Array test_files, map source_modules) {
 	map file_map = new_map(sizeof(string), sizeof(bool), map_hash_string, map_eq_string, map_clone_string, map_free_string);
 	{
@@ -258671,6 +258802,20 @@ multi_return_map_bool markused__mark_used_for_tests_with_generic_usage(flat__Fla
 		}
 	}
 	return markused__mark_used_with_test_files(a, tc, file_map, new_map(sizeof(string), sizeof(bool), map_hash_string, map_eq_string, map_clone_string, map_free_string), false, true, false, true, NULL, (void*)(NULL), false, NULL, false);
+}
+
+multi_return_map_bool markused__mark_used_for_tests_with_generic_usage_cached(flat__FlatAst* a, types__TypeChecker* tc, Array test_files, markused__MarkusedDeclCache* decl_cache) {
+	map file_map = new_map(sizeof(string), sizeof(bool), map_hash_string, map_eq_string, map_clone_string, map_free_string);
+	{
+		__v_int __for_idx_0 = 0;
+		for (; __for_idx_0 < test_files.len; __for_idx_0++) {
+			string file = *(string*)(array_get(test_files, __for_idx_0));
+			string __map_key_1 = file;
+			bool __map_val_2 = true;
+			map__set(&file_map, &__map_key_1, &__map_val_2);
+		}
+	}
+	return markused__mark_used_with_test_files(a, tc, file_map, new_map(sizeof(string), sizeof(bool), map_hash_string, map_eq_string, map_clone_string, map_free_string), false, true, false, true, NULL, (void*)(NULL), false, decl_cache, false);
 }
 
 multi_return_map_bool markused__mark_used_with_generic_usage(flat__FlatAst* a, types__TypeChecker* tc) {
@@ -259735,8 +259880,8 @@ multi_return_map_bool markused__mark_used_with_test_files(flat__FlatAst* a, type
 						array__push_many(&call_keys, body.call_keys.data, body.call_keys.len);
 					} else {
 						{
-							__v_int __discard_6165468023465583894_68995_68996 = 0;
-							for (; __discard_6165468023465583894_68995_68996 < body.calls.len; __discard_6165468023465583894_68995_68996++) {
+							__v_int __discard_6165468023465583894_71048_71049 = 0;
+							for (; __discard_6165468023465583894_71048_71049 < body.calls.len; __discard_6165468023465583894_71048_71049++) {
 								i32 __arr_val_171 = (i32)(0);
 								{ Array* __v3_internal_symbol_scalar_push_base_32 = &call_keys; i32 __v3_internal_symbol_scalar_push_value_32 = __arr_val_171; if (__v3_internal_symbol_scalar_push_base_32->len >= 0 && __v3_internal_symbol_scalar_push_base_32->len < __v3_internal_symbol_scalar_push_base_32->cap && !(__v3_internal_symbol_scalar_push_base_32->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_32->data)[__v3_internal_symbol_scalar_push_base_32->len] = __v3_internal_symbol_scalar_push_value_32; __v3_internal_symbol_scalar_push_base_32->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_32, &__v3_internal_symbol_scalar_push_value_32); } }
 							}
@@ -260422,6 +260567,58 @@ string markused__markused_c_name(string name) {
 	return naming__sanitize(name);
 }
 
+Array markused__markused_cache_roots(flat__FlatAst* a, types__TypeChecker* tc, markused__MarkusedDeclScan* scan, map cache_modules) {
+	map cached_header_imports = new_map(sizeof(string), sizeof(bool), map_hash_string, map_eq_string, map_clone_string, map_free_string);
+	Array __any_source_0 = map__keys(&tc->file_modules);
+	bool __any_1 = false;
+	{
+		__v_int __any_idx_2 = 0;
+		for (; __any_idx_2 < __any_source_0.len; __any_idx_2++) {
+			string __any_it_3 = *(string*)(array_get(__any_source_0, __any_idx_2));
+			if (string__ends_with(__any_it_3, _str_1804)) {
+				__any_1 = true;
+			}
+		}
+	}
+	if (__any_1) {
+		for (int __mi_0 = 0; __mi_0 < (		tc->file_imports).data->key_values.len; __mi_0++) {
+			if ((		tc->file_imports).data->key_values.all_deleted && (		tc->file_imports).data->key_values.all_deleted[__mi_0]) continue;
+			string key = *(string*)((		tc->file_imports).data->key_values.keys + __mi_0 * (		tc->file_imports).data->key_values.key_bytes);
+			key = string__clone(key);
+			string imported = *(string*)((		tc->file_imports).data->key_values.values + __mi_0 * (		tc->file_imports).data->key_values.value_bytes);
+			if (string__ends_with(string__all_before(key, _str_0), _str_1804)) {
+				string __map_key_4 = imported;
+				bool __map_val_5 = true;
+				map__set(&cached_header_imports, &__map_key_4, &__map_val_5);
+			}
+		}
+	}
+	Array roots = array_new(	sizeof(string), 0, 0);
+	{
+		__v_int k = 0;
+		for (; k < scan->body_ids.len; k++) {
+			__v_int node_idx = *(__v_int*)(array_get(scan->body_ids, k));
+			flat__Node* node = &(*((flat__Node*)((a->nodes).data) + (node_idx)));
+			if ((node->kind != flat__NodeKind__fn_decl) || ((flat__Node__generic_params(node)).len > 0)) {
+				continue;
+			}
+			string fn_decl_module = (*(string*)array_get(scan->body_modules, k));
+			bool in_cached_header = (*(bool*)array_get(scan->body_in_cached_header, k));
+			bool cached_header_body = in_cached_header && !node->is_mut;
+			string __map_key_6 = fn_decl_module;
+			bool __map_zero_7 = false;
+			bool cached_dependency_body = *(bool*)(map__get(&cached_header_imports, &__map_key_6, &__map_zero_7)) && !in_cached_header;
+			string __map_key_8 = fn_decl_module;
+			bool __map_zero_9 = false;
+			if (*(bool*)(map__get(&cache_modules, &__map_key_8, &__map_zero_9)) || cached_header_body || cached_dependency_body) {
+				string __arr_val_10 = markused__qualify_fn(fn_decl_module, node->value);
+				array_push(&roots, &__arr_val_10);
+			}
+		}
+	}
+	return roots;
+}
+
 bool markused__markused_call_lowers_to_join_path_single(flat__FlatAst* a, flat__Node fn_node, map imports, string resolved_call) {
 	if (resolved_call.len > 0) {
 		return string__eq(resolved_call, _str_1205);
@@ -260684,30 +260881,12 @@ void markused__markused_collect_visible_local_idents(flat__FlatAst* a, flat__Nod
 }
 
 markused__MarkusedDeclScan markused__markused_decl_scan(flat__FlatAst* a, types__TypeChecker* tc, bool cache_mode, map cache_modules, markused__MarkusedDeclCache* decl_cache) {
-	if (isnil((void*)(decl_cache)) || cache_mode || (cache_modules.data->count > 0)) {
-		return markused__build_markused_decl_scan(a, tc, cache_mode, cache_modules);
+	markused__MarkusedDeclScan __esc_0 = markused__markused_shared_decl_scan(a, tc, decl_cache);
+	markused__MarkusedDeclScan* scan = (markused__MarkusedDeclScan*)(memdup(&__esc_0, sizeof(markused__MarkusedDeclScan)));
+	if (cache_mode) {
+		scan->cache_roots = markused__markused_cache_roots(a, tc, scan, cache_modules);
 	}
-	markused__MarkusedDeclCache* cache = decl_cache;
-	if (markused__MarkusedDeclCache__matches(cache, a, tc)) {
-		return cache->scan;
-	}
-	if (cache->ready) {
-		markused__MarkusedDeclCache__release(cache);
-	}
-	void* scope = markused__markused_worker_scope_begin(true);
-	cache->scan = markused__build_markused_decl_scan(a, tc, false, new_map(sizeof(string), sizeof(bool), map_hash_string, map_eq_string, map_clone_string, map_free_string));
-	cache->top_level = array__clone(&tc->top_level_idx);
-	markused__markused_worker_scope_leave(scope);
-	cache->scope = scope;
-	cache->ast = (void*)(a);
-	cache->node_count = a->nodes.len;
-	cache->children_count = a->children.len;
-	cache->source_files_len = a->source_files.data->count;
-	cache->file_modules_len = tc->file_modules.data->count;
-	cache->fn_type_files_len = tc->fn_type_files.data->count;
-	cache->fn_type_modules_len = tc->fn_type_modules.data->count;
-	cache->ready = true;
-	return cache->scan;
+	return *scan;
 }
 
 flat__TypeTextBindings markused__markused_decl_type_snapshot(flat__TypeTextBindings __heap_value_param_0, __v_int lhs_count) {
@@ -262617,6 +262796,33 @@ Array markused__markused_shadowed_value_idents(flat__FlatAst* a) {
 	return shadowed;
 }
 
+markused__MarkusedDeclScan markused__markused_shared_decl_scan(flat__FlatAst* a, types__TypeChecker* tc, markused__MarkusedDeclCache* decl_cache) {
+	if (isnil((void*)(decl_cache))) {
+		return markused__build_markused_decl_scan(a, tc);
+	}
+	markused__MarkusedDeclCache* cache = decl_cache;
+	if (markused__MarkusedDeclCache__matches(cache, a, tc)) {
+		return cache->scan;
+	}
+	if (cache->ready) {
+		markused__MarkusedDeclCache__release(cache);
+	}
+	void* scope = markused__markused_worker_scope_begin(true);
+	cache->scan = markused__build_markused_decl_scan(a, tc);
+	cache->top_level = array__clone(&tc->top_level_idx);
+	markused__markused_worker_scope_leave(scope);
+	cache->scope = scope;
+	cache->ast = (void*)(a);
+	cache->node_count = a->nodes.len;
+	cache->children_count = a->children.len;
+	cache->source_files_len = a->source_files.data->count;
+	cache->file_modules_len = tc->file_modules.data->count;
+	cache->fn_type_files_len = tc->fn_type_files.data->count;
+	cache->fn_type_modules_len = tc->fn_type_modules.data->count;
+	cache->ready = true;
+	return cache->scan;
+}
+
 bool markused__markused_should_scan_top_level_file(flat__FlatAst* a, __v_int file_idx, flat__Node file_node) {
 	if ((file_idx < a->user_code_start) || (file_node.kind != flat__NodeKind__file) || (file_node.children_count == 0)) {
 		return false;
@@ -263102,8 +263308,8 @@ bool markused__markused_type_is_string_like(types__Type* typ) {
 bool markused__markused_type_lowers_to_map_str(types__Type* typ0) {
 	types__Type typ = (*typ0);
 	{
-		__v_int __discard_6165468023465583894_168108_168109 = 0;
-		for (; __discard_6165468023465583894_168108_168109 < 8; __discard_6165468023465583894_168108_168109++) {
+		__v_int __discard_6165468023465583894_170161_170162 = 0;
+		for (; __discard_6165468023465583894_170161_170162 < 8; __discard_6165468023465583894_170161_170162++) {
 			if ((typ).typ == 23) {
 				typ = *typ.types__Alias.AliasDataRef->base_type;
 				continue;
@@ -263428,7 +263634,7 @@ bool markused__markused_worker_scope_reenter(void* scope) {
 }
 
 markused__MarkusedDeclCache* markused__new_markused_decl_cache(void) {
-	return (markused__MarkusedDeclCache*)memdup(&(markused__MarkusedDeclCache){.top_level = __new_array_noscan(0, 0, sizeof(i32)), .scan = (markused__MarkusedDeclScan){.fn_decls = new_map(sizeof(string), sizeof(markused__FnDeclInfo), map_hash_string, map_eq_string, map_clone_string, map_free_string), .fn_decl_lists = new_map(sizeof(string), sizeof(Array), map_hash_string, map_eq_string, map_clone_string, map_free_string), .struct_decls = new_map(sizeof(u32), sizeof(markused__StructDeclInfo), map_hash_int_4, map_eq_int_4, map_clone_int_4, map_free_nop), .const_decls = new_map(sizeof(string), sizeof(markused__ConstDeclInfo), map_hash_string, map_eq_string, map_clone_string, map_free_string), .fn_name_suffixes = new_map(sizeof(string), sizeof(bool), map_hash_string, map_eq_string, map_clone_string, map_free_string), .const_name_suffixes = new_map(sizeof(string), sizeof(bool), map_hash_string, map_eq_string, map_clone_string, map_free_string), .suffix_map = new_map(sizeof(string), sizeof(Array), map_hash_string, map_eq_string, map_clone_string, map_free_string), .import_contexts = array_new(sizeof(map), 0, 0), .body_ids = __new_array_noscan(0, 0, sizeof(__v_int)), .body_modules = array_new(sizeof(string), 0, 0), .body_import_contexts = __new_array_noscan(0, 0, sizeof(__v_int)), .cache_roots = array_new(sizeof(string), 0, 0), .cached_header_enum_str_roots = __new_array_noscan(0, 0, sizeof(u32)), .marked_roots = array_new(sizeof(string), 0, 0)}}, sizeof(markused__MarkusedDeclCache));
+	return (markused__MarkusedDeclCache*)memdup(&(markused__MarkusedDeclCache){.top_level = __new_array_noscan(0, 0, sizeof(i32)), .scan = (markused__MarkusedDeclScan){.fn_decls = new_map(sizeof(string), sizeof(markused__FnDeclInfo), map_hash_string, map_eq_string, map_clone_string, map_free_string), .fn_decl_lists = new_map(sizeof(string), sizeof(Array), map_hash_string, map_eq_string, map_clone_string, map_free_string), .struct_decls = new_map(sizeof(u32), sizeof(markused__StructDeclInfo), map_hash_int_4, map_eq_int_4, map_clone_int_4, map_free_nop), .const_decls = new_map(sizeof(string), sizeof(markused__ConstDeclInfo), map_hash_string, map_eq_string, map_clone_string, map_free_string), .fn_name_suffixes = new_map(sizeof(string), sizeof(bool), map_hash_string, map_eq_string, map_clone_string, map_free_string), .const_name_suffixes = new_map(sizeof(string), sizeof(bool), map_hash_string, map_eq_string, map_clone_string, map_free_string), .suffix_map = new_map(sizeof(string), sizeof(Array), map_hash_string, map_eq_string, map_clone_string, map_free_string), .import_contexts = array_new(sizeof(map), 0, 0), .body_ids = __new_array_noscan(0, 0, sizeof(__v_int)), .body_modules = array_new(sizeof(string), 0, 0), .body_import_contexts = __new_array_noscan(0, 0, sizeof(__v_int)), .body_in_cached_header = __new_array_noscan(0, 0, sizeof(bool)), .cache_roots = array_new(sizeof(string), 0, 0), .cached_header_enum_str_roots = __new_array_noscan(0, 0, sizeof(u32)), .marked_roots = array_new(sizeof(string), 0, 0)}}, sizeof(markused__MarkusedDeclCache));
 }
 
 bool markused__par_markused_seeds_enabled(void) {
@@ -263918,8 +264124,8 @@ string markused__test_file_module_name(flat__FlatAst* a, flat__Node file_node) {
 bool markused__type_needs_zero_map(types__Type* typ) {
 	types__Type clean = (*typ);
 	{
-		__v_int __discard_6165468023465583894_212867_212868 = 0;
-		for (; __discard_6165468023465583894_212867_212868 < 8; __discard_6165468023465583894_212867_212868++) {
+		__v_int __discard_6165468023465583894_214920_214921 = 0;
+		for (; __discard_6165468023465583894_214920_214921 < 8; __discard_6165468023465583894_214920_214921++) {
 			if ((clean).typ == 23) {
 				clean = *clean.types__Alias.AliasDataRef->base_type;
 				continue;
@@ -264017,8 +264223,8 @@ u32 markused__value_struct_default_type_name(types__Type* typ) {
 u32 markused__zero_value_struct_type_name(types__Type* typ) {
 	types__Type clean = (*typ);
 	{
-		__v_int __discard_6165468023465583894_416156_416157 = 0;
-		for (; __discard_6165468023465583894_416156_416157 < 8; __discard_6165468023465583894_416156_416157++) {
+		__v_int __discard_6165468023465583894_418209_418210 = 0;
+		for (; __discard_6165468023465583894_418209_418210 < 8; __discard_6165468023465583894_418209_418210++) {
 			if ((clean).typ == 23) {
 				clean = *clean.types__Alias.AliasDataRef->base_type;
 				continue;
@@ -267915,8 +268121,8 @@ map modulecache__c_sources_macro_identifiers_referencing(Array sources, map iden
 	map reachable = map__clone(&identifiers);
 	map result = new_map(sizeof(string), sizeof(bool), map_hash_string, map_eq_string, map_clone_string, map_free_string);
 	{
-		__v_int __discard_983007044946981884_146424_146425 = 0;
-		for (; __discard_983007044946981884_146424_146425 < replacements.data->count; __discard_983007044946981884_146424_146425++) {
+		__v_int __discard_983007044946981884_146833_146834 = 0;
+		for (; __discard_983007044946981884_146833_146834 < replacements.data->count; __discard_983007044946981884_146833_146834++) {
 			bool changed = false;
 			for (int __mi_1 = 0; __mi_1 < (			replacements).data->key_values.len; __mi_1++) {
 				if ((			replacements).data->key_values.all_deleted && (			replacements).data->key_values.all_deleted[__mi_1]) continue;
@@ -271504,22 +271710,29 @@ string modulecache__hash_text(string value) {
 
 map modulecache__header_c_struct_sources(string header) {
 	map sources = new_map(sizeof(string), sizeof(string), map_hash_string, map_eq_string, map_clone_string, map_free_string);
-	Array __in_lhs_0 = string__split_into_lines(header);
-	{
-		__v_int __for_idx_1 = 0;
-		for (; __for_idx_1 < __in_lhs_0.len; __for_idx_1++) {
-			string line = *(string*)(array_get(__in_lhs_0, __for_idx_1));
-			if (!string__starts_with(line, modulecache__c_struct_source_marker)) {
-				continue;
-			}
-			string entry = string__substr(			line, 			28, (			line).len);
-			string name = string__all_before(entry, _str_1);
-			string source = string__all_after(entry, _str_1);
-			if (string__starts_with(name, _str_1028) && (source.len > 0) && !string__eq(source, entry)) {
-				string __map_key_2 = name;
-				string __map_val_3 = modulecache__cached_unescape_v_string(source);
-				map__set(&sources, &__map_key_2, &__map_val_3);
-			}
+	__v_int pos = 0;
+	while (pos < header.len) {
+		__v_int at = string__index_after_(header, modulecache__c_struct_source_marker, pos);
+		if (at < 0) {
+			break;
+		}
+		pos = at + 1;
+		if ((at > 0) && (string__at(header, at - 1) != '\n') && (string__at(header, at - 1) != '\r')) {
+			continue;
+		}
+		__v_int start = at + 28;
+		__v_int end = start;
+		while ((end < header.len) && (string__at(header, end) != '\n') && (string__at(header, end) != '\r')) {
+			end++;
+		}
+		pos = end;
+		string entry = string__substr(		header, 		start, 		end);
+		string name = string__all_before(entry, _str_1);
+		string source = string__all_after(entry, _str_1);
+		if (string__starts_with(name, _str_1028) && (source.len > 0) && !string__eq(source, entry)) {
+			string __map_key_0 = name;
+			string __map_val_1 = modulecache__cached_unescape_v_string(source);
+			map__set(&sources, &__map_key_0, &__map_val_1);
 		}
 	}
 	return sources;
@@ -291037,22 +291250,28 @@ void parser__Parser__merge_parsed_worker_bookkeeping(parser__Parser* p, parser__
 			for (; __for_idx_37 < pending_files.len; __for_idx_37++) {
 				parser__PendingSourceFile pf = *(parser__PendingSourceFile*)(array_get(pending_files, __for_idx_37));
 				__v_int __map_key_38 = pf.file_id;
-				token__File* __map_val_39 = pf.file;
+				token__File* __map_val_39 = parser__clone_parser_source_file(pf.file);
 				map__set(&p->a->source_files, &__map_key_38, &__map_val_39);
 				if (pf.has_text) {
 					__v_int __map_key_40 = pf.file_id;
-					string __map_val_41 = pf.text;
+					string __if_val_42 = {0};
+					if (pf.clone_text) {
+						__if_val_42 = string__clone(pf.text);
+					} else {
+						__if_val_42 = pf.text;
+					}
+					string __map_val_41 = __if_val_42;
 					map__set(&p->a->source_texts, &__map_key_40, &__map_val_41);
 				}
 			}
 		}
 	} else if (worker_scope == NULL) {
 		{
-			__v_int __for_idx_42 = 0;
-			for (; __for_idx_42 < w->a->source_buffers.len; __for_idx_42++) {
-				string source = *(string*)(array_get(w->a->source_buffers, __for_idx_42));
-				string __arr_val_43 = source;
-				array_push(&p->a->source_buffers, &__arr_val_43);
+			__v_int __for_idx_43 = 0;
+			for (; __for_idx_43 < w->a->source_buffers.len; __for_idx_43++) {
+				string source = *(string*)(array_get(w->a->source_buffers, __for_idx_43));
+				string __arr_val_44 = source;
+				array_push(&p->a->source_buffers, &__arr_val_44);
 			}
 		}
 		{
@@ -291062,34 +291281,34 @@ void parser__Parser__merge_parsed_worker_bookkeeping(parser__Parser* p, parser__
 			if ((		w->a->source_files).data->key_values.all_deleted && (		w->a->source_files).data->key_values.all_deleted[__mi_12]) continue;
 			__v_int file_id = *(__v_int*)((		w->a->source_files).data->key_values.keys + __mi_12 * (		w->a->source_files).data->key_values.key_bytes);
 			token__File* file = *(token__File**)((		w->a->source_files).data->key_values.values + __mi_12 * (		w->a->source_files).data->key_values.value_bytes);
-			__v_int __map_key_44 = file_id;
-			token__File* __map_val_45 = file;
-			map__set(&p->a->source_files, &__map_key_44, &__map_val_45);
+			__v_int __map_key_45 = file_id;
+			token__File* __map_val_46 = file;
+			map__set(&p->a->source_files, &__map_key_45, &__map_val_46);
 		}
 		for (int __mi_13 = 0; __mi_13 < (		w->a->source_texts).data->key_values.len; __mi_13++) {
 			if ((		w->a->source_texts).data->key_values.all_deleted && (		w->a->source_texts).data->key_values.all_deleted[__mi_13]) continue;
 			__v_int file_id = *(__v_int*)((		w->a->source_texts).data->key_values.keys + __mi_13 * (		w->a->source_texts).data->key_values.key_bytes);
 			string text = *(string*)((		w->a->source_texts).data->key_values.values + __mi_13 * (		w->a->source_texts).data->key_values.value_bytes);
-			__v_int __map_key_46 = file_id;
-			string __map_val_47 = text;
-			map__set(&p->a->source_texts, &__map_key_46, &__map_val_47);
+			__v_int __map_key_47 = file_id;
+			string __map_val_48 = text;
+			map__set(&p->a->source_texts, &__map_key_47, &__map_val_48);
 		}
 	} else {
 		for (int __mi_14 = 0; __mi_14 < (		w->a->source_files).data->key_values.len; __mi_14++) {
 			if ((		w->a->source_files).data->key_values.all_deleted && (		w->a->source_files).data->key_values.all_deleted[__mi_14]) continue;
 			__v_int file_id = *(__v_int*)((		w->a->source_files).data->key_values.keys + __mi_14 * (		w->a->source_files).data->key_values.key_bytes);
 			token__File* file = *(token__File**)((		w->a->source_files).data->key_values.values + __mi_14 * (		w->a->source_files).data->key_values.value_bytes);
-			__v_int __map_key_48 = file_id;
-			token__File* __map_val_49 = parser__clone_parser_source_file(file);
-			map__set(&p->a->source_files, &__map_key_48, &__map_val_49);
+			__v_int __map_key_49 = file_id;
+			token__File* __map_val_50 = parser__clone_parser_source_file(file);
+			map__set(&p->a->source_files, &__map_key_49, &__map_val_50);
 		}
 		for (int __mi_15 = 0; __mi_15 < (		w->a->source_texts).data->key_values.len; __mi_15++) {
 			if ((		w->a->source_texts).data->key_values.all_deleted && (		w->a->source_texts).data->key_values.all_deleted[__mi_15]) continue;
 			__v_int file_id = *(__v_int*)((		w->a->source_texts).data->key_values.keys + __mi_15 * (		w->a->source_texts).data->key_values.key_bytes);
 			string text = *(string*)((		w->a->source_texts).data->key_values.values + __mi_15 * (		w->a->source_texts).data->key_values.value_bytes);
-			__v_int __map_key_50 = file_id;
-			string __map_val_51 = string__clone(text);
-			map__set(&p->a->source_texts, &__map_key_50, &__map_val_51);
+			__v_int __map_key_51 = file_id;
+			string __map_val_52 = string__clone(text);
+			map__set(&p->a->source_texts, &__map_key_51, &__map_val_52);
 		}
 	}
 	for (int __mi_16 = 0; __mi_16 < (	w->comptime_const_values).data->key_values.len; __mi_16++) {
@@ -291097,11 +291316,11 @@ void parser__Parser__merge_parsed_worker_bookkeeping(parser__Parser* p, parser__
 		string key = *(string*)((	w->comptime_const_values).data->key_values.keys + __mi_16 * (	w->comptime_const_values).data->key_values.key_bytes);
 		key = string__clone(key);
 		string value = *(string*)((	w->comptime_const_values).data->key_values.values + __mi_16 * (	w->comptime_const_values).data->key_values.value_bytes);
-		string __map_key_52 = key;
-		if (!map__exists(&p->comptime_const_values, &__map_key_52)) {
-			string __map_key_53 = string__clone(key);
-			string __map_val_54 = string__clone(value);
-			map__set(&p->comptime_const_values, &__map_key_53, &__map_val_54);
+		string __map_key_53 = key;
+		if (!map__exists(&p->comptime_const_values, &__map_key_53)) {
+			string __map_key_54 = string__clone(key);
+			string __map_val_55 = string__clone(value);
+			map__set(&p->comptime_const_values, &__map_key_54, &__map_val_55);
 		}
 	}
 	for (int __mi_17 = 0; __mi_17 < (	w->comptime_string_consts).data->key_values.len; __mi_17++) {
@@ -291109,29 +291328,29 @@ void parser__Parser__merge_parsed_worker_bookkeeping(parser__Parser* p, parser__
 		string key = *(string*)((	w->comptime_string_consts).data->key_values.keys + __mi_17 * (	w->comptime_string_consts).data->key_values.key_bytes);
 		key = string__clone(key);
 		bool value = *(bool*)((	w->comptime_string_consts).data->key_values.values + __mi_17 * (	w->comptime_string_consts).data->key_values.value_bytes);
-		string __map_key_55 = key;
-		if (!map__exists(&p->comptime_string_consts, &__map_key_55)) {
-			string __map_key_56 = string__clone(key);
-			bool __map_val_57 = value;
-			map__set(&p->comptime_string_consts, &__map_key_56, &__map_val_57);
+		string __map_key_56 = key;
+		if (!map__exists(&p->comptime_string_consts, &__map_key_56)) {
+			string __map_key_57 = string__clone(key);
+			bool __map_val_58 = value;
+			map__set(&p->comptime_string_consts, &__map_key_57, &__map_val_58);
 		}
 	}
 	p->parsed_v_files += w->parsed_v_files;
 	{
-		__v_int __for_idx_58 = 0;
-		for (; __for_idx_58 < w->parsed_v_file_paths.len; __for_idx_58++) {
-			string path = *(string*)(array_get(w->parsed_v_file_paths, __for_idx_58));
-			string __arr_val_59 = string__clone(path);
-			array_push(&p->parsed_v_file_paths, &__arr_val_59);
+		__v_int __for_idx_59 = 0;
+		for (; __for_idx_59 < w->parsed_v_file_paths.len; __for_idx_59++) {
+			string path = *(string*)(array_get(w->parsed_v_file_paths, __for_idx_59));
+			string __arr_val_60 = string__clone(path);
+			array_push(&p->parsed_v_file_paths, &__arr_val_60);
 		}
 	}
 	p->parsed_v_header_files += w->parsed_v_header_files;
 	{
-		__v_int __for_idx_60 = 0;
-		for (; __for_idx_60 < w->parsed_v_header_file_paths.len; __for_idx_60++) {
-			string path = *(string*)(array_get(w->parsed_v_header_file_paths, __for_idx_60));
-			string __arr_val_61 = string__clone(path);
-			array_push(&p->parsed_v_header_file_paths, &__arr_val_61);
+		__v_int __for_idx_61 = 0;
+		for (; __for_idx_61 < w->parsed_v_header_file_paths.len; __for_idx_61++) {
+			string path = *(string*)(array_get(w->parsed_v_header_file_paths, __for_idx_61));
+			string __arr_val_62 = string__clone(path);
+			array_push(&p->parsed_v_header_file_paths, &__arr_val_62);
 		}
 	}
 }
@@ -304586,34 +304805,12 @@ void* parser__parse_merge_copy_thread(void* arg) {
 			multi_return_string_bool __multi_ret_0 = flat__FlatAst__probe_text_ptr_cached(p->a, node.value, &value_cache->ptrs, &value_cache->values);
 			node.value = __multi_ret_0.arg0;
 			all_hit = __multi_ret_0.arg1;
-			Array params = flat__Node__generic_params(&node);
-			if (params.len > 0) {
-				Array canonical_params = array_new(				sizeof(string), 0, params.len);
-				bool params_hit = true;
-				{
-					__v_int __for_idx_1 = 0;
-					for (; __for_idx_1 < params.len; __for_idx_1++) {
-						string item = *(string*)(array_get(params, __for_idx_1));
-						multi_return_string_bool __multi_ret_2 = flat__FlatAst__probe_text_ptr_cached(p->a, item, &value_cache->ptrs, &value_cache->values);
-						string canonical = __multi_ret_2.arg0;
-						bool item_hit = __multi_ret_2.arg1;
-						string __arr_val_3 = canonical;
-						array_push(&canonical_params, &__arr_val_3);
-						params_hit = params_hit && item_hit;
-					}
-				}
-				Array constraints = flat__Node__generic_constraint_ids(&node);
-				if (params_hit) {
-					flat__Node__set_generic_params_and_constraint_ids(&node, canonical_params, constraints);
-				} else {
-					all_hit = false;
-				}
-			} else if ((flat__Node__enum_backing_type_id(&node) != 0) || ((flat__Node__debugger_value_type_ids(&node)).len > 0) || flat__Node__has_lowered_type_metadata(node)) {
+			if (((flat__Node__generic_params(&node)).len > 0) || (flat__Node__enum_backing_type_id(&node) != 0) || ((flat__Node__debugger_value_type_ids(&node)).len > 0) || flat__Node__has_lowered_type_metadata(node)) {
 				all_hit = false;
 			}
 			if (!all_hit) {
-				__v_int __arr_val_4 = node_shift + k;
-				{ Array* __v3_internal_symbol_scalar_push_base_2 = &ma->miss_nodes; __v_int __v3_internal_symbol_scalar_push_value_2 = __arr_val_4; if (__v3_internal_symbol_scalar_push_base_2->len >= 0 && __v3_internal_symbol_scalar_push_base_2->len < __v3_internal_symbol_scalar_push_base_2->cap && !(__v3_internal_symbol_scalar_push_base_2->flags & ArrayFlags__is_slice)) { ((__v_int*)__v3_internal_symbol_scalar_push_base_2->data)[__v3_internal_symbol_scalar_push_base_2->len] = __v3_internal_symbol_scalar_push_value_2; __v3_internal_symbol_scalar_push_base_2->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_2, &__v3_internal_symbol_scalar_push_value_2); } }
+				__v_int __arr_val_1 = node_shift + k;
+				{ Array* __v3_internal_symbol_scalar_push_base_2 = &ma->miss_nodes; __v_int __v3_internal_symbol_scalar_push_value_2 = __arr_val_1; if (__v3_internal_symbol_scalar_push_base_2->len >= 0 && __v3_internal_symbol_scalar_push_base_2->len < __v3_internal_symbol_scalar_push_base_2->cap && !(__v3_internal_symbol_scalar_push_base_2->flags & ArrayFlags__is_slice)) { ((__v_int*)__v3_internal_symbol_scalar_push_base_2->data)[__v3_internal_symbol_scalar_push_base_2->len] = __v3_internal_symbol_scalar_push_value_2; __v3_internal_symbol_scalar_push_base_2->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_2, &__v3_internal_symbol_scalar_push_value_2); } }
 			}
 			{ Array* __v3_internal_symbol_array_store_base_3 = &p->a->nodes; int __v3_internal_symbol_array_store_index_3 = node_shift + k; flat__Node __v3_internal_symbol_array_store_value_3 = node; (*((flat__Node*)((__v3_internal_symbol_array_store_base_3)->data) + (__v3_internal_symbol_array_store_index_3))) = __v3_internal_symbol_array_store_value_3; }
 		}
@@ -304628,19 +304825,18 @@ void* parser__parse_merge_copy_thread(void* arg) {
 			if ((		w->a->source_files).data->key_values.all_deleted && (		w->a->source_files).data->key_values.all_deleted[__mi_4]) continue;
 			__v_int file_id = *(__v_int*)((		w->a->source_files).data->key_values.keys + __mi_4 * (		w->a->source_files).data->key_values.key_bytes);
 			token__File* file = *(token__File**)((		w->a->source_files).data->key_values.values + __mi_4 * (		w->a->source_files).data->key_values.value_bytes);
-			__v_int __map_key_5 = file_id;
-			bool has_text = map__exists(&w->a->source_texts, &__map_key_5);
+			__v_int __map_key_2 = file_id;
+			bool has_text = map__exists(&w->a->source_texts, &__map_key_2);
 			string text = _str_34;
+			bool clone_text = false;
 			if (has_text) {
-				__v_int __map_key_6 = file_id;
-				string __map_zero_7 = _str_34;
-				text = *(string*)(map__get(&w->a->source_texts, &__map_key_6, &__map_zero_7));
-				if (isnil((void*)(batch)) || !parser__BatchSources__keep_text(batch, text, ma->batch_start, ma->batch_end)) {
-					text = string__clone(text);
-				}
+				__v_int __map_key_3 = file_id;
+				string __map_zero_4 = _str_34;
+				text = *(string*)(map__get(&w->a->source_texts, &__map_key_3, &__map_zero_4));
+				clone_text = isnil((void*)(batch)) || !parser__BatchSources__keep_text(batch, text, ma->batch_start, ma->batch_end);
 			}
-			parser__PendingSourceFile __arr_val_8 = (parser__PendingSourceFile){.file_id = file_id, .file = parser__clone_parser_source_file(file), .text = text, .has_text = has_text};
-			array_push(&ma->pending_files, &__arr_val_8);
+			parser__PendingSourceFile __arr_val_5 = (parser__PendingSourceFile){.file_id = file_id, .file = file, .text = text, .has_text = has_text, .clone_text = clone_text};
+			array_push(&ma->pending_files, &__arr_val_5);
 		}
 	}
 	void* _t6 = 	NULL;
@@ -314537,9 +314733,50 @@ __v_int string__index_last_(string s, string p) {
 	return -1;
 }
 
+__v_int string__index_long(string s, string p) {
+	__v_int anchor = 0;
+	__v_int anchor_rank = string_search_byte_rank((p.str)[0]);
+	{
+		__v_int k = 1;
+		for (; (k < p.len) && (anchor_rank > 0); k++) {
+			__v_int rank = string_search_byte_rank((p.str)[k]);
+			if (rank < anchor_rank) {
+				anchor = k;
+				anchor_rank = rank;
+			}
+		}
+	}
+	u8 anchor_byte = (p.str)[anchor];
+	__v_int last_start = s.len - p.len;
+	__v_int start = 0;
+	__v_int compared = 0;
+	while (start <= last_start) {
+		__v_int next = string_index_byte(((s.str + start) + anchor), (last_start - start) + 1, anchor_byte);
+		if (next < 0) {
+			return -1;
+		}
+		start += next;
+		if (string_bytes_equal((s.str + start), p.str, p.len)) {
+			return start;
+		}
+		compared += p.len;
+		if (compared > ((2 * start) + 4096)) {
+			string rest = tos((s.str + start) + 1, (s.len - start) - 1);
+			__v_int i = string__index_kmp(rest, p);
+			if (i < 0) {
+				return -1;
+			} else {
+				return (start + 1) + i;
+			}
+		}
+		start++;
+	}
+	return -1;
+}
+
 __v_int string__index_multibyte(string s, string p) {
 	if (p.len > builtin__max_direct_index_needle_len) {
-		return string__index_kmp(s, p);
+		return string__index_long(s, p);
 	}
 	if (p.len == 2) {
 		return string__index_two_bytes(s, p);
@@ -315860,6 +316097,19 @@ string string_plus_many_general(__v_int data_len, string* input_base) {
 		(res.str)[new_len] = 0;
 	}
 	return res;
+}
+
+inline __v_int string_search_byte_rank(u8 c) {
+	if ((c == ' ') || (c == '\n') || (c == '\t') || (c == '\r')) {
+		return 3;
+	}
+	if ((c >= 'a') && (c <= 'z')) {
+		return 2;
+	}
+	if ((c == '_') || (c == '(') || (c == ')') || (c == ';') || (c == ',') || (c == '.') || (c == '*') || (c == '=') || (c == '"') || (c == '\'')) {
+		return 1;
+	}
+	return 0;
 }
 
 string strings__Builder__after(Array* b, __v_int n) {
@@ -320056,7 +320306,7 @@ u32 transform__EnumExpectedCache__module_id(transform__EnumExpectedCache* cache,
 	return id;
 }
 
-inline string transform__EnumFromStringInfo__enum_type_text(transform__EnumFromStringInfo* value) {
+inline string transform__EnumFromInfo__enum_type_text(transform__EnumFromInfo* value) {
 	return flat__source_type_name(value->enum_type);
 }
 
@@ -321143,19 +321393,7 @@ void transform__Transformer__add_call_param_types_decl_key(transform__Transforme
 	transform__Transformer__ensure_private_call_param_types_decl_cache(t);
 	t->call_param_types_recent = NULL;
 	transform__Transformer__clear_fn_return_name_cache(t);
-	string __map_key_0 = key;
-	if (!map__exists(&t->call_param_types_decl_index, &__map_key_0)) {
-		string __map_key_1 = key;
-		transform__FnParamDeclRef __map_val_2 = (transform__FnParamDeclRef){.idx = idx, .file = file, .module = module_name};
-		map__set(&t->call_param_types_decl_index, &__map_key_1, &__map_val_2);
-	}
-	string cname = transform__c_name(key);
-	if (!string__eq(cname, key) && ({string __map_key_3 = cname;
-	!map__exists(&t->call_param_types_decl_index, &__map_key_3);})) {
-		string __map_key_4 = cname;
-		transform__FnParamDeclRef __map_val_5 = (transform__FnParamDeclRef){.idx = idx, .file = file, .module = module_name};
-		map__set(&t->call_param_types_decl_index, &__map_key_4, &__map_val_5);
-	}
+	transform__Transformer__insert_call_param_types_decl_key(t, key, idx, file, module_name);
 }
 
 void transform__Transformer__add_const_suffix(transform__Transformer* t, string suffix, string key) {
@@ -321290,29 +321528,38 @@ void transform__Transformer__add_generated_fn_decl_context(transform__Transforme
 	}
 }
 
-void transform__Transformer__add_late_scan_interface_tail(transform__Transformer* t, string name, map* tails, map* receiver_expands) {
+void transform__Transformer__add_late_scan_interface_tail(transform__Transformer* t, string name, map* tails, transform__LateScanReceiverMemo* receivers) {
 	__v_int dot = string__last_index_u8(name, '.');
 	if (dot < 0) {
 		return;
 	}
 	string receiver = string__substr_unsafe(name, 0, dot);
-	string __map_key_2 = receiver;
-	void* __map_ptr_3 = map__get_check(receiver_expands, &__map_key_2);
-	bool __map_val_4 = {0};
-	if (__map_ptr_3 != NULL) {
-		__map_val_4 = *(bool*)(__map_ptr_3);
+	bool __if_val_0 = {0};
+	if ((receiver.len > 0) && string__eq(receiver, receivers->last)) {
+		__if_val_0 = receivers->last_expands;
 	} else {
-		bool found = transform__Transformer__late_name_may_expand_interface(t, name);
-		string __map_key_5 = receiver;
-		bool __map_val_6 = found;
-		map__set(receiver_expands, &__map_key_5, &__map_val_6);
-		__map_val_4 = found;
+		string __map_key_3 = receiver;
+		void* __map_ptr_4 = map__get_check(&receivers->expands, &__map_key_3);
+		bool __map_val_5 = {0};
+		if (__map_ptr_4 != NULL) {
+			__map_val_5 = *(bool*)(__map_ptr_4);
+		} else {
+			bool answer = transform__Transformer__late_name_may_expand_interface(t, name);
+			string __map_key_6 = receiver;
+			bool __map_val_7 = answer;
+			map__set(&receivers->expands, &__map_key_6, &__map_val_7);
+			__map_val_5 = answer;
+		}
+		bool found = __map_val_5;
+		receivers->last = receiver;
+		receivers->last_expands = found;
+		__if_val_0 = found;
 	}
-	bool expands = __map_val_4;
+	bool expands = __if_val_0;
 	if (expands) {
-		string __map_key_7 = string__substr_unsafe(name, dot + 1, name.len);
-		bool __map_val_8 = true;
-		map__set(tails, &__map_key_7, &__map_val_8);
+		string __map_key_8 = string__substr_unsafe(name, dot + 1, name.len);
+		bool __map_val_9 = true;
+		map__set(tails, &__map_key_8, &__map_val_9);
 	}
 }
 
@@ -321887,8 +322134,8 @@ Array transform__Transformer__alias_chain_target_names(transform__Transformer* t
 	Array names = __new_array_noscan(0, 0, sizeof(u32));
 	u32 current = transform__Transformer__trim_pointer_type(t, typ_id);
 	{
-		__v_int __discard_14635170754755659319_730871_730872 = 0;
-		for (; __discard_14635170754755659319_730871_730872 < 64; __discard_14635170754755659319_730871_730872++) {
+		__v_int __discard_14635170754755659319_731674_731675 = 0;
+		for (; __discard_14635170754755659319_731674_731675 < 64; __discard_14635170754755659319_731674_731675++) {
 			__v_option_u32 __or_opt_0 = transform__Transformer__alias_target_type_preserving_main_lock(t, current);
 			u32 __or_val_1 = {0};
 			if (__or_opt_0.ok) {
@@ -330811,8 +331058,8 @@ i32 transform__Transformer__build_match_chain(transform__Transformer* t, i32 mat
 	}
 	Array new_body = transform__Transformer__transform_scope_stmts(t, body_ids);
 	{
-		__v_int __discard_11266420260042425778_1209710_1209711 = 0;
-		for (; __discard_11266420260042425778_1209710_1209711 < sc_pushed; __discard_11266420260042425778_1209710_1209711++) {
+		__v_int __discard_11266420260042425778_1210259_1210260 = 0;
+		for (; __discard_11266420260042425778_1210259_1210260 < sc_pushed; __discard_11266420260042425778_1210259_1210260++) {
 			transform__Transformer__pop_smartcast(t);
 		}
 	}
@@ -330976,8 +331223,8 @@ i32 transform__Transformer__build_match_type_branch_chain(transform__Transformer
 	t->array_dsl_multitype_depth -= (__v_int)(n_conds > 1);
 	t->inplace_rewrite_holds--;
 	{
-		__v_int __discard_11266420260042425778_1221032_1221033 = 0;
-		for (; __discard_11266420260042425778_1221032_1221033 < sc_pushed; __discard_11266420260042425778_1221032_1221033++) {
+		__v_int __discard_11266420260042425778_1221581_1221582 = 0;
+		for (; __discard_11266420260042425778_1221581_1221582 < sc_pushed; __discard_11266420260042425778_1221581_1221582++) {
 			transform__Transformer__pop_smartcast(t);
 		}
 	}
@@ -331040,8 +331287,8 @@ i32 transform__Transformer__build_match_value_chain(transform__Transformer* t, i
 	i32 raw_body = transform__Transformer__make_block(t, body_ids);
 	i32 body_block = transform__Transformer__if_value_branch_block(t, raw_body, target_name, target_type_id);
 	{
-		__v_int __discard_11266420260042425778_1214240_1214241 = 0;
-		for (; __discard_11266420260042425778_1214240_1214241 < sc_pushed; __discard_11266420260042425778_1214240_1214241++) {
+		__v_int __discard_11266420260042425778_1214789_1214790 = 0;
+		for (; __discard_11266420260042425778_1214789_1214790 < sc_pushed; __discard_11266420260042425778_1214789_1214790++) {
 			transform__Transformer__pop_smartcast(t);
 		}
 	}
@@ -331192,8 +331439,8 @@ i32 transform__Transformer__build_match_value_type_branch_chain(transform__Trans
 	t->array_dsl_multitype_depth -= (__v_int)(n_conds > 1);
 	t->inplace_rewrite_holds--;
 	{
-		__v_int __discard_11266420260042425778_1218146_1218147 = 0;
-		for (; __discard_11266420260042425778_1218146_1218147 < sc_pushed; __discard_11266420260042425778_1218146_1218147++) {
+		__v_int __discard_11266420260042425778_1218695_1218696 = 0;
+		for (; __discard_11266420260042425778_1218695_1218696 < sc_pushed; __discard_11266420260042425778_1218695_1218696++) {
 			transform__Transformer__pop_smartcast(t);
 		}
 	}
@@ -332226,7 +332473,7 @@ __v_option_u32 transform__Transformer__builtin_enum_from_type(transform__Transfo
 		return (__v_option_u32){.ok = false};
 	}
 	flat__Node* callee = flat__FlatAst__child_node(t->a, &node, 0);
-	if ((callee->kind != flat__NodeKind__selector) || !string__eq(callee->value, _str_9009) || (callee->children_count == 0) || transform__Transformer__enum_from_string_call_uses_user_method(t, call_id)) {
+	if ((callee->kind != flat__NodeKind__selector) || !string__eq(callee->value, _str_9009) || (callee->children_count == 0) || transform__Transformer__enum_from_call_uses_user_method(t, call_id)) {
 		return (__v_option_u32){.ok = false};
 	}
 	i32 enum_id = flat__FlatAst__child(t->a, callee, 0);
@@ -334072,8 +334319,8 @@ __v_option_i32 transform__Transformer__call_selector_callee_id(transform__Transf
 u32 transform__Transformer__callback_declared_type_text(transform__Transformer* t, u32 raw_id) {
 	u32 declared = transform__Transformer__normalize_type_alias(t, raw_id);
 	{
-		__v_int __discard_14635170754755659319_678190_678191 = 0;
-		for (; __discard_14635170754755659319_678190_678191 < 16; __discard_14635170754755659319_678190_678191++) {
+		__v_int __discard_14635170754755659319_678993_678994 = 0;
+		for (; __discard_14635170754755659319_678993_678994 < 16; __discard_14635170754755659319_678993_678994++) {
 			u32 next_source_id_2 = transform__Transformer__normalize_type_alias(t, declared);
 			if (next_source_id_2 == declared) {
 				break;
@@ -334675,8 +334922,8 @@ __v_option_u32 transform__Transformer__canonical_suffix_fixed_array_arg_id(trans
 bool transform__Transformer__channel_destination_has_write_lock(transform__Transformer* t, string name, i32 before) {
 	__v_int cursor = (__v_int)(before);
 	{
-		__v_int __discard_14635170754755659319_720254_720255 = 0;
-		for (; __discard_14635170754755659319_720254_720255 < t->a->nodes.len; __discard_14635170754755659319_720254_720255++) {
+		__v_int __discard_14635170754755659319_721057_721058 = 0;
+		for (; __discard_14635170754755659319_721057_721058 < t->a->nodes.len; __discard_14635170754755659319_721057_721058++) {
 			__v_int parent_id = transform__Transformer__source_parent_id(t, cursor);
 			if (parent_id < 0) {
 				break;
@@ -338937,8 +339184,8 @@ i32 transform__Transformer__coerce_transformed_expr_to_type(transform__Transform
 				i32 current = expr;
 				u32 current_type = expr_type_id;
 				{
-					__v_int __discard_11266420260042425778_743522_743523 = actual_depth;
-					for (; __discard_11266420260042425778_743522_743523 < target_depth; __discard_11266420260042425778_743522_743523++) {
+					__v_int __discard_11266420260042425778_744085_744086 = actual_depth;
+					for (; __discard_11266420260042425778_744085_744086 < target_depth; __discard_11266420260042425778_744085_744086++) {
 						string tmp_name = transform__Transformer__new_temp(t, _str_15708);
 						i32 __arr_val_8 = transform__Transformer__make_decl_assign_typed(t, tmp_name, current, current_type);
 						{ Array* __v3_internal_symbol_scalar_push_base_1 = &t->pending_stmts; i32 __v3_internal_symbol_scalar_push_value_1 = __arr_val_8; if (__v3_internal_symbol_scalar_push_base_1->len >= 0 && __v3_internal_symbol_scalar_push_base_1->len < __v3_internal_symbol_scalar_push_base_1->cap && !(__v3_internal_symbol_scalar_push_base_1->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_1->data)[__v3_internal_symbol_scalar_push_base_1->len] = __v3_internal_symbol_scalar_push_value_1; __v3_internal_symbol_scalar_push_base_1->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_1, &__v3_internal_symbol_scalar_push_value_1); } }
@@ -345427,8 +345674,8 @@ u32 transform__Transformer__comptime_field_type_id_key(transform__Transformer* t
 		u32 out_id = transform__Transformer__comptime_field_type_id_key(t, flat__SourceTypeSyntax__pointer_base(syntax), decl_module);
 		__v_int __in_lhs_1 = flat__SourceTypeSyntax__pointer_depth(syntax);
 		{
-			__v_int __discard_15171502859042317493_189989_189990 = 0;
-			for (; __discard_15171502859042317493_189989_189990 < __in_lhs_1; __discard_15171502859042317493_189989_189990++) {
+			__v_int __discard_15171502859042317493_190138_190139 = 0;
+			for (; __discard_15171502859042317493_190138_190139 < __in_lhs_1; __discard_15171502859042317493_190138_190139++) {
 				out_id = flat__source_type_composition_one(flat__SourceTypeComposition__pointer, out_id);
 			}
 		}
@@ -346571,8 +346818,8 @@ __v_option_u32 transform__Transformer__comptime_option_unwrapped_local_type(tran
 	}
 	string source_name = name;
 	{
-		__v_int __discard_15171502859042317493_146089_146090 = 0;
-		for (; __discard_15171502859042317493_146089_146090 < 4; __discard_15171502859042317493_146089_146090++) {
+		__v_int __discard_15171502859042317493_146238_146239 = 0;
+		for (; __discard_15171502859042317493_146238_146239 < 4; __discard_15171502859042317493_146238_146239++) {
 			__v_int found_offset = -1;
 			string next_name = _str_34;
 			{
@@ -352124,7 +352371,7 @@ __v_option_i32 transform__Transformer__embedded_receiver_base(transform__Transfo
 	} else {
 		return (__v_option_i32){.ok = false};
 	}
-	Array __discard_14635170754755659319_714270_714271 = __or_val_3;
+	Array __discard_14635170754755659319_715073_715074 = __or_val_3;
 	transform__Transformer* __order_snapshot_4 = t;
 	i32 __order_snapshot_5 = transform__Transformer__transform_expr(t, base_id);
 	u32 __if_val_6 = {0};
@@ -352651,6 +352898,7 @@ void transform__Transformer__ensure_call_param_types_decl_index(transform__Trans
 	}
 	string file_name = _str_34;
 	string module_name = _str_34;
+	bool indexed = false;
 	bool use_top_level_index = !isnil((void*)(t->tc)) && (t->tc->top_level_idx.len > 0) && (t->tc->top_level_idx_nodes_len == t->a->nodes.len);
 	if (use_top_level_index) {
 		{
@@ -352678,12 +352926,17 @@ void transform__Transformer__ensure_call_param_types_decl_index(transform__Trans
 				if (node->kind != flat__NodeKind__fn_decl) {
 					continue;
 				}
-				transform__Transformer__add_call_param_types_decl_key(t, node->value, i, file_name, module_name);
+				if (transform__Transformer__insert_call_param_types_decl_key(t, node->value, i, file_name, module_name)) {
+					indexed = true;
+				}
 				string qname = transform__transform_qualified_fn_name(module_name, node->value);
-				if (!string__eq(qname, node->value)) {
-					transform__Transformer__add_call_param_types_decl_key(t, qname, i, file_name, module_name);
+				if (!string__eq(qname, node->value) && transform__Transformer__insert_call_param_types_decl_key(t, qname, i, file_name, module_name)) {
+					indexed = true;
 				}
 			}
+		}
+		if (indexed) {
+			t->call_param_types_prepared = false;
 		}
 		t->call_param_types_index_ready = true;
 		return;
@@ -352730,12 +352983,17 @@ void transform__Transformer__ensure_call_param_types_decl_index(transform__Trans
 			if (node->kind != flat__NodeKind__fn_decl) {
 				continue;
 			}
-			transform__Transformer__add_call_param_types_decl_key(t, node->value, i, file_name, module_name);
+			if (transform__Transformer__insert_call_param_types_decl_key(t, node->value, i, file_name, module_name)) {
+				indexed = true;
+			}
 			string qname = transform__transform_qualified_fn_name(module_name, node->value);
-			if (!string__eq(qname, node->value)) {
-				transform__Transformer__add_call_param_types_decl_key(t, qname, i, file_name, module_name);
+			if (!string__eq(qname, node->value) && transform__Transformer__insert_call_param_types_decl_key(t, qname, i, file_name, module_name)) {
+				indexed = true;
 			}
 		}
+	}
+	if (indexed) {
+		t->call_param_types_prepared = false;
 	}
 	t->call_param_types_index_ready = true;
 }
@@ -352908,8 +353166,8 @@ transform__ImplicitErrScope transform__Transformer__enter_implicit_err_scope(tra
 __v_option_u32 transform__Transformer__enum_alias_target(transform__Transformer* t, u32 name_id) {
 	u32 current = name_id;
 	{
-		__v_int __discard_6766304882028749624_27918_27919 = 0;
-		for (; __discard_6766304882028749624_27918_27919 < 16; __discard_6766304882028749624_27918_27919++) {
+		__v_int __discard_6766304882028749624_28302_28303 = 0;
+		for (; __discard_6766304882028749624_28302_28303 < 16; __discard_6766304882028749624_28302_28303++) {
 			__v_option_u32 __or_opt_0 = flat__SourceTypeBindings__type_id(&t->tc->type_aliases, current);
 			u32 __or_val_1 = {0};
 			if (__or_opt_0.ok) {
@@ -353109,13 +353367,15 @@ __v_option_string transform__Transformer__enum_decl_selector_ref_field(transform
 }
 
 Array transform__Transformer__enum_decl_value_metas(transform__Transformer* t, u32 enum_name_id) {
-	map __if_val_0 = {0};
+	bool checked_enum = !isnil((void*)(t->tc)) && ({u32 __map_key_0 = enum_name_id;
+	map__exists(&t->tc->enum_names, &__map_key_0);});
+	map __if_val_1 = {0};
 	if (isnil((void*)(t->tc))) {
-		__if_val_0 = new_map(sizeof(string), sizeof(i64), map_hash_string, map_eq_string, map_clone_string, map_free_string);
+		__if_val_1 = new_map(sizeof(string), sizeof(i64), map_hash_string, map_eq_string, map_clone_string, map_free_string);
 	} else {
-		__if_val_0 = types__TypeChecker__comptime_enum_decl_field_values(t->tc, enum_name_id);
+		__if_val_1 = types__TypeChecker__comptime_enum_decl_field_values(t->tc, enum_name_id);
 	}
-	map checked_values = __if_val_0;
+	map checked_values = __if_val_1;
 	string enum_name = flat__source_type_name(enum_name_id);
 	string cur_mod = _str_34;
 	{
@@ -353134,14 +353394,14 @@ Array transform__Transformer__enum_decl_value_metas(transform__Transformer* t, u
 				continue;
 			}
 			flat__Node* node = &(*((flat__Node*)((t->a->nodes).data) + (idx)));
-			string __if_val_1 = {0};
+			string __if_val_2 = {0};
 			if ((cur_mod.len > 0) && !string__eq(cur_mod, _str_181) && !string__eq(cur_mod, _str_1605)) {
-				__if_val_1 = ({ string __v3_internal_symbol_join_0[3]; __v3_internal_symbol_join_0[0] = cur_mod; __v3_internal_symbol_join_0[1] = _str_2; __v3_internal_symbol_join_0[2] = node->value; string_plus_many(3, __v3_internal_symbol_join_0); });
+				__if_val_2 = ({ string __v3_internal_symbol_join_0[3]; __v3_internal_symbol_join_0[0] = cur_mod; __v3_internal_symbol_join_0[1] = _str_2; __v3_internal_symbol_join_0[2] = node->value; string_plus_many(3, __v3_internal_symbol_join_0); });
 			} else {
-				__if_val_1 = node->value;
+				__if_val_2 = node->value;
 			}
-			string qualified = __if_val_1;
-			if (!string__eq(enum_name, node->value) && !string__eq(enum_name, qualified)) {
+			string qualified = __if_val_2;
+			if (!string__eq(enum_name, qualified) && (checked_enum || !string__eq(enum_name, node->value))) {
 				continue;
 			}
 			u32 qualified_id = flat__source_type_id(qualified);
@@ -353155,20 +353415,20 @@ Array transform__Transformer__enum_decl_value_metas(transform__Transformer* t, u
 					if (f->kind != flat__NodeKind__enum_field) {
 						continue;
 					}
-					i32 __if_val_2 = {0};
+					i32 __if_val_3 = {0};
 					if (f->children_count > 0) {
-						__if_val_2 = flat__FlatAst__child(t->a, f, 0);
+						__if_val_3 = flat__FlatAst__child(t->a, f, 0);
 					} else {
-						__if_val_2 = (i32)(-1);
+						__if_val_3 = (i32)(-1);
 					}
-					i32 expr_id = __if_val_2;
-					Array __addr_3 = flat__Node__generic_params(f);
-					transform__EnumDeclFieldValue __arr_val_4 = (transform__EnumDeclFieldValue){.name = f->value, .expr_id = expr_id, .attrs = array__clone(&__addr_3), .attr_kinds = flat__Node__attribute_kinds_id(f)};
-					array_push(&fields, &__arr_val_4);
+					i32 expr_id = __if_val_3;
+					Array __addr_4 = flat__Node__generic_params(f);
+					transform__EnumDeclFieldValue __arr_val_5 = (transform__EnumDeclFieldValue){.name = f->value, .expr_id = expr_id, .attrs = array__clone(&__addr_4), .attr_kinds = flat__Node__attribute_kinds_id(f)};
+					array_push(&fields, &__arr_val_5);
 					if ((__v_int)(expr_id) >= 0) {
-						string __map_key_5 = f->value;
-						i32 __map_val_6 = expr_id;
-						map__set(&field_exprs, &__map_key_5, &__map_val_6);
+						string __map_key_6 = f->value;
+						i32 __map_val_7 = expr_id;
+						map__set(&field_exprs, &__map_key_6, &__map_val_7);
 					}
 				}
 			}
@@ -353178,39 +353438,39 @@ Array transform__Transformer__enum_decl_value_metas(transform__Transformer* t, u
 			i64 next_val = (i64)(0);
 			bool next_from_c = false;
 			{
-				__v_int __for_idx_7 = 0;
-				for (; __for_idx_7 < fields.len; __for_idx_7++) {
-					transform__EnumDeclFieldValue __esc_8 = *(transform__EnumDeclFieldValue*)(array_get(fields, __for_idx_7));
-					transform__EnumDeclFieldValue* f = (transform__EnumDeclFieldValue*)(memdup(&__esc_8, sizeof(transform__EnumDeclFieldValue)));
+				__v_int __for_idx_8 = 0;
+				for (; __for_idx_8 < fields.len; __for_idx_8++) {
+					transform__EnumDeclFieldValue __esc_9 = *(transform__EnumDeclFieldValue*)(array_get(fields, __for_idx_8));
+					transform__EnumDeclFieldValue* f = (transform__EnumDeclFieldValue*)(memdup(&__esc_9, sizeof(transform__EnumDeclFieldValue)));
 					i64 val = next_val;
 					bool from_c = next_from_c;
 					i64 materialized_value = (i64)(0);
 					bool has_materialized_value = false;
-					string __map_key_9 = f->name;
-					void* __map_ptr_10 = map__get_check(&checked_values, &__map_key_9);
-					if (__map_ptr_10 != NULL) {
-						i64 checked_value = *(i64*)(__map_ptr_10);
+					string __map_key_10 = f->name;
+					void* __map_ptr_11 = map__get_check(&checked_values, &__map_key_10);
+					if (__map_ptr_11 != NULL) {
+						i64 checked_value = *(i64*)(__map_ptr_11);
 						materialized_value = (i64)(checked_value);
 						has_materialized_value = true;
 						from_c = false;
 						if (is_flag) {
-							__v_option_i64 __or_opt_11 = transform__enum_flag_value_index((u64)(checked_value));
-							i64 __or_val_12 = {0};
-							if (__or_opt_11.ok) {
-								__or_val_12 = __or_opt_11.value;
+							__v_option_i64 __or_opt_12 = transform__enum_flag_value_index((u64)(checked_value));
+							i64 __or_val_13 = {0};
+							if (__or_opt_12.ok) {
+								__or_val_13 = __or_opt_12.value;
 							} else {
-								__or_val_12 = next_val;
+								__or_val_13 = next_val;
 							}
-							val = __or_val_12;
+							val = __or_val_13;
 						} else {
 							val = materialized_value;
 						}
 					} else if (!isnil((void*)(t->tc))) {
 						from_c = true;
 					} else if ((__v_int)(f->expr_id) >= 0) {
-						__v_option_i64 __if_guard_13 = transform__Transformer__enum_field_int_value_with_enum(t, f->expr_id, cur_mod, qualified_id, &field_values, field_exprs, &resolving);
-						if (__if_guard_13.ok) {
-							i64 ev = __if_guard_13.value;
+						__v_option_i64 __if_guard_14 = transform__Transformer__enum_field_int_value_with_enum(t, f->expr_id, cur_mod, qualified_id, &field_values, field_exprs, &resolving);
+						if (__if_guard_14.ok) {
+							i64 ev = __if_guard_14.value;
 							val = ev;
 							from_c = false;
 						} else {
@@ -353218,33 +353478,33 @@ Array transform__Transformer__enum_decl_value_metas(transform__Transformer* t, u
 						}
 					}
 					if (!from_c) {
-						string __map_key_14 = f->name;
-						i64 __map_val_15 = val;
-						map__set(&field_values, &__map_key_14, &__map_val_15);
+						string __map_key_15 = f->name;
+						i64 __map_val_16 = val;
+						map__set(&field_values, &__map_key_15, &__map_val_16);
 					}
-					string __struct_field_16 = f->name;
-					bool __struct_field_17 = from_c;
-					i64 __if_val_18 = {0};
+					string __struct_field_17 = f->name;
+					bool __struct_field_18 = from_c;
+					i64 __if_val_19 = {0};
 					if (has_materialized_value) {
-						__if_val_18 = materialized_value;
+						__if_val_19 = materialized_value;
 					} else {
 						if (is_flag) {
-							__if_val_18 = (i64)(({ u64 _t2 = (u64)(							(u64)(1)); u64 _t3 = (u64)((u64)(val)); _t3 >= 64 ? (u64)0 : (u64)(_t2 << _t3); }));
+							__if_val_19 = (i64)(({ u64 _t2 = (u64)(							(u64)(1)); u64 _t3 = (u64)((u64)(val)); _t3 >= 64 ? (u64)0 : (u64)(_t2 << _t3); }));
 						} else {
-							__if_val_18 = val;
+							__if_val_19 = val;
 						}
 					}
-					i64 __struct_field_19 = __if_val_18;
-					Array __struct_field_20 = array__clone(&f->attrs);
-					u32 __struct_field_21 = f->attr_kinds;
-					u32 __if_val_22 = {0};
+					i64 __struct_field_20 = __if_val_19;
+					Array __struct_field_21 = array__clone(&f->attrs);
+					u32 __struct_field_22 = f->attr_kinds;
+					u32 __if_val_23 = {0};
 					if (f->attrs.len > 0) {
-						__if_val_22 = flat__source_type_id(cur_mod);
+						__if_val_23 = flat__source_type_id(cur_mod);
 					} else {
-						__if_val_22 = (u32)(0);
+						__if_val_23 = (u32)(0);
 					}
-					transform__EnumValueMeta __arr_val_23 = (transform__EnumValueMeta){.name = __struct_field_16, .value_from_c = __struct_field_17, .value = __struct_field_19, .attrs = __struct_field_20, .attr_kinds = __struct_field_21, .attribute_module_id = __if_val_22, .enum_name = qualified_id};
-					array_push(&values, &__arr_val_23);
+					transform__EnumValueMeta __arr_val_24 = (transform__EnumValueMeta){.name = __struct_field_17, .value_from_c = __struct_field_18, .value = __struct_field_20, .attrs = __struct_field_21, .attr_kinds = __struct_field_22, .attribute_module_id = __if_val_23, .enum_name = qualified_id};
+					array_push(&values, &__arr_val_24);
 					next_val = val + 1;
 					next_from_c = from_c;
 				}
@@ -353400,7 +353660,7 @@ __v_option_i64 transform__Transformer__enum_field_int_value_with_enum(transform_
 	return (__v_option_i64){.ok = true};
 }
 
-bool transform__Transformer__enum_from_string_call_uses_user_method(transform__Transformer* t, i32 expr_id) {
+bool transform__Transformer__enum_from_call_uses_user_method(transform__Transformer* t, i32 expr_id) {
 	if (isnil((void*)(t->tc))) {
 		return false;
 	}
@@ -353415,70 +353675,140 @@ bool transform__Transformer__enum_from_string_call_uses_user_method(transform__T
 	return (resolved.len > 0) && transform__Transformer__is_known_fn_name(t, resolved);
 }
 
-__v_option_transform__EnumFromStringInfo transform__Transformer__enum_from_string_info(transform__Transformer* t, i32 expr_id) {
+i32 transform__Transformer__enum_from_conversion(transform__Transformer* t, transform__EnumFromInfo info, Array members, string arg_name, string val_name, string ok_name, i32 fallback) {
+	i32 conversion = fallback;
+	Array accepted = __new_array_noscan(0, 2, sizeof(i32));
+	if (ok_name.len > 0) {
+		i32 __arr_val_0 = transform__Transformer__make_assign(t, transform__Transformer__make_ident(t, ok_name), transform__Transformer__make_bool_literal(t, true));
+		{ Array* __v3_internal_symbol_scalar_push_base_0 = &accepted; i32 __v3_internal_symbol_scalar_push_value_0 = __arr_val_0; if (__v3_internal_symbol_scalar_push_base_0->len >= 0 && __v3_internal_symbol_scalar_push_base_0->len < __v3_internal_symbol_scalar_push_base_0->cap && !(__v3_internal_symbol_scalar_push_base_0->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_0->data)[__v3_internal_symbol_scalar_push_base_0->len] = __v3_internal_symbol_scalar_push_value_0; __v3_internal_symbol_scalar_push_base_0->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_0, &__v3_internal_symbol_scalar_push_value_0); } }
+	}
+	if (info.integer_input && info.flag_enum) {
+		u32 typ = flat__source_type_u64;
+		i32 mask = transform__Transformer__make_int_literal_typed(t, _str_56, typ);
+		{
+			__v_int __for_idx_1 = 0;
+			for (; __for_idx_1 < members.len; __for_idx_1++) {
+				transform__EnumValueMeta member = *(transform__EnumValueMeta*)(array_get(members, __for_idx_1));
+				i32 value = transform__Transformer__enum_from_member_value(t, info, member);
+				mask = transform__Transformer__make_infix(t, flat__Op__v_pipe, mask, transform__Transformer__make_cast(t, typ, value, typ));
+				transform__Transformer__set_node_typ(t, (__v_int)(mask), typ);
+			}
+		}
+		i32 unknown = transform__Transformer__make_infix(t, flat__Op__amp, transform__Transformer__make_ident(t, arg_name), transform__Transformer__make_prefix(t, flat__Op__bit_not, mask));
+		transform__Transformer__set_node_typ(t, (__v_int)(unknown), typ);
+		i32 cond = transform__Transformer__make_infix(t, flat__Op__eq, unknown, transform__Transformer__make_int_literal_typed(t, _str_56, typ));
+		i32 __arr_val_2 = transform__Transformer__make_assign(t, transform__Transformer__make_ident(t, val_name), transform__Transformer__make_cast(t, info.enum_type, transform__Transformer__make_ident(t, arg_name), info.enum_type));
+		{ Array* __v3_internal_symbol_scalar_push_base_1 = &accepted; i32 __v3_internal_symbol_scalar_push_value_1 = __arr_val_2; if (__v3_internal_symbol_scalar_push_base_1->len >= 0 && __v3_internal_symbol_scalar_push_base_1->len < __v3_internal_symbol_scalar_push_base_1->cap && !(__v3_internal_symbol_scalar_push_base_1->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_1->data)[__v3_internal_symbol_scalar_push_base_1->len] = __v3_internal_symbol_scalar_push_value_1; __v3_internal_symbol_scalar_push_base_1->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_1, &__v3_internal_symbol_scalar_push_value_1); } }
+		return transform__Transformer__make_if(t, cond, transform__Transformer__make_block_skip_scope_drops(t, accepted), fallback);
+	}
+	{
+		__v_int i = members.len - 1;
+		for (; i >= 0; i--) {
+			i32 value = transform__Transformer__enum_from_member_value(t, info, (*(transform__EnumValueMeta*)array_get(members, i)));
+			i32 __if_val_3 = {0};
+			if (info.integer_input) {
+				u32 typ = flat__source_type_u64;
+				__if_val_3 = transform__Transformer__make_infix(t, flat__Op__eq, transform__Transformer__make_ident(t, arg_name), transform__Transformer__make_cast(t, typ, value, typ));
+			} else {
+				Array __arr_lit_4 = __new_array_noscan(0, 2, sizeof(i32));
+				i32 __arr_val_5 = transform__Transformer__make_ident(t, arg_name);
+				{ Array* __v3_internal_symbol_scalar_push_base_2 = &__arr_lit_4; i32 __v3_internal_symbol_scalar_push_value_2 = __arr_val_5; if (__v3_internal_symbol_scalar_push_base_2->len >= 0 && __v3_internal_symbol_scalar_push_base_2->len < __v3_internal_symbol_scalar_push_base_2->cap && !(__v3_internal_symbol_scalar_push_base_2->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_2->data)[__v3_internal_symbol_scalar_push_base_2->len] = __v3_internal_symbol_scalar_push_value_2; __v3_internal_symbol_scalar_push_base_2->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_2, &__v3_internal_symbol_scalar_push_value_2); } }
+				i32 __arr_val_6 = transform__Transformer__make_string_literal(t, ((*(transform__EnumValueMeta*)array_get(members, i))).name);
+				{ Array* __v3_internal_symbol_scalar_push_base_3 = &__arr_lit_4; i32 __v3_internal_symbol_scalar_push_value_3 = __arr_val_6; if (__v3_internal_symbol_scalar_push_base_3->len >= 0 && __v3_internal_symbol_scalar_push_base_3->len < __v3_internal_symbol_scalar_push_base_3->cap && !(__v3_internal_symbol_scalar_push_base_3->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_3->data)[__v3_internal_symbol_scalar_push_base_3->len] = __v3_internal_symbol_scalar_push_value_3; __v3_internal_symbol_scalar_push_base_3->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_3, &__v3_internal_symbol_scalar_push_value_3); } }
+				__if_val_3 = transform__Transformer__make_call_typed(t, _str_8856, __arr_lit_4, flat__source_type_bool);
+			}
+			i32 cond = __if_val_3;
+			Array success = array__clone(&accepted);
+			i32 __arr_val_7 = transform__Transformer__make_assign(t, transform__Transformer__make_ident(t, val_name), value);
+			{ Array* __v3_internal_symbol_scalar_push_base_4 = &success; i32 __v3_internal_symbol_scalar_push_value_4 = __arr_val_7; if (__v3_internal_symbol_scalar_push_base_4->len >= 0 && __v3_internal_symbol_scalar_push_base_4->len < __v3_internal_symbol_scalar_push_base_4->cap && !(__v3_internal_symbol_scalar_push_base_4->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_4->data)[__v3_internal_symbol_scalar_push_base_4->len] = __v3_internal_symbol_scalar_push_value_4; __v3_internal_symbol_scalar_push_base_4->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_4, &__v3_internal_symbol_scalar_push_value_4); } }
+			conversion = transform__Transformer__make_if(t, cond, transform__Transformer__make_block_skip_scope_drops(t, success), conversion);
+		}
+	}
+	if (info.flag_enum) {
+		Array __arr_lit_8 = __new_array_noscan(0, 2, sizeof(i32));
+		i32 __arr_val_9 = transform__Transformer__make_ident(t, arg_name);
+		{ Array* __v3_internal_symbol_scalar_push_base_5 = &__arr_lit_8; i32 __v3_internal_symbol_scalar_push_value_5 = __arr_val_9; if (__v3_internal_symbol_scalar_push_base_5->len >= 0 && __v3_internal_symbol_scalar_push_base_5->len < __v3_internal_symbol_scalar_push_base_5->cap && !(__v3_internal_symbol_scalar_push_base_5->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_5->data)[__v3_internal_symbol_scalar_push_base_5->len] = __v3_internal_symbol_scalar_push_value_5; __v3_internal_symbol_scalar_push_base_5->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_5, &__v3_internal_symbol_scalar_push_value_5); } }
+		i32 __arr_val_10 = transform__Transformer__make_string_literal(t, _str_34);
+		{ Array* __v3_internal_symbol_scalar_push_base_6 = &__arr_lit_8; i32 __v3_internal_symbol_scalar_push_value_6 = __arr_val_10; if (__v3_internal_symbol_scalar_push_base_6->len >= 0 && __v3_internal_symbol_scalar_push_base_6->len < __v3_internal_symbol_scalar_push_base_6->cap && !(__v3_internal_symbol_scalar_push_base_6->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_6->data)[__v3_internal_symbol_scalar_push_base_6->len] = __v3_internal_symbol_scalar_push_value_6; __v3_internal_symbol_scalar_push_base_6->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_6, &__v3_internal_symbol_scalar_push_value_6); } }
+		i32 cond = transform__Transformer__make_call_typed(t, _str_8856, __arr_lit_8, flat__source_type_bool);
+		conversion = transform__Transformer__make_if(t, cond, transform__Transformer__make_block_skip_scope_drops(t, accepted), conversion);
+	}
+	return conversion;
+}
+
+__v_option_transform__EnumFromInfo transform__Transformer__enum_from_info(transform__Transformer* t, i32 expr_id) {
 	if ((__v_int)(expr_id) < 0) {
-		return (__v_option_transform__EnumFromStringInfo){.ok = false};
+		return (__v_option_transform__EnumFromInfo){.ok = false};
 	}
 	flat__Node expr = (*(flat__Node*)array_get(t->a->nodes, (__v_int)(expr_id)));
 	if ((expr.kind != flat__NodeKind__call) || (expr.children_count < 2)) {
-		return (__v_option_transform__EnumFromStringInfo){.ok = false};
+		return (__v_option_transform__EnumFromInfo){.ok = false};
 	}
 	i32 fn_id = flat__FlatAst__child(t->a, &expr, 0);
 	flat__Node fn_node = (*(flat__Node*)array_get(t->a->nodes, (__v_int)(fn_id)));
 	if ((fn_node.kind != flat__NodeKind__selector) || !(string__eq(fn_node.value, _str_9009) || string__eq(fn_node.value, _str_13352)) || (fn_node.children_count == 0)) {
-		return (__v_option_transform__EnumFromStringInfo){.ok = false};
+		return (__v_option_transform__EnumFromInfo){.ok = false};
 	}
-	if (transform__Transformer__enum_from_string_call_uses_user_method(t, expr_id)) {
-		return (__v_option_transform__EnumFromStringInfo){.ok = false};
+	if (transform__Transformer__enum_from_call_uses_user_method(t, expr_id)) {
+		return (__v_option_transform__EnumFromInfo){.ok = false};
 	}
-	i32 enum_id = flat__FlatAst__child(t->a, &fn_node, 0);
-	__v_option_u32 __or_opt_0 = transform__Transformer__enum_type_from_node(t, enum_id);
-	u32 __or_val_1 = {0};
-	if (__or_opt_0.ok) {
-		__or_val_1 = __or_opt_0.value;
+	u32 checked_type = transform__Transformer__raw_checker_node_type(t, expr_id);
+	u32 checked_enum = transform__Transformer__optional_base_type(t, checked_type);
+	u32 __if_val_0 = {0};
+	if ((checked_enum != checked_type) && ({u32 __map_key_1 = checked_enum;
+	map__exists(&t->enum_types, &__map_key_1);})) {
+		__if_val_0 = checked_enum;
 	} else {
-		return (__v_option_transform__EnumFromStringInfo){.ok = false};
+		__v_option_u32 __or_opt_2 = transform__Transformer__enum_type_from_node(t, flat__FlatAst__child(t->a, &fn_node, 0));
+		u32 __or_val_3 = {0};
+		if (__or_opt_2.ok) {
+			__or_val_3 = __or_opt_2.value;
+		} else {
+			return (__v_option_transform__EnumFromInfo){.ok = false};
+		}
+		__if_val_0 = __or_val_3;
 	}
-	u32 enum_type_source_id = __or_val_1;
+	u32 enum_type_source_id = __if_val_0;
 	i32 arg_id = flat__FlatAst__child(t->a, &expr, 1);
 	flat__Node arg_node = (*(flat__Node*)array_get(t->a->nodes, (__v_int)(arg_id)));
-	u32 __if_val_2 = {0};
+	u32 __if_val_4 = {0};
 	if ((arg_node.kind == flat__NodeKind__string_literal) || (arg_node.kind == flat__NodeKind__string_interp)) {
-		__if_val_2 = flat__source_type_string;
+		__if_val_4 = flat__source_type_string;
 	} else {
-		__if_val_2 = transform__Transformer__trim_all_pointer_type(t, transform__Transformer__normalized_node_type(t, arg_id));
+		__if_val_4 = transform__Transformer__trim_all_pointer_type(t, transform__Transformer__normalized_node_type(t, arg_id));
 	}
-	u32 arg_type = __if_val_2;
+	u32 arg_type = __if_val_4;
 	if (t->validating_generic_spec && ((arg_type == (u32)(0)) || (arg_type == flat__source_type_unknown))) {
 		arg_type = transform__Transformer__trim_all_pointer_type(t, transform__Transformer__normalize_type_alias(t, transform__Transformer__specialized_expr_type_name(t, arg_id)));
 	}
-	if (string__eq(fn_node.value, _str_9009) && (arg_type != flat__source_type_string)) {
-		return (__v_option_transform__EnumFromStringInfo){.ok = false};
+	bool integer_input = string__eq(fn_node.value, _str_9009) && (transform__Transformer__is_integer_type_name(t, arg_type) || (arg_node.kind == flat__NodeKind__int_literal));
+	if (string__eq(fn_node.value, _str_9009) && (arg_type != flat__source_type_string) && !integer_input) {
+		return (__v_option_transform__EnumFromInfo){.ok = false};
 	}
-	u32 __map_key_5 = enum_type_source_id;
-	void* __map_ptr_6 = map__get_check(&t->enum_types, &__map_key_5);
-	Array __map_val_7 = {0};
-	if (__map_ptr_6 != NULL) {
-		__map_val_7 = *(Array*)(__map_ptr_6);
+	u32 __map_key_7 = enum_type_source_id;
+	void* __map_ptr_8 = map__get_check(&t->enum_types, &__map_key_7);
+	Array __map_val_9 = {0};
+	if (__map_ptr_8 != NULL) {
+		__map_val_9 = *(Array*)(__map_ptr_8);
 	} else {
-		return (__v_option_transform__EnumFromStringInfo){.ok = false};
+		return (__v_option_transform__EnumFromInfo){.ok = false};
 	}
-	Array fields = __map_val_7;
+	Array fields = __map_val_9;
 	if (fields.len == 0) {
-		return (__v_option_transform__EnumFromStringInfo){.ok = false};
+		return (__v_option_transform__EnumFromInfo){.ok = false};
 	}
-	return (__v_option_transform__EnumFromStringInfo){.ok = true, .value = (transform__EnumFromStringInfo){.enum_type = enum_type_source_id, .fields = array__clone(&fields), .arg_id = arg_id, .accept_empty = string__eq(fn_node.value, _str_9009) && transform__Transformer__is_flag_enum_type(t, enum_type_source_id), .is_result = string__eq(fn_node.value, _str_9009)}};
-	return (__v_option_transform__EnumFromStringInfo){.ok = true};
+	return (__v_option_transform__EnumFromInfo){.ok = true, .value = (transform__EnumFromInfo){.enum_type = enum_type_source_id, .fields = array__clone(&fields), .arg_id = arg_id, .integer_input = integer_input, .flag_enum = string__eq(fn_node.value, _str_9009) && transform__Transformer__is_flag_enum_type(t, enum_type_source_id), .is_result = string__eq(fn_node.value, _str_9009)}};
+	return (__v_option_transform__EnumFromInfo){.ok = true};
 }
 
-i32 transform__Transformer__enum_from_string_member_value(transform__Transformer* t, transform__EnumFromStringInfo info, transform__EnumValueMeta member) {
+i32 transform__Transformer__enum_from_member_value(transform__Transformer* t, transform__EnumFromInfo info, transform__EnumValueMeta member) {
 	if (member.value_from_c || (transform__Transformer__is_flag_enum_type(t, info.enum_type) && transform__Transformer__flag_enum_has_backing_type(t, info.enum_type))) {
-		return flat__FlatAst__add_node(t->a, (flat__Node){.kind = flat__NodeKind__enum_val, .value = ({ string __v3_internal_symbol_join_0[3]; __v3_internal_symbol_join_0[0] = transform__EnumFromStringInfo__enum_type_text(&info); __v3_internal_symbol_join_0[1] = _str_2; __v3_internal_symbol_join_0[2] = member.name; string_plus_many(3, __v3_internal_symbol_join_0); }), .typ = info.enum_type, .op = flat__Op__none});
+		return flat__FlatAst__add_node(t->a, (flat__Node){.kind = flat__NodeKind__enum_val, .value = ({ string __v3_internal_symbol_join_0[3]; __v3_internal_symbol_join_0[0] = transform__EnumFromInfo__enum_type_text(&info); __v3_internal_symbol_join_0[1] = _str_2; __v3_internal_symbol_join_0[2] = member.name; string_plus_many(3, __v3_internal_symbol_join_0); }), .typ = info.enum_type, .op = flat__Op__none});
 	}
 	return transform__Transformer__make_int_literal_typed(t, i64__str(member.value), info.enum_type);
 }
 
-Array transform__Transformer__enum_from_string_members(transform__Transformer* t, transform__EnumFromStringInfo info) {
+Array transform__Transformer__enum_from_members(transform__Transformer* t, transform__EnumFromInfo info) {
 	Array metas = transform__Transformer__comptime_enum_members(t, info.enum_type);
 	if (metas.len > 0) {
 		return metas;
@@ -354967,8 +355297,8 @@ bool transform__Transformer__escape_pointer_ident_is_stack_backed(transform__Tra
 	string current = name;
 	__v_int __in_lhs_0 = ptr_aliases.data->count + 1;
 	{
-		__v_int __discard_11266420260042425778_499982_499983 = 0;
-		for (; __discard_11266420260042425778_499982_499983 < __in_lhs_0; __discard_11266420260042425778_499982_499983++) {
+		__v_int __discard_11266420260042425778_500545_500546 = 0;
+		for (; __discard_11266420260042425778_500545_500546 < __in_lhs_0; __discard_11266420260042425778_500545_500546++) {
 			string __map_key_1 = current;
 			if (map__exists(&amp_ptrs, &__map_key_1)) {
 				return true;
@@ -357387,8 +357717,8 @@ bool transform__Transformer__expr_is_char_const(transform__Transformer* t, i32 i
 bool transform__Transformer__expr_is_in_option_none_branch(transform__Transformer* t, i32 id, string key) {
 	__v_int current = (__v_int)(id);
 	{
-		__v_int __discard_11266420260042425778_654610_654611 = 0;
-		for (; __discard_11266420260042425778_654610_654611 < 128; __discard_11266420260042425778_654610_654611++) {
+		__v_int __discard_11266420260042425778_655173_655174 = 0;
+		for (; __discard_11266420260042425778_655173_655174 < 128; __discard_11266420260042425778_655173_655174++) {
 			__v_int parent_id = transform__Transformer__source_parent_id(t, current);
 			if ((parent_id < 0) || (parent_id >= t->a->nodes.len)) {
 				return false;
@@ -366422,8 +366752,8 @@ __v_option_u32 transform__Transformer__generic_specialized_source_type_name(tran
 			if ((params.len == arg_ids.len) && transform__generic_specialized_type_matches_flat_name(clean_id, base, arg_ids)) {
 				u32 source_id = transform__generic_specialized_source_type_name_for_base(base, arg_ids);
 				{
-					__v_int __discard_14635170754755659319_356225_356226 = 0;
-					for (; __discard_14635170754755659319_356225_356226 < pointer_depth; __discard_14635170754755659319_356225_356226++) {
+					__v_int __discard_14635170754755659319_357042_357043 = 0;
+					for (; __discard_14635170754755659319_357042_357043 < pointer_depth; __discard_14635170754755659319_357042_357043++) {
 						source_id = flat__source_type_composition_one(flat__SourceTypeComposition__pointer, source_id);
 					}
 				}
@@ -366438,8 +366768,8 @@ __v_option_u32 transform__Transformer__generic_specialized_source_type_name(tran
 			if ((params.len == arg_ids.len) && transform__generic_specialized_type_matches_flat_name(clean_id, base, arg_ids)) {
 				u32 source_id = transform__generic_specialized_source_type_name_for_base(base, arg_ids);
 				{
-					__v_int __discard_14635170754755659319_356660_356661 = 0;
-					for (; __discard_14635170754755659319_356660_356661 < pointer_depth; __discard_14635170754755659319_356660_356661++) {
+					__v_int __discard_14635170754755659319_357477_357478 = 0;
+					for (; __discard_14635170754755659319_357477_357478 < pointer_depth; __discard_14635170754755659319_357477_357478++) {
 						source_id = flat__source_type_composition_one(flat__SourceTypeComposition__pointer, source_id);
 					}
 				}
@@ -371630,6 +371960,26 @@ u32 transform__Transformer__inherited_generic_arg_for_decl_module(transform__Tra
 	return transform__Transformer__generic_arg_for_decl_module(t, arg_id, module_name);
 }
 
+bool transform__Transformer__insert_call_param_types_decl_key(transform__Transformer* t, string key, __v_int idx, string file, string module_name) {
+	if (string__eq(key, _str_34)) {
+		return false;
+	}
+	string __map_key_0 = key;
+	if (!map__exists(&t->call_param_types_decl_index, &__map_key_0)) {
+		string __map_key_1 = key;
+		transform__FnParamDeclRef __map_val_2 = (transform__FnParamDeclRef){.idx = idx, .file = file, .module = module_name};
+		map__set(&t->call_param_types_decl_index, &__map_key_1, &__map_val_2);
+	}
+	string cname = transform__c_name(key);
+	if (!string__eq(cname, key) && ({string __map_key_3 = cname;
+	!map__exists(&t->call_param_types_decl_index, &__map_key_3);})) {
+		string __map_key_4 = cname;
+		transform__FnParamDeclRef __map_val_5 = (transform__FnParamDeclRef){.idx = idx, .file = file, .module = module_name};
+		map__set(&t->call_param_types_decl_index, &__map_key_4, &__map_val_5);
+	}
+	return true;
+}
+
 void transform__Transformer__install_fresh_worker_caches(transform__Transformer* w) {
 	w->alias_cache = (transform__AliasCache*)memdup(&(transform__AliasCache){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .recent_generation = 1, .module = _str_34, .file = _str_34, .optional_bases = new_map(sizeof(u32), sizeof(u32), map_hash_int_4, map_eq_int_4, map_clone_int_4, map_free_nop), .pointer_bases = new_map(sizeof(u32), sizeof(u32), map_hash_int_4, map_eq_int_4, map_clone_int_4, map_free_nop), .shared_bases = new_map(sizeof(u32), sizeof(u32), map_hash_int_4, map_eq_int_4, map_clone_int_4, map_free_nop), .variadic_arrays = new_map(sizeof(u32), sizeof(u32), map_hash_int_4, map_eq_int_4, map_clone_int_4, map_free_nop), .entries = new_map(sizeof(u32), sizeof(u32), map_hash_int_4, map_eq_int_4, map_clone_int_4, map_free_nop)}, sizeof(transform__AliasCache));
 	w->sum_cache = (transform__AliasCache*)memdup(&(transform__AliasCache){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .recent_generation = 1, .module = _str_34, .file = _str_34, .optional_bases = new_map(sizeof(u32), sizeof(u32), map_hash_int_4, map_eq_int_4, map_clone_int_4, map_free_nop), .pointer_bases = new_map(sizeof(u32), sizeof(u32), map_hash_int_4, map_eq_int_4, map_clone_int_4, map_free_nop), .shared_bases = new_map(sizeof(u32), sizeof(u32), map_hash_int_4, map_eq_int_4, map_clone_int_4, map_free_nop), .variadic_arrays = new_map(sizeof(u32), sizeof(u32), map_hash_int_4, map_eq_int_4, map_clone_int_4, map_free_nop), .entries = new_map(sizeof(u32), sizeof(u32), map_hash_int_4, map_eq_int_4, map_clone_int_4, map_free_nop)}, sizeof(transform__AliasCache));
@@ -373613,7 +373963,7 @@ bool transform__Transformer__is_channel_receive_or_expr(transform__Transformer* 
 	} else {
 		return false;
 	}
-	transform__ChannelReceiveInfo __discard_6766304882028749624_12595_12596 = __or_val_1;
+	transform__ChannelReceiveInfo __discard_6766304882028749624_12588_12589 = __or_val_1;
 	return true;
 }
 
@@ -373672,18 +374022,18 @@ bool transform__Transformer__is_empty_map_init(transform__Transformer* t, i32 id
 	return (node.kind == flat__NodeKind__map_init) && (node.children_count == 0);
 }
 
-bool transform__Transformer__is_enum_from_string_or_expr(transform__Transformer* t, flat__Node node) {
+bool transform__Transformer__is_enum_from_or_expr(transform__Transformer* t, flat__Node node) {
 	if ((node.kind != flat__NodeKind__or_expr) || (node.children_count < 2)) {
 		return false;
 	}
-	__v_option_transform__EnumFromStringInfo __or_opt_0 = transform__Transformer__enum_from_string_info(t, flat__FlatAst__child(t->a, &node, 0));
-	transform__EnumFromStringInfo __or_val_1 = {0};
+	__v_option_transform__EnumFromInfo __or_opt_0 = transform__Transformer__enum_from_info(t, flat__FlatAst__child(t->a, &node, 0));
+	transform__EnumFromInfo __or_val_1 = {0};
 	if (__or_opt_0.ok) {
 		__or_val_1 = __or_opt_0.value;
 	} else {
 		return false;
 	}
-	transform__EnumFromStringInfo __discard_6766304882028749624_28367_28368 = __or_val_1;
+	transform__EnumFromInfo __discard_6766304882028749624_28737_28738 = __or_val_1;
 	return true;
 }
 
@@ -374432,7 +374782,7 @@ bool transform__Transformer__is_string_slice_or_expr(transform__Transformer* t, 
 	} else {
 		return false;
 	}
-	transform__StringSliceInfo __discard_6766304882028749624_8139_8140 = __or_val_1;
+	transform__StringSliceInfo __discard_6766304882028749624_8132_8133 = __or_val_1;
 	return true;
 }
 
@@ -376421,8 +376771,8 @@ __v_option_transform__LocalBindingFlags transform__Transformer__local_binding_fl
 	__v_int cursor = (__v_int)(before);
 	bool found_fn_scope = false;
 	{
-		__v_int __discard_11266420260042425778_843117_843118 = 0;
-		for (; __discard_11266420260042425778_843117_843118 < t->a->nodes.len; __discard_11266420260042425778_843117_843118++) {
+		__v_int __discard_11266420260042425778_843680_843681 = 0;
+		for (; __discard_11266420260042425778_843680_843681 < t->a->nodes.len; __discard_11266420260042425778_843680_843681++) {
 			__v_int parent_id = transform__Transformer__source_parent_id(t, cursor);
 			if (parent_id < 0) {
 				break;
@@ -384564,8 +384914,8 @@ i32 transform__Transformer__lower_runtime_channel_close(transform__Transformer* 
 	i32 fn_expr = transform__Transformer__make_selector(t, transform__Transformer__make_ident(t, _str_1018), _str_8868, (u32)(0));
 	i32 receiver = transform__Transformer__transform_expr(t, base_id);
 	{
-		__v_int __discard_14635170754755659319_543112_543113 = 0;
-		for (; __discard_14635170754755659319_543112_543113 < ptr_depth; __discard_14635170754755659319_543112_543113++) {
+		__v_int __discard_14635170754755659319_543929_543930 = 0;
+		for (; __discard_14635170754755659319_543929_543930 < ptr_depth; __discard_14635170754755659319_543929_543930++) {
 			receiver = transform__Transformer__make_prefix(t, flat__Op__mul, receiver);
 		}
 	}
@@ -392105,7 +392455,7 @@ __v_option_i32 transform__Transformer__match_branch_multi_return_expr(transform_
 	} else {
 		return (__v_option_i32){.ok = false};
 	}
-	Array __discard_11266420260042425778_821533_821534 = __or_val_1;
+	Array __discard_11266420260042425778_822096_822097 = __or_val_1;
 	return (__v_option_i32){.ok = true, .value = expr_id};
 	return (__v_option_i32){.ok = true};
 }
@@ -392573,8 +392923,8 @@ Array transform__Transformer__match_holding_fns(transform__Transformer* t) {
 			__v_int cursor = idx;
 			__v_int __in_lhs_1 = (__v_int)(((__v_int)(			1)) << (16));
 			{
-				__v_int __discard_11266420260042425778_1203807_1203808 = 0;
-				for (; __discard_11266420260042425778_1203807_1203808 < __in_lhs_1; __discard_11266420260042425778_1203807_1203808++) {
+				__v_int __discard_11266420260042425778_1204356_1204357 = 0;
+				for (; __discard_11266420260042425778_1204356_1204357 < __in_lhs_1; __discard_11266420260042425778_1204356_1204357++) {
 					cursor = (__v_int)((*((i32*)((t->source_parent_ids).data) + (cursor))));
 					if ((cursor < 0) || (cursor >= covered)) {
 						break;
@@ -395913,7 +396263,7 @@ __v_option_i32 transform__Transformer__multi_if_branch_multi_return_expr(transfo
 	} else {
 		return (__v_option_i32){.ok = false};
 	}
-	Array __discard_11266420260042425778_827409_827410 = __or_val_1;
+	Array __discard_11266420260042425778_827972_827973 = __or_val_1;
 	return (__v_option_i32){.ok = true, .value = expr_id};
 	return (__v_option_i32){.ok = true};
 }
@@ -396862,27 +397212,27 @@ transform__LateScanGate* transform__Transformer__new_late_scan_gate(transform__T
 		bool __map_val_3 = true;
 		map__set(&tails, &__map_key_2, &__map_val_3);
 	}
-	map receiver_expands = new_map(sizeof(string), sizeof(bool), map_hash_string, map_eq_string, map_clone_string, map_free_string);
+	transform__LateScanReceiverMemo receivers = (transform__LateScanReceiverMemo){.last = _str_34, .expands = new_map(sizeof(string), sizeof(bool), map_hash_string, map_eq_string, map_clone_string, map_free_string)};
 	for (int __mi_2 = 0; __mi_2 < (	t->fn_ret_types.ids).data->key_values.len; __mi_2++) {
 		if ((	t->fn_ret_types.ids).data->key_values.all_deleted && (	t->fn_ret_types.ids).data->key_values.all_deleted[__mi_2]) continue;
 		string name = *(string*)((	t->fn_ret_types.ids).data->key_values.keys + __mi_2 * (	t->fn_ret_types.ids).data->key_values.key_bytes);
 		name = string__clone(name);
 		u32 _ = *(u32*)((	t->fn_ret_types.ids).data->key_values.values + __mi_2 * (	t->fn_ret_types.ids).data->key_values.value_bytes);
-		transform__Transformer__add_late_scan_interface_tail(t, name, &tails, &receiver_expands);
+		transform__Transformer__add_late_scan_interface_tail(t, name, &tails, &receivers);
 	}
 	for (int __mi_3 = 0; __mi_3 < (	t->tc->fn_ret_types).data->key_values.len; __mi_3++) {
 		if ((	t->tc->fn_ret_types).data->key_values.all_deleted && (	t->tc->fn_ret_types).data->key_values.all_deleted[__mi_3]) continue;
 		string name = *(string*)((	t->tc->fn_ret_types).data->key_values.keys + __mi_3 * (	t->tc->fn_ret_types).data->key_values.key_bytes);
 		name = string__clone(name);
 		types__Type _ = *(types__Type*)((	t->tc->fn_ret_types).data->key_values.values + __mi_3 * (	t->tc->fn_ret_types).data->key_values.value_bytes);
-		transform__Transformer__add_late_scan_interface_tail(t, name, &tails, &receiver_expands);
+		transform__Transformer__add_late_scan_interface_tail(t, name, &tails, &receivers);
 	}
 	for (int __mi_4 = 0; __mi_4 < (	t->tc->fn_param_types).data->key_values.len; __mi_4++) {
 		if ((	t->tc->fn_param_types).data->key_values.all_deleted && (	t->tc->fn_param_types).data->key_values.all_deleted[__mi_4]) continue;
 		string name = *(string*)((	t->tc->fn_param_types).data->key_values.keys + __mi_4 * (	t->tc->fn_param_types).data->key_values.key_bytes);
 		name = string__clone(name);
 		Array _ = *(Array*)((	t->tc->fn_param_types).data->key_values.values + __mi_4 * (	t->tc->fn_param_types).data->key_values.value_bytes);
-		transform__Transformer__add_late_scan_interface_tail(t, name, &tails, &receiver_expands);
+		transform__Transformer__add_late_scan_interface_tail(t, name, &tails, &receivers);
 	}
 	return (transform__LateScanGate*)memdup(&(transform__LateScanGate){.tails = tails, .candidate_names = (void*)(candidate_names), .operator_fns = t->used_struct_operator_fns.data->count, .fn_ret_types = t->fn_ret_types.ids.data->count, .tc_fn_ret_types = t->tc->fn_ret_types.data->count, .tc_fn_param_types = t->tc->fn_param_types.data->count, .interface_names = t->tc->interface_names.data->count, .type_aliases = t->tc->type_aliases.ids.data->count, .type_alias_suffixes = t->type_alias_suffixes.data->count}, sizeof(transform__LateScanGate));
 }
@@ -404099,8 +404449,8 @@ u32 transform__Transformer__raw_decl_type_for_rhs(transform__Transformer* t, i32
 				u32 qualified = qname;
 				__v_int __in_lhs_2 = flat__SourceTypeSyntax__pointer_depth(syntax);
 				{
-					__v_int __discard_11266420260042425778_1160562_1160563 = 0;
-					for (; __discard_11266420260042425778_1160562_1160563 < __in_lhs_2; __discard_11266420260042425778_1160562_1160563++) {
+					__v_int __discard_11266420260042425778_1161111_1161112 = 0;
+					for (; __discard_11266420260042425778_1161111_1161112 < __in_lhs_2; __discard_11266420260042425778_1161111_1161112++) {
 						qualified = flat__source_type_composition_one(flat__SourceTypeComposition__pointer, qualified);
 					}
 				}
@@ -415396,7 +415746,7 @@ bool transform__Transformer__runtime_type_metadata_call_expands(transform__Trans
 	if (node.kind != flat__NodeKind__call) {
 		return false;
 	}
-	__v_option_transform__EnumFromStringInfo __if_guard_0 = transform__Transformer__enum_from_string_info(t, id);
+	__v_option_transform__EnumFromInfo __if_guard_0 = transform__Transformer__enum_from_info(t, id);
 	if (__if_guard_0.ok) {
 		return true;
 	}
@@ -416401,8 +416751,8 @@ bool transform__Transformer__scan_escaping_amp_ptrs(transform__Transformer* t, A
 	}
 	__v_int __in_lhs_9 = (ptr_aliases.data->count + method_value_receivers.data->count) + closure_capture_aliases.data->count;
 	{
-		__v_int __discard_11266420260042425778_356794_356795 = 0;
-		for (; __discard_11266420260042425778_356794_356795 < __in_lhs_9; __discard_11266420260042425778_356794_356795++) {
+		__v_int __discard_11266420260042425778_357357_357358 = 0;
+		for (; __discard_11266420260042425778_357357_357358 < __in_lhs_9; __discard_11266420260042425778_357357_357358++) {
 			bool changed = false;
 			for (int __mi_0 = 0; __mi_0 < (			ptr_aliases).data->key_values.len; __mi_0++) {
 				if ((			ptr_aliases).data->key_values.all_deleted && (			ptr_aliases).data->key_values.all_deleted[__mi_0]) continue;
@@ -416482,8 +416832,8 @@ bool transform__Transformer__scan_escaping_amp_ptrs(transform__Transformer* t, A
 		}
 	}
 	{
-		__v_int __discard_11266420260042425778_357704_357705 = 0;
-		for (; __discard_11266420260042425778_357704_357705 < reference_backing_sources.data->count; __discard_11266420260042425778_357704_357705++) {
+		__v_int __discard_11266420260042425778_358267_358268 = 0;
+		for (; __discard_11266420260042425778_358267_358268 < reference_backing_sources.data->count; __discard_11266420260042425778_358267_358268++) {
 			bool changed = false;
 			for (int __mi_4 = 0; __mi_4 < (			reference_backing_sources).data->key_values.len; __mi_4++) {
 				if ((			reference_backing_sources).data->key_values.all_deleted && (			reference_backing_sources).data->key_values.all_deleted[__mi_4]) continue;
@@ -419510,8 +419860,8 @@ u32 transform__Transformer__source_enum_elem_type(transform__Transformer* t, str
 		u32 resolved_source_id = __if_guard_1.value;
 		u32 result_id = resolved_source_id;
 		{
-			__v_int __discard_14635170754755659319_258604_258605 = 0;
-			for (; __discard_14635170754755659319_258604_258605 < dimensions; __discard_14635170754755659319_258604_258605++) {
+			__v_int __discard_14635170754755659319_259428_259429 = 0;
+			for (; __discard_14635170754755659319_259428_259429 < dimensions; __discard_14635170754755659319_259428_259429++) {
 				result_id = flat__source_type_composition_one(flat__SourceTypeComposition__array, result_id);
 			}
 		}
@@ -430482,8 +430832,8 @@ __v_option_i32 transform__Transformer__transform_array_value_for_type(transform_
 	int expected_shape = flat__source_type_shape(expected_type_id);
 	if (!((expected_shape & 2048) != 0)) {
 		{
-			__v_int __discard_11266420260042425778_724383_724384 = 0;
-			for (; __discard_11266420260042425778_724383_724384 < 8; __discard_11266420260042425778_724383_724384++) {
+			__v_int __discard_11266420260042425778_724946_724947 = 0;
+			for (; __discard_11266420260042425778_724946_724947 < 8; __discard_11266420260042425778_724946_724947++) {
 				u32 next = transform__Transformer__normalize_type_alias(t, expected_type_id);
 				if (next == expected_type_id) {
 					return (__v_option_i32){.ok = false};
@@ -434793,80 +435143,64 @@ __v_option_i32 transform__Transformer__transform_empty_array_init_for_type(trans
 	return (__v_option_i32){.ok = true};
 }
 
-i32 transform__Transformer__transform_enum_from_string_or_expr(transform__Transformer* t, i32 id, flat__Node node) {
+i32 transform__Transformer__transform_enum_from_or_expr(transform__Transformer* t, i32 id, flat__Node node) {
 	if (node.children_count < 2) {
 		return id;
 	}
 	i32 expr_id = flat__FlatAst__child(t->a, &node, 0);
 	i32 body_id = flat__FlatAst__child(t->a, &node, 1);
-	__v_option_transform__EnumFromStringInfo __or_opt_0 = transform__Transformer__enum_from_string_info(t, expr_id);
-	transform__EnumFromStringInfo __or_val_1 = {0};
+	__v_option_transform__EnumFromInfo __or_opt_0 = transform__Transformer__enum_from_info(t, expr_id);
+	transform__EnumFromInfo __or_val_1 = {0};
 	if (__or_opt_0.ok) {
 		__or_val_1 = __or_opt_0.value;
 	} else {
 		return id;
 	}
-	transform__EnumFromStringInfo info = __or_val_1;
-	Array members = transform__Transformer__enum_from_string_members(t, info);
+	transform__EnumFromInfo info = __or_val_1;
+	Array members = transform__Transformer__enum_from_members(t, info);
 	if (members.len == 0) {
 		return id;
 	}
-	string str_name = transform__Transformer__new_temp(t, _str_15440);
+	string arg_name = transform__Transformer__new_temp(t, _str_15440);
 	string val_name = transform__Transformer__new_temp(t, _str_15441);
 	Array outer_pending = array__clone(&t->pending_stmts);
 	array__clear(&t->pending_stmts);
-	i32 arg_expr = transform__Transformer__transform_expr(t, info.arg_id);
+	i32 arg_expr = transform__Transformer__transform_value_operand(t, info.arg_id);
 	Array prelude = __new_array_noscan(0, 0, sizeof(i32));
 	transform__Transformer__drain_pending(t, &prelude);
-	i32 __arr_val_2 = transform__Transformer__make_decl_assign_typed(t, str_name, arg_expr, flat__source_type_string);
-	{ Array* __v3_internal_symbol_scalar_push_base_0 = &prelude; i32 __v3_internal_symbol_scalar_push_value_0 = __arr_val_2; if (__v3_internal_symbol_scalar_push_base_0->len >= 0 && __v3_internal_symbol_scalar_push_base_0->len < __v3_internal_symbol_scalar_push_base_0->cap && !(__v3_internal_symbol_scalar_push_base_0->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_0->data)[__v3_internal_symbol_scalar_push_base_0->len] = __v3_internal_symbol_scalar_push_value_0; __v3_internal_symbol_scalar_push_base_0->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_0, &__v3_internal_symbol_scalar_push_value_0); } }
-	i32 __arr_val_3 = transform__Transformer__make_decl_assign_typed(t, val_name, transform__Transformer__zero_value_for_type(t, info.enum_type), info.enum_type);
-	{ Array* __v3_internal_symbol_scalar_push_base_1 = &prelude; i32 __v3_internal_symbol_scalar_push_value_1 = __arr_val_3; if (__v3_internal_symbol_scalar_push_base_1->len >= 0 && __v3_internal_symbol_scalar_push_base_1->len < __v3_internal_symbol_scalar_push_base_1->cap && !(__v3_internal_symbol_scalar_push_base_1->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_1->data)[__v3_internal_symbol_scalar_push_base_1->len] = __v3_internal_symbol_scalar_push_value_1; __v3_internal_symbol_scalar_push_base_1->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_1, &__v3_internal_symbol_scalar_push_value_1); } }
-	i32 __if_val_4 = {0};
-	if (info.is_result) {
-		Array __arr_lit_5 = __new_array_noscan(0, 1, sizeof(i32));
-		i32 __arr_val_6 = transform__Transformer__make_string_literal(t, _str_9012);
-		{ Array* __v3_internal_symbol_scalar_push_base_2 = &__arr_lit_5; i32 __v3_internal_symbol_scalar_push_value_2 = __arr_val_6; if (__v3_internal_symbol_scalar_push_base_2->len >= 0 && __v3_internal_symbol_scalar_push_base_2->len < __v3_internal_symbol_scalar_push_base_2->cap && !(__v3_internal_symbol_scalar_push_base_2->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_2->data)[__v3_internal_symbol_scalar_push_base_2->len] = __v3_internal_symbol_scalar_push_value_2; __v3_internal_symbol_scalar_push_base_2->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_2, &__v3_internal_symbol_scalar_push_value_2); } }
-		__if_val_4 = transform__Transformer__make_call_typed(t, _str_46, __arr_lit_5, flat__source_type_id(_str_1698));
+	if (info.integer_input) {
+		u32 typ = flat__source_type_u64;
+		i32 __arr_val_2 = transform__Transformer__make_decl_assign_typed(t, arg_name, transform__Transformer__make_cast(t, typ, arg_expr, typ), typ);
+		{ Array* __v3_internal_symbol_scalar_push_base_0 = &prelude; i32 __v3_internal_symbol_scalar_push_value_0 = __arr_val_2; if (__v3_internal_symbol_scalar_push_base_0->len >= 0 && __v3_internal_symbol_scalar_push_base_0->len < __v3_internal_symbol_scalar_push_base_0->cap && !(__v3_internal_symbol_scalar_push_base_0->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_0->data)[__v3_internal_symbol_scalar_push_base_0->len] = __v3_internal_symbol_scalar_push_value_0; __v3_internal_symbol_scalar_push_base_0->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_0, &__v3_internal_symbol_scalar_push_value_0); } }
 	} else {
-		__if_val_4 = flat__empty_node;
+		i32 __arr_val_3 = transform__Transformer__make_decl_assign_typed(t, arg_name, arg_expr, flat__source_type_string);
+		{ Array* __v3_internal_symbol_scalar_push_base_1 = &prelude; i32 __v3_internal_symbol_scalar_push_value_1 = __arr_val_3; if (__v3_internal_symbol_scalar_push_base_1->len >= 0 && __v3_internal_symbol_scalar_push_base_1->len < __v3_internal_symbol_scalar_push_base_1->cap && !(__v3_internal_symbol_scalar_push_base_1->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_1->data)[__v3_internal_symbol_scalar_push_base_1->len] = __v3_internal_symbol_scalar_push_value_1; __v3_internal_symbol_scalar_push_base_1->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_1, &__v3_internal_symbol_scalar_push_value_1); } }
 	}
-	i32 failure = __if_val_4;
-	i32 else_block = transform__Transformer__make_block(t, transform__Transformer__lower_or_body_to_stmts_with_err_expr(t, body_id, val_name, info.enum_type, node.value, failure));
-	{
-		__v_int i = members.len - 1;
-		for (; i >= 0; i--) {
-			Array __arr_lit_7 = __new_array_noscan(0, 2, sizeof(i32));
-			i32 __arr_val_8 = transform__Transformer__make_ident(t, str_name);
-			{ Array* __v3_internal_symbol_scalar_push_base_3 = &__arr_lit_7; i32 __v3_internal_symbol_scalar_push_value_3 = __arr_val_8; if (__v3_internal_symbol_scalar_push_base_3->len >= 0 && __v3_internal_symbol_scalar_push_base_3->len < __v3_internal_symbol_scalar_push_base_3->cap && !(__v3_internal_symbol_scalar_push_base_3->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_3->data)[__v3_internal_symbol_scalar_push_base_3->len] = __v3_internal_symbol_scalar_push_value_3; __v3_internal_symbol_scalar_push_base_3->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_3, &__v3_internal_symbol_scalar_push_value_3); } }
-			i32 __arr_val_9 = transform__Transformer__make_string_literal(t, ((*(transform__EnumValueMeta*)array_get(members, i))).name);
-			{ Array* __v3_internal_symbol_scalar_push_base_4 = &__arr_lit_7; i32 __v3_internal_symbol_scalar_push_value_4 = __arr_val_9; if (__v3_internal_symbol_scalar_push_base_4->len >= 0 && __v3_internal_symbol_scalar_push_base_4->len < __v3_internal_symbol_scalar_push_base_4->cap && !(__v3_internal_symbol_scalar_push_base_4->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_4->data)[__v3_internal_symbol_scalar_push_base_4->len] = __v3_internal_symbol_scalar_push_value_4; __v3_internal_symbol_scalar_push_base_4->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_4, &__v3_internal_symbol_scalar_push_value_4); } }
-			i32 cond = transform__Transformer__make_call_typed(t, _str_8856, __arr_lit_7, flat__source_type_bool);
-			i32 assign = transform__Transformer__make_assign(t, transform__Transformer__make_ident(t, val_name), transform__Transformer__enum_from_string_member_value(t, info, (*(transform__EnumValueMeta*)array_get(members, i))));
-			i32 then_block = transform__Transformer__make_block(t, new_array_from_c_array_noscan(1, 1, sizeof(i32), (i32[1]){assign}));
-			else_block = transform__Transformer__make_if(t, cond, then_block, else_block);
-		}
+	i32 __arr_val_4 = transform__Transformer__make_decl_assign_typed(t, val_name, transform__Transformer__zero_value_for_type(t, info.enum_type), info.enum_type);
+	{ Array* __v3_internal_symbol_scalar_push_base_2 = &prelude; i32 __v3_internal_symbol_scalar_push_value_2 = __arr_val_4; if (__v3_internal_symbol_scalar_push_base_2->len >= 0 && __v3_internal_symbol_scalar_push_base_2->len < __v3_internal_symbol_scalar_push_base_2->cap && !(__v3_internal_symbol_scalar_push_base_2->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_2->data)[__v3_internal_symbol_scalar_push_base_2->len] = __v3_internal_symbol_scalar_push_value_2; __v3_internal_symbol_scalar_push_base_2->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_2, &__v3_internal_symbol_scalar_push_value_2); } }
+	i32 __if_val_5 = {0};
+	if (info.is_result) {
+		Array __arr_lit_6 = __new_array_noscan(0, 1, sizeof(i32));
+		i32 __arr_val_7 = transform__Transformer__make_string_literal(t, _str_9012);
+		{ Array* __v3_internal_symbol_scalar_push_base_3 = &__arr_lit_6; i32 __v3_internal_symbol_scalar_push_value_3 = __arr_val_7; if (__v3_internal_symbol_scalar_push_base_3->len >= 0 && __v3_internal_symbol_scalar_push_base_3->len < __v3_internal_symbol_scalar_push_base_3->cap && !(__v3_internal_symbol_scalar_push_base_3->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_3->data)[__v3_internal_symbol_scalar_push_base_3->len] = __v3_internal_symbol_scalar_push_value_3; __v3_internal_symbol_scalar_push_base_3->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_3, &__v3_internal_symbol_scalar_push_value_3); } }
+		__if_val_5 = transform__Transformer__make_call_typed(t, _str_46, __arr_lit_6, flat__source_type_id(_str_1698));
+	} else {
+		__if_val_5 = flat__empty_node;
 	}
-	if (info.accept_empty) {
-		Array __arr_lit_10 = __new_array_noscan(0, 2, sizeof(i32));
-		i32 __arr_val_11 = transform__Transformer__make_ident(t, str_name);
-		{ Array* __v3_internal_symbol_scalar_push_base_5 = &__arr_lit_10; i32 __v3_internal_symbol_scalar_push_value_5 = __arr_val_11; if (__v3_internal_symbol_scalar_push_base_5->len >= 0 && __v3_internal_symbol_scalar_push_base_5->len < __v3_internal_symbol_scalar_push_base_5->cap && !(__v3_internal_symbol_scalar_push_base_5->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_5->data)[__v3_internal_symbol_scalar_push_base_5->len] = __v3_internal_symbol_scalar_push_value_5; __v3_internal_symbol_scalar_push_base_5->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_5, &__v3_internal_symbol_scalar_push_value_5); } }
-		i32 __arr_val_12 = transform__Transformer__make_string_literal(t, _str_34);
-		{ Array* __v3_internal_symbol_scalar_push_base_6 = &__arr_lit_10; i32 __v3_internal_symbol_scalar_push_value_6 = __arr_val_12; if (__v3_internal_symbol_scalar_push_base_6->len >= 0 && __v3_internal_symbol_scalar_push_base_6->len < __v3_internal_symbol_scalar_push_base_6->cap && !(__v3_internal_symbol_scalar_push_base_6->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_6->data)[__v3_internal_symbol_scalar_push_base_6->len] = __v3_internal_symbol_scalar_push_value_6; __v3_internal_symbol_scalar_push_base_6->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_6, &__v3_internal_symbol_scalar_push_value_6); } }
-		i32 cond = transform__Transformer__make_call_typed(t, _str_8856, __arr_lit_10, flat__source_type_bool);
-		else_block = transform__Transformer__make_if(t, cond, transform__Transformer__make_block(t, __new_array_noscan(0, 0, sizeof(i32))), else_block);
-	}
+	i32 failure = __if_val_5;
+	i32 else_block = transform__Transformer__make_or_else_block(t, node.value, transform__Transformer__lower_or_body_to_stmts_with_err_expr(t, body_id, val_name, info.enum_type, node.value, failure));
+	i32 conversion = transform__Transformer__enum_from_conversion(t, info, members, arg_name, val_name, _str_34, else_block);
 	t->pending_stmts = outer_pending;
 	{
-		__v_int __for_idx_13 = 0;
-		for (; __for_idx_13 < prelude.len; __for_idx_13++) {
-			i32 stmt = *(i32*)(array_get(prelude, __for_idx_13));
-			i32 __arr_val_14 = stmt;
-			{ Array* __v3_internal_symbol_scalar_push_base_7 = &t->pending_stmts; i32 __v3_internal_symbol_scalar_push_value_7 = __arr_val_14; if (__v3_internal_symbol_scalar_push_base_7->len >= 0 && __v3_internal_symbol_scalar_push_base_7->len < __v3_internal_symbol_scalar_push_base_7->cap && !(__v3_internal_symbol_scalar_push_base_7->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_7->data)[__v3_internal_symbol_scalar_push_base_7->len] = __v3_internal_symbol_scalar_push_value_7; __v3_internal_symbol_scalar_push_base_7->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_7, &__v3_internal_symbol_scalar_push_value_7); } }
+		__v_int __for_idx_8 = 0;
+		for (; __for_idx_8 < prelude.len; __for_idx_8++) {
+			i32 stmt = *(i32*)(array_get(prelude, __for_idx_8));
+			i32 __arr_val_9 = stmt;
+			{ Array* __v3_internal_symbol_scalar_push_base_4 = &t->pending_stmts; i32 __v3_internal_symbol_scalar_push_value_4 = __arr_val_9; if (__v3_internal_symbol_scalar_push_base_4->len >= 0 && __v3_internal_symbol_scalar_push_base_4->len < __v3_internal_symbol_scalar_push_base_4->cap && !(__v3_internal_symbol_scalar_push_base_4->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_4->data)[__v3_internal_symbol_scalar_push_base_4->len] = __v3_internal_symbol_scalar_push_value_4; __v3_internal_symbol_scalar_push_base_4->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_4, &__v3_internal_symbol_scalar_push_value_4); } }
 		}
 	}
-	i32 __arr_val_15 = else_block;
-	{ Array* __v3_internal_symbol_scalar_push_base_8 = &t->pending_stmts; i32 __v3_internal_symbol_scalar_push_value_8 = __arr_val_15; if (__v3_internal_symbol_scalar_push_base_8->len >= 0 && __v3_internal_symbol_scalar_push_base_8->len < __v3_internal_symbol_scalar_push_base_8->cap && !(__v3_internal_symbol_scalar_push_base_8->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_8->data)[__v3_internal_symbol_scalar_push_base_8->len] = __v3_internal_symbol_scalar_push_value_8; __v3_internal_symbol_scalar_push_base_8->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_8, &__v3_internal_symbol_scalar_push_value_8); } }
+	i32 __arr_val_10 = conversion;
+	{ Array* __v3_internal_symbol_scalar_push_base_5 = &t->pending_stmts; i32 __v3_internal_symbol_scalar_push_value_5 = __arr_val_10; if (__v3_internal_symbol_scalar_push_base_5->len >= 0 && __v3_internal_symbol_scalar_push_base_5->len < __v3_internal_symbol_scalar_push_base_5->cap && !(__v3_internal_symbol_scalar_push_base_5->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_5->data)[__v3_internal_symbol_scalar_push_base_5->len] = __v3_internal_symbol_scalar_push_value_5; __v3_internal_symbol_scalar_push_base_5->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_5, &__v3_internal_symbol_scalar_push_value_5); } }
 	return transform__Transformer__make_ident(t, val_name);
 }
 
@@ -441550,8 +441884,8 @@ i32 transform__Transformer__transform_or_expr(transform__Transformer* t, i32 id,
 		i32 sql_aggregate = __if_guard_2.value;
 		return sql_aggregate;
 	}
-	if (transform__Transformer__is_enum_from_string_or_expr(t, node)) {
-		return transform__Transformer__transform_enum_from_string_or_expr(t, id, node);
+	if (transform__Transformer__is_enum_from_or_expr(t, node)) {
+		return transform__Transformer__transform_enum_from_or_expr(t, id, node);
 	}
 	if (transform__Transformer__is_array_index_or_expr(t, node)) {
 		return transform__Transformer__transform_array_index_or_expr(t, id, node);
@@ -445373,7 +445707,7 @@ i32 transform__Transformer__transform_struct_init(transform__Transformer* t, i32
 			} else {
 				return transform__Transformer__transform_struct_fields(t, id, node);
 			}
-			transform__StructInfo __discard_11266420260042425778_958437_958438 = __or_val_6;
+			transform__StructInfo __discard_11266420260042425778_959000_959001 = __or_val_6;
 			if (node.children_count == 0) {
 				return transform__Transformer__make_optional_none(t, optional_target_source_id);
 			}
@@ -448641,7 +448975,7 @@ __v_option_i32 transform__Transformer__try_lower_builtin_call(transform__Transfo
 			__if_val_16 = (u32)(0);
 		}
 		u32 specialized_enum_type = (__if_val_16);
-		__v_option_i32 __if_guard_19 = transform__Transformer__try_lower_enum_from_string_call(t, _id, node);
+		__v_option_i32 __if_guard_19 = transform__Transformer__try_lower_enum_from_call(t, _id, node);
 		if (__if_guard_19.ok) {
 			i32 enum_call = __if_guard_19.value;
 			return (__v_option_i32){.ok = true, .value = enum_call};
@@ -448931,20 +449265,20 @@ __v_option_Array transform__Transformer__try_lower_discarded_spawn_assign(transf
 	return (__v_option_Array){.ok = true};
 }
 
-__v_option_i32 transform__Transformer__try_lower_enum_from_string_call(transform__Transformer* t, i32 call_id, flat__Node _node) {
-	__v_option_transform__EnumFromStringInfo __or_opt_0 = transform__Transformer__enum_from_string_info(t, call_id);
-	transform__EnumFromStringInfo __or_val_1 = {0};
+__v_option_i32 transform__Transformer__try_lower_enum_from_call(transform__Transformer* t, i32 call_id, flat__Node _node) {
+	__v_option_transform__EnumFromInfo __or_opt_0 = transform__Transformer__enum_from_info(t, call_id);
+	transform__EnumFromInfo __or_val_1 = {0};
 	if (__or_opt_0.ok) {
 		__or_val_1 = __or_opt_0.value;
 	} else {
 		return (__v_option_i32){.ok = false};
 	}
-	transform__EnumFromStringInfo info = __or_val_1;
-	Array members = transform__Transformer__enum_from_string_members(t, info);
+	transform__EnumFromInfo info = __or_val_1;
+	Array members = transform__Transformer__enum_from_members(t, info);
 	if (members.len == 0) {
 		return (__v_option_i32){.ok = false};
 	}
-	string str_name = transform__Transformer__new_temp(t, _str_15440);
+	string arg_name = transform__Transformer__new_temp(t, _str_15440);
 	string val_name = transform__Transformer__new_temp(t, _str_15441);
 	string ok_name = transform__Transformer__new_temp(t, _str_15442);
 	u32 __if_val_2 = {0};
@@ -448956,70 +449290,52 @@ __v_option_i32 transform__Transformer__try_lower_enum_from_string_call(transform
 	u32 optional_type = (__if_val_2);
 	Array outer_pending = array__clone(&t->pending_stmts);
 	array__clear(&t->pending_stmts);
-	i32 arg_expr = transform__Transformer__transform_expr(t, info.arg_id);
+	i32 arg_expr = transform__Transformer__transform_value_operand(t, info.arg_id);
 	Array prelude = __new_array_noscan(0, 0, sizeof(i32));
 	transform__Transformer__drain_pending(t, &prelude);
-	i32 __arr_val_3 = transform__Transformer__make_decl_assign_typed(t, str_name, arg_expr, flat__source_type_string);
-	{ Array* __v3_internal_symbol_scalar_push_base_0 = &prelude; i32 __v3_internal_symbol_scalar_push_value_0 = __arr_val_3; if (__v3_internal_symbol_scalar_push_base_0->len >= 0 && __v3_internal_symbol_scalar_push_base_0->len < __v3_internal_symbol_scalar_push_base_0->cap && !(__v3_internal_symbol_scalar_push_base_0->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_0->data)[__v3_internal_symbol_scalar_push_base_0->len] = __v3_internal_symbol_scalar_push_value_0; __v3_internal_symbol_scalar_push_base_0->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_0, &__v3_internal_symbol_scalar_push_value_0); } }
-	i32 __arr_val_4 = transform__Transformer__make_decl_assign_typed(t, val_name, transform__Transformer__zero_value_for_type(t, info.enum_type), info.enum_type);
-	{ Array* __v3_internal_symbol_scalar_push_base_1 = &prelude; i32 __v3_internal_symbol_scalar_push_value_1 = __arr_val_4; if (__v3_internal_symbol_scalar_push_base_1->len >= 0 && __v3_internal_symbol_scalar_push_base_1->len < __v3_internal_symbol_scalar_push_base_1->cap && !(__v3_internal_symbol_scalar_push_base_1->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_1->data)[__v3_internal_symbol_scalar_push_base_1->len] = __v3_internal_symbol_scalar_push_value_1; __v3_internal_symbol_scalar_push_base_1->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_1, &__v3_internal_symbol_scalar_push_value_1); } }
-	i32 __arr_val_5 = transform__Transformer__make_decl_assign_typed(t, ok_name, transform__Transformer__make_bool_literal(t, false), flat__source_type_bool);
+	if (info.integer_input) {
+		u32 typ = flat__source_type_u64;
+		i32 __arr_val_3 = transform__Transformer__make_decl_assign_typed(t, arg_name, transform__Transformer__make_cast(t, typ, arg_expr, typ), typ);
+		{ Array* __v3_internal_symbol_scalar_push_base_0 = &prelude; i32 __v3_internal_symbol_scalar_push_value_0 = __arr_val_3; if (__v3_internal_symbol_scalar_push_base_0->len >= 0 && __v3_internal_symbol_scalar_push_base_0->len < __v3_internal_symbol_scalar_push_base_0->cap && !(__v3_internal_symbol_scalar_push_base_0->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_0->data)[__v3_internal_symbol_scalar_push_base_0->len] = __v3_internal_symbol_scalar_push_value_0; __v3_internal_symbol_scalar_push_base_0->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_0, &__v3_internal_symbol_scalar_push_value_0); } }
+	} else {
+		i32 __arr_val_4 = transform__Transformer__make_decl_assign_typed(t, arg_name, arg_expr, flat__source_type_string);
+		{ Array* __v3_internal_symbol_scalar_push_base_1 = &prelude; i32 __v3_internal_symbol_scalar_push_value_1 = __arr_val_4; if (__v3_internal_symbol_scalar_push_base_1->len >= 0 && __v3_internal_symbol_scalar_push_base_1->len < __v3_internal_symbol_scalar_push_base_1->cap && !(__v3_internal_symbol_scalar_push_base_1->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_1->data)[__v3_internal_symbol_scalar_push_base_1->len] = __v3_internal_symbol_scalar_push_value_1; __v3_internal_symbol_scalar_push_base_1->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_1, &__v3_internal_symbol_scalar_push_value_1); } }
+	}
+	i32 __arr_val_5 = transform__Transformer__make_decl_assign_typed(t, val_name, transform__Transformer__zero_value_for_type(t, info.enum_type), info.enum_type);
 	{ Array* __v3_internal_symbol_scalar_push_base_2 = &prelude; i32 __v3_internal_symbol_scalar_push_value_2 = __arr_val_5; if (__v3_internal_symbol_scalar_push_base_2->len >= 0 && __v3_internal_symbol_scalar_push_base_2->len < __v3_internal_symbol_scalar_push_base_2->cap && !(__v3_internal_symbol_scalar_push_base_2->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_2->data)[__v3_internal_symbol_scalar_push_base_2->len] = __v3_internal_symbol_scalar_push_value_2; __v3_internal_symbol_scalar_push_base_2->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_2, &__v3_internal_symbol_scalar_push_value_2); } }
-	i32 else_block = transform__Transformer__make_block(t, __new_array_noscan(0, 0, sizeof(i32)));
-	{
-		__v_int i = members.len - 1;
-		for (; i >= 0; i--) {
-			Array __arr_lit_6 = __new_array_noscan(0, 2, sizeof(i32));
-			i32 __arr_val_7 = transform__Transformer__make_ident(t, str_name);
-			{ Array* __v3_internal_symbol_scalar_push_base_3 = &__arr_lit_6; i32 __v3_internal_symbol_scalar_push_value_3 = __arr_val_7; if (__v3_internal_symbol_scalar_push_base_3->len >= 0 && __v3_internal_symbol_scalar_push_base_3->len < __v3_internal_symbol_scalar_push_base_3->cap && !(__v3_internal_symbol_scalar_push_base_3->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_3->data)[__v3_internal_symbol_scalar_push_base_3->len] = __v3_internal_symbol_scalar_push_value_3; __v3_internal_symbol_scalar_push_base_3->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_3, &__v3_internal_symbol_scalar_push_value_3); } }
-			i32 __arr_val_8 = transform__Transformer__make_string_literal(t, ((*(transform__EnumValueMeta*)array_get(members, i))).name);
-			{ Array* __v3_internal_symbol_scalar_push_base_4 = &__arr_lit_6; i32 __v3_internal_symbol_scalar_push_value_4 = __arr_val_8; if (__v3_internal_symbol_scalar_push_base_4->len >= 0 && __v3_internal_symbol_scalar_push_base_4->len < __v3_internal_symbol_scalar_push_base_4->cap && !(__v3_internal_symbol_scalar_push_base_4->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_4->data)[__v3_internal_symbol_scalar_push_base_4->len] = __v3_internal_symbol_scalar_push_value_4; __v3_internal_symbol_scalar_push_base_4->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_4, &__v3_internal_symbol_scalar_push_value_4); } }
-			i32 cond = transform__Transformer__make_call_typed(t, _str_8856, __arr_lit_6, flat__source_type_bool);
-			i32 assign_val = transform__Transformer__make_assign(t, transform__Transformer__make_ident(t, val_name), transform__Transformer__enum_from_string_member_value(t, info, (*(transform__EnumValueMeta*)array_get(members, i))));
-			i32 assign_ok = transform__Transformer__make_assign(t, transform__Transformer__make_ident(t, ok_name), transform__Transformer__make_bool_literal(t, true));
-			i32 then_block = transform__Transformer__make_block(t, new_array_from_c_array(2, 2, sizeof(i32), (i32[2]){assign_val, assign_ok}));
-			else_block = transform__Transformer__make_if(t, cond, then_block, else_block);
-		}
-	}
-	if (info.accept_empty) {
-		Array __arr_lit_9 = __new_array_noscan(0, 2, sizeof(i32));
-		i32 __arr_val_10 = transform__Transformer__make_ident(t, str_name);
-		{ Array* __v3_internal_symbol_scalar_push_base_5 = &__arr_lit_9; i32 __v3_internal_symbol_scalar_push_value_5 = __arr_val_10; if (__v3_internal_symbol_scalar_push_base_5->len >= 0 && __v3_internal_symbol_scalar_push_base_5->len < __v3_internal_symbol_scalar_push_base_5->cap && !(__v3_internal_symbol_scalar_push_base_5->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_5->data)[__v3_internal_symbol_scalar_push_base_5->len] = __v3_internal_symbol_scalar_push_value_5; __v3_internal_symbol_scalar_push_base_5->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_5, &__v3_internal_symbol_scalar_push_value_5); } }
-		i32 __arr_val_11 = transform__Transformer__make_string_literal(t, _str_34);
-		{ Array* __v3_internal_symbol_scalar_push_base_6 = &__arr_lit_9; i32 __v3_internal_symbol_scalar_push_value_6 = __arr_val_11; if (__v3_internal_symbol_scalar_push_base_6->len >= 0 && __v3_internal_symbol_scalar_push_base_6->len < __v3_internal_symbol_scalar_push_base_6->cap && !(__v3_internal_symbol_scalar_push_base_6->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_6->data)[__v3_internal_symbol_scalar_push_base_6->len] = __v3_internal_symbol_scalar_push_value_6; __v3_internal_symbol_scalar_push_base_6->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_6, &__v3_internal_symbol_scalar_push_value_6); } }
-		i32 cond = transform__Transformer__make_call_typed(t, _str_8856, __arr_lit_9, flat__source_type_bool);
-		i32 assign_ok = transform__Transformer__make_assign(t, transform__Transformer__make_ident(t, ok_name), transform__Transformer__make_bool_literal(t, true));
-		else_block = transform__Transformer__make_if(t, cond, transform__Transformer__make_block(t, new_array_from_c_array_noscan(1, 1, sizeof(i32), (i32[1]){assign_ok})), else_block);
-	}
+	i32 __arr_val_6 = transform__Transformer__make_decl_assign_typed(t, ok_name, transform__Transformer__make_bool_literal(t, false), flat__source_type_bool);
+	{ Array* __v3_internal_symbol_scalar_push_base_3 = &prelude; i32 __v3_internal_symbol_scalar_push_value_3 = __arr_val_6; if (__v3_internal_symbol_scalar_push_base_3->len >= 0 && __v3_internal_symbol_scalar_push_base_3->len < __v3_internal_symbol_scalar_push_base_3->cap && !(__v3_internal_symbol_scalar_push_base_3->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_3->data)[__v3_internal_symbol_scalar_push_base_3->len] = __v3_internal_symbol_scalar_push_value_3; __v3_internal_symbol_scalar_push_base_3->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_3, &__v3_internal_symbol_scalar_push_value_3); } }
+	i32 else_block = transform__Transformer__make_block_skip_scope_drops(t, __new_array_noscan(0, 0, sizeof(i32)));
+	i32 conversion = transform__Transformer__enum_from_conversion(t, info, members, arg_name, val_name, ok_name, else_block);
 	t->pending_stmts = outer_pending;
 	{
-		__v_int __for_idx_12 = 0;
-		for (; __for_idx_12 < prelude.len; __for_idx_12++) {
-			i32 stmt = *(i32*)(array_get(prelude, __for_idx_12));
-			i32 __arr_val_13 = stmt;
-			{ Array* __v3_internal_symbol_scalar_push_base_7 = &t->pending_stmts; i32 __v3_internal_symbol_scalar_push_value_7 = __arr_val_13; if (__v3_internal_symbol_scalar_push_base_7->len >= 0 && __v3_internal_symbol_scalar_push_base_7->len < __v3_internal_symbol_scalar_push_base_7->cap && !(__v3_internal_symbol_scalar_push_base_7->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_7->data)[__v3_internal_symbol_scalar_push_base_7->len] = __v3_internal_symbol_scalar_push_value_7; __v3_internal_symbol_scalar_push_base_7->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_7, &__v3_internal_symbol_scalar_push_value_7); } }
+		__v_int __for_idx_7 = 0;
+		for (; __for_idx_7 < prelude.len; __for_idx_7++) {
+			i32 stmt = *(i32*)(array_get(prelude, __for_idx_7));
+			i32 __arr_val_8 = stmt;
+			{ Array* __v3_internal_symbol_scalar_push_base_4 = &t->pending_stmts; i32 __v3_internal_symbol_scalar_push_value_4 = __arr_val_8; if (__v3_internal_symbol_scalar_push_base_4->len >= 0 && __v3_internal_symbol_scalar_push_base_4->len < __v3_internal_symbol_scalar_push_base_4->cap && !(__v3_internal_symbol_scalar_push_base_4->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_4->data)[__v3_internal_symbol_scalar_push_base_4->len] = __v3_internal_symbol_scalar_push_value_4; __v3_internal_symbol_scalar_push_base_4->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_4, &__v3_internal_symbol_scalar_push_value_4); } }
 		}
 	}
-	i32 __arr_val_14 = else_block;
-	{ Array* __v3_internal_symbol_scalar_push_base_8 = &t->pending_stmts; i32 __v3_internal_symbol_scalar_push_value_8 = __arr_val_14; if (__v3_internal_symbol_scalar_push_base_8->len >= 0 && __v3_internal_symbol_scalar_push_base_8->len < __v3_internal_symbol_scalar_push_base_8->cap && !(__v3_internal_symbol_scalar_push_base_8->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_8->data)[__v3_internal_symbol_scalar_push_base_8->len] = __v3_internal_symbol_scalar_push_value_8; __v3_internal_symbol_scalar_push_base_8->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_8, &__v3_internal_symbol_scalar_push_value_8); } }
+	i32 __arr_val_9 = conversion;
+	{ Array* __v3_internal_symbol_scalar_push_base_5 = &t->pending_stmts; i32 __v3_internal_symbol_scalar_push_value_5 = __arr_val_9; if (__v3_internal_symbol_scalar_push_base_5->len >= 0 && __v3_internal_symbol_scalar_push_base_5->len < __v3_internal_symbol_scalar_push_base_5->cap && !(__v3_internal_symbol_scalar_push_base_5->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_5->data)[__v3_internal_symbol_scalar_push_base_5->len] = __v3_internal_symbol_scalar_push_value_5; __v3_internal_symbol_scalar_push_base_5->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_5, &__v3_internal_symbol_scalar_push_value_5); } }
 	if (info.is_result) {
 		string result_name = transform__Transformer__new_temp(t, _str_15443);
-		i32 __arr_val_15 = transform__Transformer__make_decl_assign_typed(t, result_name, transform__Transformer__make_optional_none(t, optional_type), optional_type);
-		{ Array* __v3_internal_symbol_scalar_push_base_9 = &t->pending_stmts; i32 __v3_internal_symbol_scalar_push_value_9 = __arr_val_15; if (__v3_internal_symbol_scalar_push_base_9->len >= 0 && __v3_internal_symbol_scalar_push_base_9->len < __v3_internal_symbol_scalar_push_base_9->cap && !(__v3_internal_symbol_scalar_push_base_9->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_9->data)[__v3_internal_symbol_scalar_push_base_9->len] = __v3_internal_symbol_scalar_push_value_9; __v3_internal_symbol_scalar_push_base_9->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_9, &__v3_internal_symbol_scalar_push_value_9); } }
+		i32 __arr_val_10 = transform__Transformer__make_decl_assign_typed(t, result_name, transform__Transformer__make_optional_none(t, optional_type), optional_type);
+		{ Array* __v3_internal_symbol_scalar_push_base_6 = &t->pending_stmts; i32 __v3_internal_symbol_scalar_push_value_6 = __arr_val_10; if (__v3_internal_symbol_scalar_push_base_6->len >= 0 && __v3_internal_symbol_scalar_push_base_6->len < __v3_internal_symbol_scalar_push_base_6->cap && !(__v3_internal_symbol_scalar_push_base_6->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_6->data)[__v3_internal_symbol_scalar_push_base_6->len] = __v3_internal_symbol_scalar_push_value_6; __v3_internal_symbol_scalar_push_base_6->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_6, &__v3_internal_symbol_scalar_push_value_6); } }
 		i32 success = transform__Transformer__make_optional_some(t, transform__Transformer__make_ident(t, val_name), optional_type);
-		Array __arr_lit_16 = __new_array_noscan(0, 1, sizeof(i32));
-		i32 __arr_val_17 = transform__Transformer__make_string_literal(t, _str_9012);
-		{ Array* __v3_internal_symbol_scalar_push_base_10 = &__arr_lit_16; i32 __v3_internal_symbol_scalar_push_value_10 = __arr_val_17; if (__v3_internal_symbol_scalar_push_base_10->len >= 0 && __v3_internal_symbol_scalar_push_base_10->len < __v3_internal_symbol_scalar_push_base_10->cap && !(__v3_internal_symbol_scalar_push_base_10->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_10->data)[__v3_internal_symbol_scalar_push_base_10->len] = __v3_internal_symbol_scalar_push_value_10; __v3_internal_symbol_scalar_push_base_10->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_10, &__v3_internal_symbol_scalar_push_value_10); } }
-		i32 err_expr = transform__Transformer__make_call_typed(t, _str_46, __arr_lit_16, flat__source_type_id(_str_1698));
+		Array __arr_lit_11 = __new_array_noscan(0, 1, sizeof(i32));
+		i32 __arr_val_12 = transform__Transformer__make_string_literal(t, _str_9012);
+		{ Array* __v3_internal_symbol_scalar_push_base_7 = &__arr_lit_11; i32 __v3_internal_symbol_scalar_push_value_7 = __arr_val_12; if (__v3_internal_symbol_scalar_push_base_7->len >= 0 && __v3_internal_symbol_scalar_push_base_7->len < __v3_internal_symbol_scalar_push_base_7->cap && !(__v3_internal_symbol_scalar_push_base_7->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_7->data)[__v3_internal_symbol_scalar_push_base_7->len] = __v3_internal_symbol_scalar_push_value_7; __v3_internal_symbol_scalar_push_base_7->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_7, &__v3_internal_symbol_scalar_push_value_7); } }
+		i32 err_expr = transform__Transformer__make_call_typed(t, _str_46, __arr_lit_11, flat__source_type_id(_str_1698));
 		i32 failure = transform__Transformer__make_optional_none_with_err(t, optional_type, err_expr);
-		Array __arr_lit_18 = __new_array_noscan(0, 1, sizeof(i32));
-		i32 __arr_val_19 = transform__Transformer__make_assign(t, transform__Transformer__make_ident(t, result_name), success);
-		{ Array* __v3_internal_symbol_scalar_push_base_11 = &__arr_lit_18; i32 __v3_internal_symbol_scalar_push_value_11 = __arr_val_19; if (__v3_internal_symbol_scalar_push_base_11->len >= 0 && __v3_internal_symbol_scalar_push_base_11->len < __v3_internal_symbol_scalar_push_base_11->cap && !(__v3_internal_symbol_scalar_push_base_11->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_11->data)[__v3_internal_symbol_scalar_push_base_11->len] = __v3_internal_symbol_scalar_push_value_11; __v3_internal_symbol_scalar_push_base_11->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_11, &__v3_internal_symbol_scalar_push_value_11); } }
-		Array __arr_lit_20 = __new_array_noscan(0, 1, sizeof(i32));
-		i32 __arr_val_21 = transform__Transformer__make_assign(t, transform__Transformer__make_ident(t, result_name), failure);
-		{ Array* __v3_internal_symbol_scalar_push_base_12 = &__arr_lit_20; i32 __v3_internal_symbol_scalar_push_value_12 = __arr_val_21; if (__v3_internal_symbol_scalar_push_base_12->len >= 0 && __v3_internal_symbol_scalar_push_base_12->len < __v3_internal_symbol_scalar_push_base_12->cap && !(__v3_internal_symbol_scalar_push_base_12->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_12->data)[__v3_internal_symbol_scalar_push_base_12->len] = __v3_internal_symbol_scalar_push_value_12; __v3_internal_symbol_scalar_push_base_12->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_12, &__v3_internal_symbol_scalar_push_value_12); } }
-		i32 __arr_val_22 = transform__Transformer__make_if(t, transform__Transformer__make_ident(t, ok_name), transform__Transformer__make_block(t, __arr_lit_18), transform__Transformer__make_block(t, __arr_lit_20));
-		{ Array* __v3_internal_symbol_scalar_push_base_13 = &t->pending_stmts; i32 __v3_internal_symbol_scalar_push_value_13 = __arr_val_22; if (__v3_internal_symbol_scalar_push_base_13->len >= 0 && __v3_internal_symbol_scalar_push_base_13->len < __v3_internal_symbol_scalar_push_base_13->cap && !(__v3_internal_symbol_scalar_push_base_13->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_13->data)[__v3_internal_symbol_scalar_push_base_13->len] = __v3_internal_symbol_scalar_push_value_13; __v3_internal_symbol_scalar_push_base_13->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_13, &__v3_internal_symbol_scalar_push_value_13); } }
+		Array __arr_lit_13 = __new_array_noscan(0, 1, sizeof(i32));
+		i32 __arr_val_14 = transform__Transformer__make_assign(t, transform__Transformer__make_ident(t, result_name), success);
+		{ Array* __v3_internal_symbol_scalar_push_base_8 = &__arr_lit_13; i32 __v3_internal_symbol_scalar_push_value_8 = __arr_val_14; if (__v3_internal_symbol_scalar_push_base_8->len >= 0 && __v3_internal_symbol_scalar_push_base_8->len < __v3_internal_symbol_scalar_push_base_8->cap && !(__v3_internal_symbol_scalar_push_base_8->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_8->data)[__v3_internal_symbol_scalar_push_base_8->len] = __v3_internal_symbol_scalar_push_value_8; __v3_internal_symbol_scalar_push_base_8->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_8, &__v3_internal_symbol_scalar_push_value_8); } }
+		Array __arr_lit_15 = __new_array_noscan(0, 1, sizeof(i32));
+		i32 __arr_val_16 = transform__Transformer__make_assign(t, transform__Transformer__make_ident(t, result_name), failure);
+		{ Array* __v3_internal_symbol_scalar_push_base_9 = &__arr_lit_15; i32 __v3_internal_symbol_scalar_push_value_9 = __arr_val_16; if (__v3_internal_symbol_scalar_push_base_9->len >= 0 && __v3_internal_symbol_scalar_push_base_9->len < __v3_internal_symbol_scalar_push_base_9->cap && !(__v3_internal_symbol_scalar_push_base_9->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_9->data)[__v3_internal_symbol_scalar_push_base_9->len] = __v3_internal_symbol_scalar_push_value_9; __v3_internal_symbol_scalar_push_base_9->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_9, &__v3_internal_symbol_scalar_push_value_9); } }
+		i32 __arr_val_17 = transform__Transformer__make_if(t, transform__Transformer__make_ident(t, ok_name), transform__Transformer__make_block_skip_scope_drops(t, __arr_lit_13), transform__Transformer__make_block_skip_scope_drops(t, __arr_lit_15));
+		{ Array* __v3_internal_symbol_scalar_push_base_10 = &t->pending_stmts; i32 __v3_internal_symbol_scalar_push_value_10 = __arr_val_17; if (__v3_internal_symbol_scalar_push_base_10->len >= 0 && __v3_internal_symbol_scalar_push_base_10->len < __v3_internal_symbol_scalar_push_base_10->cap && !(__v3_internal_symbol_scalar_push_base_10->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_10->data)[__v3_internal_symbol_scalar_push_base_10->len] = __v3_internal_symbol_scalar_push_value_10; __v3_internal_symbol_scalar_push_base_10->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_10, &__v3_internal_symbol_scalar_push_value_10); } }
 		i32 result = transform__Transformer__make_ident(t, result_name);
 		transform__Transformer__set_node_typ(t, (__v_int)(result), optional_type);
 		return (__v_option_i32){.ok = true, .value = result};
@@ -449027,10 +449343,10 @@ __v_option_i32 transform__Transformer__try_lower_enum_from_string_call(transform
 	i32 ok_field = transform__Transformer__make_sum_literal_field(t, _str_8967, transform__Transformer__make_ident(t, ok_name), flat__source_type_bool);
 	i32 value_field = transform__Transformer__make_sum_literal_field(t, _str_5990, transform__Transformer__make_ident(t, val_name), info.enum_type);
 	__v_int start = t->a->children.len;
-	i32 __arr_val_23 = ok_field;
-	{ Array* __v3_internal_symbol_scalar_push_base_14 = &t->a->children; i32 __v3_internal_symbol_scalar_push_value_14 = __arr_val_23; if (__v3_internal_symbol_scalar_push_base_14->len >= 0 && __v3_internal_symbol_scalar_push_base_14->len < __v3_internal_symbol_scalar_push_base_14->cap && !(__v3_internal_symbol_scalar_push_base_14->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_14->data)[__v3_internal_symbol_scalar_push_base_14->len] = __v3_internal_symbol_scalar_push_value_14; __v3_internal_symbol_scalar_push_base_14->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_14, &__v3_internal_symbol_scalar_push_value_14); } }
-	i32 __arr_val_24 = value_field;
-	{ Array* __v3_internal_symbol_scalar_push_base_15 = &t->a->children; i32 __v3_internal_symbol_scalar_push_value_15 = __arr_val_24; if (__v3_internal_symbol_scalar_push_base_15->len >= 0 && __v3_internal_symbol_scalar_push_base_15->len < __v3_internal_symbol_scalar_push_base_15->cap && !(__v3_internal_symbol_scalar_push_base_15->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_15->data)[__v3_internal_symbol_scalar_push_base_15->len] = __v3_internal_symbol_scalar_push_value_15; __v3_internal_symbol_scalar_push_base_15->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_15, &__v3_internal_symbol_scalar_push_value_15); } }
+	i32 __arr_val_18 = ok_field;
+	{ Array* __v3_internal_symbol_scalar_push_base_11 = &t->a->children; i32 __v3_internal_symbol_scalar_push_value_11 = __arr_val_18; if (__v3_internal_symbol_scalar_push_base_11->len >= 0 && __v3_internal_symbol_scalar_push_base_11->len < __v3_internal_symbol_scalar_push_base_11->cap && !(__v3_internal_symbol_scalar_push_base_11->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_11->data)[__v3_internal_symbol_scalar_push_base_11->len] = __v3_internal_symbol_scalar_push_value_11; __v3_internal_symbol_scalar_push_base_11->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_11, &__v3_internal_symbol_scalar_push_value_11); } }
+	i32 __arr_val_19 = value_field;
+	{ Array* __v3_internal_symbol_scalar_push_base_12 = &t->a->children; i32 __v3_internal_symbol_scalar_push_value_12 = __arr_val_19; if (__v3_internal_symbol_scalar_push_base_12->len >= 0 && __v3_internal_symbol_scalar_push_base_12->len < __v3_internal_symbol_scalar_push_base_12->cap && !(__v3_internal_symbol_scalar_push_base_12->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_12->data)[__v3_internal_symbol_scalar_push_base_12->len] = __v3_internal_symbol_scalar_push_value_12; __v3_internal_symbol_scalar_push_base_12->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_12, &__v3_internal_symbol_scalar_push_value_12); } }
 	return (__v_option_i32){.ok = true, .value = flat__FlatAst__add_node(t->a, (flat__Node){.kind = flat__NodeKind__struct_init, .children_start = start, .children_count = 2, .source_value = optional_type, .typ = optional_type, .value = _str_34, .op = flat__Op__none})};
 	return (__v_option_i32){.ok = true};
 }
@@ -455466,8 +455782,8 @@ i32 transform__Transformer__wrap_formatted_string_conversion(transform__Transfor
 	}
 	u32 normalized_typ_id = typ_id;
 	{
-		__v_int __discard_14635170754755659319_377439_377440 = 0;
-		for (; __discard_14635170754755659319_377439_377440 < 1000; __discard_14635170754755659319_377439_377440++) {
+		__v_int __discard_14635170754755659319_378256_378257 = 0;
+		for (; __discard_14635170754755659319_378256_378257 < 1000; __discard_14635170754755659319_378256_378257++) {
 			u32 next = transform__Transformer__normalize_type_alias(t, normalized_typ_id);
 			if (next == normalized_typ_id) {
 				break;
@@ -460264,8 +460580,8 @@ Array transform__escape_alias_sources(string name, map amp_sources, map ptr_alia
 	map seen = new_map(sizeof(string), sizeof(bool), map_hash_string, map_eq_string, map_clone_string, map_free_string);
 	__v_int __in_lhs_3 = ptr_aliases.data->count + 1;
 	{
-		__v_int __discard_11266420260042425778_426913_426914 = 0;
-		for (; __discard_11266420260042425778_426913_426914 < __in_lhs_3; __discard_11266420260042425778_426913_426914++) {
+		__v_int __discard_11266420260042425778_427476_427477 = 0;
+		for (; __discard_11266420260042425778_427476_427477 < __in_lhs_3; __discard_11266420260042425778_427476_427477++) {
 			if ((current.len == 0) || ({string __map_key_4 = current;
 			bool __map_zero_5 = false;
 			*(bool*)(map__get(&seen, &__map_key_4, &__map_zero_5));})) {
@@ -461661,8 +461977,8 @@ bool transform__generic_specialized_type_base_may_match(u32 flat_name, u32 base)
 	}
 	u32 prefix = base;
 	{
-		__v_int __discard_14635170754755659319_362820_362821 = 0;
-		for (; __discard_14635170754755659319_362820_362821 < 2; __discard_14635170754755659319_362820_362821++) {
+		__v_int __discard_14635170754755659319_363637_363638 = 0;
+		for (; __discard_14635170754755659319_363637_363638 < 2; __discard_14635170754755659319_363637_363638++) {
 			if (flat__source_type_c_encoded_prefix_matches(flat_name, prefix)) {
 				return true;
 			}
@@ -515855,11 +516171,17 @@ void types__TypeChecker__check_top_level_declarations_filtered(types__TypeChecke
 	bool do_signatures = all_signatures;
 	bool file_values = do_values;
 	Array written_types = __new_array_noscan(0, 256, sizeof(types__WrittenTypeItem));
+	bool in_cache_header = false;
 	{
 		__v_int __for_idx_0 = 0;
 		for (; __for_idx_0 < tc->top_level_idx.len; __for_idx_0++) {
 			i32 i = *(i32*)(array_get(tc->top_level_idx, __for_idx_0));
 			flat__Node node = (*(flat__Node*)array_get(tc->a->nodes, i));
+			if (node.kind == flat__NodeKind__file) {
+				in_cache_header = types__is_module_cache_header(node.value);
+			} else if (in_cache_header && (node.kind == flat__NodeKind__fn_decl) && node.is_mut) {
+				continue;
+			}
 			if (node.kind == flat__NodeKind__file) {
 				string __map_key_1 = node.value;
 				bool __map_zero_2 = false;
@@ -517778,42 +518100,14 @@ void types__TypeChecker__clone_parallel_worker_node_caches(types__TypeChecker* t
 }
 
 void types__TypeChecker__clone_registered_fn_metadata_owned(types__TypeChecker* tc) {
-	map ret_types = new_map(sizeof(string), sizeof(types__Type), map_hash_string, map_eq_string, map_clone_string, map_free_string);
-	map__reserve(&ret_types, (u32)(tc->fn_ret_types.data->count));
-	for (int __mi_0 = 0; __mi_0 < (	tc->fn_ret_types).data->key_values.len; __mi_0++) {
-		if ((	tc->fn_ret_types).data->key_values.all_deleted && (	tc->fn_ret_types).data->key_values.all_deleted[__mi_0]) continue;
-		string name = *(string*)((	tc->fn_ret_types).data->key_values.keys + __mi_0 * (	tc->fn_ret_types).data->key_values.key_bytes);
-		name = string__clone(name);
-		types__Type __for_value_0 = *(types__Type*)((	tc->fn_ret_types).data->key_values.values + __mi_0 * (	tc->fn_ret_types).data->key_values.value_bytes);
-		types__Type __esc_1 = __for_value_0;
-		types__Type* ret = (types__Type*)(memdup(&__esc_1, sizeof(types__Type)));
-		string __map_key_2 = name;
-		types__Type __map_val_3 = types__clone_owned_type(ret);
-		map__set(&ret_types, &__map_key_2, &__map_val_3);
-	}
-	tc->fn_ret_types = map__move(&ret_types);
-	map param_types = new_map(sizeof(string), sizeof(Array), map_hash_string, map_eq_string, map_clone_string, map_free_string);
-	map__reserve(&param_types, (u32)(tc->fn_param_types.data->count));
-	for (int __mi_1 = 0; __mi_1 < (	tc->fn_param_types).data->key_values.len; __mi_1++) {
-		if ((	tc->fn_param_types).data->key_values.all_deleted && (	tc->fn_param_types).data->key_values.all_deleted[__mi_1]) continue;
-		string name = *(string*)((	tc->fn_param_types).data->key_values.keys + __mi_1 * (	tc->fn_param_types).data->key_values.key_bytes);
-		name = string__clone(name);
-		Array params = *(Array*)((	tc->fn_param_types).data->key_values.values + __mi_1 * (	tc->fn_param_types).data->key_values.value_bytes);
-		string __map_key_4 = name;
-		Array __map_val_5 = types__clone_owned_types(params);
-		map__set(&param_types, &__map_key_4, &__map_val_5);
-	}
-	tc->fn_param_types = map__move(&param_types);
-	map shared_params = new_map(sizeof(string), sizeof(Array), map_hash_string, map_eq_string, map_clone_string, map_free_string);
-	map__reserve(&shared_params, (u32)(tc->fn_shared_params.data->count));
-	for (int __mi_2 = 0; __mi_2 < (	tc->fn_shared_params).data->key_values.len; __mi_2++) {
-		if ((	tc->fn_shared_params).data->key_values.all_deleted && (	tc->fn_shared_params).data->key_values.all_deleted[__mi_2]) continue;
-		string name = *(string*)((	tc->fn_shared_params).data->key_values.keys + __mi_2 * (	tc->fn_shared_params).data->key_values.key_bytes);
-		name = string__clone(name);
-		Array flags = *(Array*)((	tc->fn_shared_params).data->key_values.values + __mi_2 * (	tc->fn_shared_params).data->key_values.value_bytes);
-		string __map_key_6 = name;
-		Array __map_val_7 = array__clone(&flags);
-		map__set(&shared_params, &__map_key_6, &__map_val_7);
+	tc->fn_ret_types = types__clone_owned_string_type_map(tc->fn_ret_types);
+	tc->fn_param_types = types__clone_owned_string_types_map(tc->fn_param_types);
+	map shared_params = map__clone(&tc->fn_shared_params);
+	for (int __mi_1 = 0; __mi_1 < (	shared_params).data->key_values.len; __mi_1++) {
+		if ((	shared_params).data->key_values.all_deleted && (	shared_params).data->key_values.all_deleted[__mi_1]) continue;
+		string __for_idx_0 = *(string*)((	shared_params).data->key_values.keys + __mi_1 * (	shared_params).data->key_values.key_bytes);
+		Array* flags = (Array*)((	shared_params).data->key_values.values + __mi_1 * (	shared_params).data->key_values.value_bytes);
+		*flags = array__clone(flags);
 	}
 	tc->fn_shared_params = map__move(&shared_params);
 	tc->fn_variadic = types__clone_owned_string_bool_map(tc->fn_variadic);
@@ -519537,6 +519831,7 @@ Array types__TypeChecker__collect_parallel_check_items(types__TypeChecker* tc) {
 	bool library_bodies_trusted = types__TypeChecker__selected_files_only(tc);
 	Array items = array_new(	sizeof(types__CheckWorkItem), 0, 0);
 	__v_int prev_tl = -1;
+	bool in_cache_header = false;
 	{
 		__v_int __for_idx_0 = 0;
 		for (; __for_idx_0 < tc->top_level_idx.len; __for_idx_0++) {
@@ -519546,12 +519841,13 @@ Array types__TypeChecker__collect_parallel_check_items(types__TypeChecker* tc) {
 				flat__NodeKind __match_tmp_1 = node.kind;
 				if (__match_tmp_1 == flat__NodeKind__file) {
 					types__TypeChecker__enter_file(tc, node.value);
+					in_cache_header = types__is_module_cache_header(node.value);
 				} else if (__match_tmp_1 == flat__NodeKind__module_decl) {
 					types__TypeChecker__enter_module(tc, node.value);
 				} else if (__match_tmp_1 == flat__NodeKind__fn_decl) {
 					string __map_key_2 = tc->cur_file;
 					bool __map_zero_3 = false;
-					if (*(bool*)(map__get(&blocking_import_files, &__map_key_2, &__map_zero_3))) {
+					if (*(bool*)(map__get(&blocking_import_files, &__map_key_2, &__map_zero_3)) || (in_cache_header && node.is_mut)) {
 						prev_tl = i;
 						continue;
 					}
@@ -521926,8 +522222,8 @@ bool types__TypeChecker__collect_selected_file_called_fns_walk_parallel(types__T
 	sync__Channel__close((sync__Channel*)(queue), array_new(	sizeof(IError), 0, 0));
 	Array args = array_new(	sizeof(types__SelectedFnScanArgs), 0, n_jobs);
 	{
-		__v_int __discard_17082544846825918852_272749_272750 = 0;
-		for (; __discard_17082544846825918852_272749_272750 < n_jobs; __discard_17082544846825918852_272749_272750++) {
+		__v_int __discard_17082544846825918852_273533_273534 = 0;
+		for (; __discard_17082544846825918852_273533_273534 < n_jobs; __discard_17082544846825918852_273533_273534++) {
 			types__TypeChecker* worker = types__TypeChecker__fork_for_parallel_check(master);
 			if (tc->building_v_fast) {
 				worker->errors = master->errors;
@@ -541807,8 +542103,8 @@ types__Type types__TypeChecker__for_in_iterable_type(types__TypeChecker* tc, i32
 	types__Type __ptr_arg_0 = types__TypeChecker__resolve_type(tc, container_id);
 	types__Type clean = types__unwrap_pointer(&__ptr_arg_0);
 	{
-		__v_int __discard_11228908513863090449_441801_441802 = 0;
-		for (; __discard_11228908513863090449_441801_441802 < 8; __discard_11228908513863090449_441801_441802++) {
+		__v_int __discard_11228908513863090449_441544_441545 = 0;
+		for (; __discard_11228908513863090449_441544_441545 < 8; __discard_11228908513863090449_441544_441545++) {
 			if ((clean).typ == 23) {
 				types__Type base = *clean.types__Alias.AliasDataRef->base_type;
 				types__Type __ptr_arg_1 = types__unwrap_pointer(&base);
@@ -541847,8 +542143,8 @@ bool types__TypeChecker__for_in_iterable_yields_ref(types__TypeChecker* tc, i32 
 	}
 	types__Type typ = types__TypeChecker__resolve_type(tc, container_id);
 	{
-		__v_int __discard_11228908513863090449_442834_442835 = 0;
-		for (; __discard_11228908513863090449_442834_442835 < 8; __discard_11228908513863090449_442834_442835++) {
+		__v_int __discard_11228908513863090449_442577_442578 = 0;
+		for (; __discard_11228908513863090449_442577_442578 < 8; __discard_11228908513863090449_442577_442578++) {
 			if ((typ).typ == 23) {
 				typ = *typ.types__Alias.AliasDataRef->base_type;
 				continue;
@@ -545919,8 +546215,8 @@ __v_option_types__Type types__TypeChecker__if_sibling_branch_array_context(types
 	}
 	i32 child_id = id;
 	{
-		__v_int __discard_11228908513863090449_423194_423195 = 0;
-		for (; __discard_11228908513863090449_423194_423195 < 32; __discard_11228908513863090449_423194_423195++) {
+		__v_int __discard_11228908513863090449_422937_422938 = 0;
+		for (; __discard_11228908513863090449_422937_422938 < 32; __discard_11228908513863090449_422937_422938++) {
 			i32 parent_id = types__TypeChecker__direct_parent_id(tc, child_id);
 			if (!types__TypeChecker__valid_node_id(tc, parent_id)) {
 				return (__v_option_types__Type){.ok = false};
@@ -556305,6 +556601,7 @@ void types__TypeChecker__list_parallel_check_items(types__TypeChecker* tc, types
 	string cur_module = _str_34;
 	Array items = array_new(	sizeof(types__CheckWorkItem), 0, 0);
 	__v_int prev_tl = -1;
+	bool in_cache_header = false;
 	{
 		__v_int __for_idx_0 = 0;
 		for (; __for_idx_0 < tc->top_level_idx.len; __for_idx_0++) {
@@ -556323,6 +556620,7 @@ void types__TypeChecker__list_parallel_check_items(types__TypeChecker* tc, types
 						__map_val_6 = _str_34;
 					}
 					cur_module = __map_val_6;
+					in_cache_header = types__is_module_cache_header(node.value);
 				} else if (__match_tmp_1 == flat__NodeKind__module_decl) {
 					cur_module = node.value;
 					if ((cur_file.len > 0) && ({string __map_key_7 = cur_file;
@@ -556332,7 +556630,7 @@ void types__TypeChecker__list_parallel_check_items(types__TypeChecker* tc, types
 				} else if (__match_tmp_1 == flat__NodeKind__fn_decl) {
 					string __map_key_8 = cur_file;
 					bool __map_zero_9 = false;
-					if (*(bool*)(map__get(&blocking_import_files, &__map_key_8, &__map_zero_9))) {
+					if (*(bool*)(map__get(&blocking_import_files, &__map_key_8, &__map_zero_9)) || (in_cache_header && node.is_mut)) {
 						prev_tl = i;
 						continue;
 					}
@@ -570348,17 +570646,14 @@ types__Type* types__TypeChecker__promote_check_type(types__TypeChecker* tc, type
 }
 
 void types__TypeChecker__promote_scoped_declaration_visibility(types__TypeChecker* tc) {
-	map declarations = new_map(sizeof(string), sizeof(types__DeclarationVisibility), map_hash_string, map_eq_string, map_clone_string, map_free_string);
-	for (int __mi_0 = 0; __mi_0 < (	tc->declaration_visibility).data->key_values.len; __mi_0++) {
-		if ((	tc->declaration_visibility).data->key_values.all_deleted && (	tc->declaration_visibility).data->key_values.all_deleted[__mi_0]) continue;
-		string name = *(string*)((	tc->declaration_visibility).data->key_values.keys + __mi_0 * (	tc->declaration_visibility).data->key_values.key_bytes);
-		name = string__clone(name);
-		types__DeclarationVisibility visibility = *(types__DeclarationVisibility*)((	tc->declaration_visibility).data->key_values.values + __mi_0 * (	tc->declaration_visibility).data->key_values.value_bytes);
-		string __map_key_0 = string__clone(name);
-		types__DeclarationVisibility __assoc_2 = visibility;
-		__assoc_2.module_name = string__clone(visibility.module_name);
-		types__DeclarationVisibility __map_val_1 = __assoc_2;
-		map__set(&declarations, &__map_key_0, &__map_val_1);
+	map declarations = map__clone(&tc->declaration_visibility);
+	for (int __mi_1 = 0; __mi_1 < (	declarations).data->key_values.len; __mi_1++) {
+		if ((	declarations).data->key_values.all_deleted && (	declarations).data->key_values.all_deleted[__mi_1]) continue;
+		string __for_idx_0 = *(string*)((	declarations).data->key_values.keys + __mi_1 * (	declarations).data->key_values.key_bytes);
+		types__DeclarationVisibility* visibility = (types__DeclarationVisibility*)((	declarations).data->key_values.values + __mi_1 * (	declarations).data->key_values.value_bytes);
+		types__DeclarationVisibility __assoc_0 = *visibility;
+		__assoc_0.module_name = string__clone(visibility->module_name);
+		*visibility = __assoc_0;
 	}
 	tc->declaration_visibility = map__move(&declarations);
 }
@@ -571509,55 +571804,11 @@ void types__TypeChecker__rebuild_fn_param_suffix_index(types__TypeChecker* tc) {
 }
 
 void types__TypeChecker__rebuild_scoped_transform_signature_maps(types__TypeChecker* tc) {
-	map ret_types = new_map(sizeof(string), sizeof(types__Type), map_hash_string, map_eq_string, map_clone_string, map_free_string);
-	map__reserve(&ret_types, (u32)(tc->fn_ret_types.data->count));
-	for (int __mi_0 = 0; __mi_0 < (	tc->fn_ret_types).data->key_values.len; __mi_0++) {
-		if ((	tc->fn_ret_types).data->key_values.all_deleted && (	tc->fn_ret_types).data->key_values.all_deleted[__mi_0]) continue;
-		string name = *(string*)((	tc->fn_ret_types).data->key_values.keys + __mi_0 * (	tc->fn_ret_types).data->key_values.key_bytes);
-		name = string__clone(name);
-		types__Type ret = *(types__Type*)((	tc->fn_ret_types).data->key_values.values + __mi_0 * (	tc->fn_ret_types).data->key_values.value_bytes);
-		string __map_key_0 = name;
-		types__Type __map_val_1 = types__clone_owned_type(&ret);
-		map__set(&ret_types, &__map_key_0, &__map_val_1);
-	}
-	map param_types = new_map(sizeof(string), sizeof(Array), map_hash_string, map_eq_string, map_clone_string, map_free_string);
-	map__reserve(&param_types, (u32)(tc->fn_param_types.data->count));
-	for (int __mi_1 = 0; __mi_1 < (	tc->fn_param_types).data->key_values.len; __mi_1++) {
-		if ((	tc->fn_param_types).data->key_values.all_deleted && (	tc->fn_param_types).data->key_values.all_deleted[__mi_1]) continue;
-		string name = *(string*)((	tc->fn_param_types).data->key_values.keys + __mi_1 * (	tc->fn_param_types).data->key_values.key_bytes);
-		name = string__clone(name);
-		Array params = *(Array*)((	tc->fn_param_types).data->key_values.values + __mi_1 * (	tc->fn_param_types).data->key_values.value_bytes);
-		string __map_key_2 = name;
-		Array __map_val_3 = types__clone_owned_types(params);
-		map__set(&param_types, &__map_key_2, &__map_val_3);
-	}
-	map variadic = new_map(sizeof(string), sizeof(bool), map_hash_string, map_eq_string, map_clone_string, map_free_string);
-	map__reserve(&variadic, (u32)(tc->fn_variadic.data->count));
-	for (int __mi_2 = 0; __mi_2 < (	tc->fn_variadic).data->key_values.len; __mi_2++) {
-		if ((	tc->fn_variadic).data->key_values.all_deleted && (	tc->fn_variadic).data->key_values.all_deleted[__mi_2]) continue;
-		string name = *(string*)((	tc->fn_variadic).data->key_values.keys + __mi_2 * (	tc->fn_variadic).data->key_values.key_bytes);
-		name = string__clone(name);
-		bool is_variadic = *(bool*)((	tc->fn_variadic).data->key_values.values + __mi_2 * (	tc->fn_variadic).data->key_values.value_bytes);
-		string __map_key_4 = name;
-		bool __map_val_5 = is_variadic;
-		map__set(&variadic, &__map_key_4, &__map_val_5);
-	}
-	map specialized = new_map(sizeof(string), sizeof(bool), map_hash_string, map_eq_string, map_clone_string, map_free_string);
-	map__reserve(&specialized, (u32)(tc->specialized_generic_fns.data->count));
-	for (int __mi_3 = 0; __mi_3 < (	tc->specialized_generic_fns).data->key_values.len; __mi_3++) {
-		if ((	tc->specialized_generic_fns).data->key_values.all_deleted && (	tc->specialized_generic_fns).data->key_values.all_deleted[__mi_3]) continue;
-		string name = *(string*)((	tc->specialized_generic_fns).data->key_values.keys + __mi_3 * (	tc->specialized_generic_fns).data->key_values.key_bytes);
-		name = string__clone(name);
-		bool is_specialized = *(bool*)((	tc->specialized_generic_fns).data->key_values.values + __mi_3 * (	tc->specialized_generic_fns).data->key_values.value_bytes);
-		string __map_key_6 = name;
-		bool __map_val_7 = is_specialized;
-		map__set(&specialized, &__map_key_6, &__map_val_7);
-	}
-	tc->fn_ret_types = map__move(&ret_types);
+	tc->fn_ret_types = types__clone_owned_string_type_map(tc->fn_ret_types);
 	tc->fn_ret_types_revision++;
-	tc->fn_param_types = map__move(&param_types);
-	tc->fn_variadic = map__move(&variadic);
-	tc->specialized_generic_fns = map__move(&specialized);
+	tc->fn_param_types = types__clone_owned_string_types_map(tc->fn_param_types);
+	tc->fn_variadic = types__clone_owned_string_bool_map(tc->fn_variadic);
+	tc->specialized_generic_fns = types__clone_owned_string_bool_map(tc->specialized_generic_fns);
 	tc->transform_signature_names_log = array_new(	sizeof(string), 0, 0);
 	tc->transform_signature_maps_shared = false;
 	tc->transform_signature_maps_changed = false;
@@ -588684,8 +588935,8 @@ bool types__TypeChecker__run_parallel_check(types__TypeChecker* tc, Array items,
 	time__StopWatch rpsw = time__new_stopwatch((time__StopWatchOptions){.auto_start = true});
 	Array checker_workers = array_new(	sizeof(void*), 0, worker_count);
 	{
-		__v_int __discard_17082544846825918852_95863_95864 = 0;
-		for (; __discard_17082544846825918852_95863_95864 < worker_count; __discard_17082544846825918852_95863_95864++) {
+		__v_int __discard_17082544846825918852_96647_96648 = 0;
+		for (; __discard_17082544846825918852_96647_96648 < worker_count; __discard_17082544846825918852_96647_96648++) {
 			types__TypeChecker* w = types__TypeChecker__fork_for_parallel_check(tc);
 			w->verbose = tc->verbose;
 			void* __arr_val_6 = (void*)(w);
@@ -615763,46 +616014,49 @@ map types__clone_owned_source_type_struct_field_map(map source) {
 }
 
 map types__clone_owned_string_bool_map(map source) {
-	map result = new_map(sizeof(string), sizeof(bool), map_hash_string, map_eq_string, map_clone_string, map_free_string);
-	map__reserve(&result, (u32)(source.data->count));
-	for (int __mi_0 = 0; __mi_0 < (	source).data->key_values.len; __mi_0++) {
-		if ((	source).data->key_values.all_deleted && (	source).data->key_values.all_deleted[__mi_0]) continue;
-		string key = *(string*)((	source).data->key_values.keys + __mi_0 * (	source).data->key_values.key_bytes);
-		key = string__clone(key);
-		bool value = *(bool*)((	source).data->key_values.values + __mi_0 * (	source).data->key_values.value_bytes);
-		string __map_key_0 = key;
-		bool __map_val_1 = value;
-		map__set(&result, &__map_key_0, &__map_val_1);
-	}
-	return result;
+	return map__clone(&source);
 }
 
 map types__clone_owned_string_id_list_map(map source) {
-	map result = new_map(sizeof(string), sizeof(Array), map_hash_string, map_eq_string, map_clone_string, map_free_string);
-	map__reserve(&result, (u32)(source.data->count));
-	for (int __mi_0 = 0; __mi_0 < (	source).data->key_values.len; __mi_0++) {
-		if ((	source).data->key_values.all_deleted && (	source).data->key_values.all_deleted[__mi_0]) continue;
-		string key = *(string*)((	source).data->key_values.keys + __mi_0 * (	source).data->key_values.key_bytes);
-		key = string__clone(key);
-		Array values = *(Array*)((	source).data->key_values.values + __mi_0 * (	source).data->key_values.value_bytes);
-		string __map_key_0 = string__clone(key);
-		Array __map_val_1 = array__clone(&values);
-		map__set(&result, &__map_key_0, &__map_val_1);
+	map result = map__clone(&source);
+	for (int __mi_1 = 0; __mi_1 < (	result).data->key_values.len; __mi_1++) {
+		if ((	result).data->key_values.all_deleted && (	result).data->key_values.all_deleted[__mi_1]) continue;
+		string __for_idx_0 = *(string*)((	result).data->key_values.keys + __mi_1 * (	result).data->key_values.key_bytes);
+		Array* values = (Array*)((	result).data->key_values.values + __mi_1 * (	result).data->key_values.value_bytes);
+		*values = array__clone(values);
 	}
 	return result;
 }
 
 map types__clone_owned_string_string_map(map source) {
-	map result = new_map(sizeof(string), sizeof(string), map_hash_string, map_eq_string, map_clone_string, map_free_string);
-	map__reserve(&result, (u32)(source.data->count));
-	for (int __mi_0 = 0; __mi_0 < (	source).data->key_values.len; __mi_0++) {
-		if ((	source).data->key_values.all_deleted && (	source).data->key_values.all_deleted[__mi_0]) continue;
-		string key = *(string*)((	source).data->key_values.keys + __mi_0 * (	source).data->key_values.key_bytes);
-		key = string__clone(key);
-		string value = *(string*)((	source).data->key_values.values + __mi_0 * (	source).data->key_values.value_bytes);
-		string __map_key_0 = key;
-		string __map_val_1 = string__clone(value);
-		map__set(&result, &__map_key_0, &__map_val_1);
+	map result = map__clone(&source);
+	for (int __mi_1 = 0; __mi_1 < (	result).data->key_values.len; __mi_1++) {
+		if ((	result).data->key_values.all_deleted && (	result).data->key_values.all_deleted[__mi_1]) continue;
+		string __for_idx_0 = *(string*)((	result).data->key_values.keys + __mi_1 * (	result).data->key_values.key_bytes);
+		string* value = (string*)((	result).data->key_values.values + __mi_1 * (	result).data->key_values.value_bytes);
+		*value = string__clone(*value);
+	}
+	return result;
+}
+
+map types__clone_owned_string_type_map(map source) {
+	map result = map__clone(&source);
+	for (int __mi_1 = 0; __mi_1 < (	result).data->key_values.len; __mi_1++) {
+		if ((	result).data->key_values.all_deleted && (	result).data->key_values.all_deleted[__mi_1]) continue;
+		string __for_idx_0 = *(string*)((	result).data->key_values.keys + __mi_1 * (	result).data->key_values.key_bytes);
+		types__Type* value = (types__Type*)((	result).data->key_values.values + __mi_1 * (	result).data->key_values.value_bytes);
+		*value = types__clone_owned_type(value);
+	}
+	return result;
+}
+
+map types__clone_owned_string_types_map(map source) {
+	map result = map__clone(&source);
+	for (int __mi_1 = 0; __mi_1 < (	result).data->key_values.len; __mi_1++) {
+		if ((	result).data->key_values.all_deleted && (	result).data->key_values.all_deleted[__mi_1]) continue;
+		string __for_idx_0 = *(string*)((	result).data->key_values.keys + __mi_1 * (	result).data->key_values.key_bytes);
+		Array* values = (Array*)((	result).data->key_values.values + __mi_1 * (	result).data->key_values.value_bytes);
+		*values = types__clone_owned_types(*values);
 	}
 	return result;
 }
