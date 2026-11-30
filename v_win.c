@@ -1,4 +1,4 @@
-#define V_COMMIT_HASH "0d6d15359dc17b99f54ffa05c140d47bd053eefb"
+#define V_COMMIT_HASH "248afdcfb5a8a1ad1a670b0be6e87962806dd1ad"
 #if defined(__arm__)
 #undef arm
 #undef arm_elf
@@ -7331,15 +7331,15 @@ typedef string Array_fixed_string_16[16];
 typedef char Array_fixed_char_1024[1024];
 typedef i32 Array_fixed_i32_16[16];
 typedef string Array_fixed_string_2[2];
-typedef u32 Array_fixed_u32_8[8];
-typedef string Array_fixed_string_8[8];
-typedef Array Array_fixed_Array_3[3];
+typedef string Array_fixed_string_26[26];
+typedef string Array_fixed_string_15[15];
 typedef string Array_fixed_string_14[14];
 typedef string Array_fixed_string_13[13];
 typedef Array Array_fixed_Array_2[2];
+typedef string Array_fixed_string_8[8];
+typedef u32 Array_fixed_u32_8[8];
+typedef Array Array_fixed_Array_3[3];
 typedef string Array_fixed_string_25[25];
-typedef string Array_fixed_string_15[15];
-typedef string Array_fixed_string_26[26];
 struct main__AnonStruct_cmd_x2f_v_x2f_toolcache_uwindows_x2e_c_x2e_v_1 {
 	__v_int mode;
 };
@@ -35799,7 +35799,7 @@ _SL(_str_197, "at_exit failed", 14);
 _SL(_str_198, "fixed array index out of range (index: ", 39);
 _SL(_str_199, ", len: ", 7);
 _SL(_str_200, "slice index out of range for int: ", 34);
-_SL(_str_201, "0d6d153", 7);
+_SL(_str_201, "248afdc", 7);
 _SL(_str_202, "Unhandled Exception 0x", 22);
 _SL(_str_203, " at ", 4);
 _SL(_str_204, "insufficient memory", 19);
@@ -381986,13 +381986,27 @@ i32 transform__Transformer__make_array_elementwise_eq_call_with_seen(transform__
 	if (transform__Transformer__is_fixed_array_type(t, clean_elem)) {
 		clean_elem = transform__Transformer__resolved_fixed_array_canonical_type(t, clean_elem);
 	}
-	i32 lhs_value = transform__Transformer__stable_transformed_expr_for_reuse(t, lhs, lhs_type_id, _str_15300);
-	i32 rhs_value = transform__Transformer__stable_transformed_expr_for_reuse(t, rhs, rhs_type_id, _str_15301);
+	u32 __if_val_0 = {0};
+	if (transform__Transformer__is_range_index_expr(t, transform__Transformer__unwrap_parens(t, lhs))) {
+		__if_val_0 = flat__source_type_composition_one(flat__SourceTypeComposition__array, elem_type_id);
+	} else {
+		__if_val_0 = lhs_type_id;
+	}
+	u32 lhs_storage_type = __if_val_0;
+	u32 __if_val_1 = {0};
+	if (transform__Transformer__is_range_index_expr(t, transform__Transformer__unwrap_parens(t, rhs))) {
+		__if_val_1 = flat__source_type_composition_one(flat__SourceTypeComposition__array, elem_type_id);
+	} else {
+		__if_val_1 = rhs_type_id;
+	}
+	u32 rhs_storage_type = __if_val_1;
+	i32 lhs_value = transform__Transformer__stable_transformed_expr_for_reuse(t, lhs, lhs_storage_type, _str_15300);
+	i32 rhs_value = transform__Transformer__stable_transformed_expr_for_reuse(t, rhs, rhs_storage_type, _str_15301);
 	string result_name = transform__Transformer__new_temp(t, _str_15302);
 	string idx_name = transform__Transformer__new_temp(t, _str_15303);
 	i32 len_eq = transform__Transformer__make_infix(t, flat__Op__eq, transform__Transformer__make_selector(t, lhs_value, _str_3001, flat__source_type_int), transform__Transformer__make_selector(t, rhs_value, _str_3001, flat__source_type_int));
-	i32 __arr_val_0 = transform__Transformer__make_decl_assign_typed(t, result_name, len_eq, flat__source_type_bool);
-	{ Array* __v3_internal_symbol_scalar_push_base_0 = &t->pending_stmts; i32 __v3_internal_symbol_scalar_push_value_0 = __arr_val_0; if (__v3_internal_symbol_scalar_push_base_0->len >= 0 && __v3_internal_symbol_scalar_push_base_0->len < __v3_internal_symbol_scalar_push_base_0->cap && !(__v3_internal_symbol_scalar_push_base_0->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_0->data)[__v3_internal_symbol_scalar_push_base_0->len] = __v3_internal_symbol_scalar_push_value_0; __v3_internal_symbol_scalar_push_base_0->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_0, &__v3_internal_symbol_scalar_push_value_0); } }
+	i32 __arr_val_2 = transform__Transformer__make_decl_assign_typed(t, result_name, len_eq, flat__source_type_bool);
+	{ Array* __v3_internal_symbol_scalar_push_base_0 = &t->pending_stmts; i32 __v3_internal_symbol_scalar_push_value_0 = __arr_val_2; if (__v3_internal_symbol_scalar_push_base_0->len >= 0 && __v3_internal_symbol_scalar_push_base_0->len < __v3_internal_symbol_scalar_push_base_0->cap && !(__v3_internal_symbol_scalar_push_base_0->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_0->data)[__v3_internal_symbol_scalar_push_base_0->len] = __v3_internal_symbol_scalar_push_value_0; __v3_internal_symbol_scalar_push_base_0->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_0, &__v3_internal_symbol_scalar_push_value_0); } }
 	i32 init = transform__Transformer__make_decl_assign_typed(t, idx_name, transform__Transformer__make_int_literal(t, 0), flat__source_type_int);
 	i32 in_bounds = transform__Transformer__make_infix(t, flat__Op__lt, transform__Transformer__make_ident(t, idx_name), transform__Transformer__make_selector(t, lhs_value, _str_3001, flat__source_type_int));
 	i32 cond = transform__Transformer__make_infix(t, flat__Op__logical_and, transform__Transformer__make_ident(t, result_name), in_bounds);
@@ -382001,15 +382015,15 @@ i32 transform__Transformer__make_array_elementwise_eq_call_with_seen(transform__
 	i32 rhs_elem = transform__Transformer__array_get_value(t, rhs_value, transform__Transformer__make_ident(t, idx_name), clean_elem);
 	__v_int pending_start = t->pending_stmts.len;
 	i32 elem_eq = transform__Transformer__make_membership_eq_expr_with_seen(t, lhs_elem, rhs_elem, clean_elem, seen);
-	Array __addr_1 = array_slice(	t->pending_stmts, 	pending_start, (	t->pending_stmts).len);
-	Array body_stmts = array__clone(&__addr_1);
-	Array __addr_2 = array_slice(	t->pending_stmts, 0, 	pending_start);
-	t->pending_stmts = array__clone(&__addr_2);
+	Array __addr_3 = array_slice(	t->pending_stmts, 	pending_start, (	t->pending_stmts).len);
+	Array body_stmts = array__clone(&__addr_3);
+	Array __addr_4 = array_slice(	t->pending_stmts, 0, 	pending_start);
+	t->pending_stmts = array__clone(&__addr_4);
 	i32 set_false = transform__Transformer__make_assign(t, transform__Transformer__make_ident(t, result_name), transform__Transformer__make_bool_literal(t, false));
-	i32 __arr_val_3 = transform__Transformer__make_if(t, transform__Transformer__make_prefix(t, flat__Op____v3_internal_symbol_cpp_not, transform__Transformer__make_paren(t, elem_eq)), transform__Transformer__make_block(t, new_array_from_c_array_noscan(1, 1, sizeof(i32), (i32[1]){set_false})), transform__Transformer__make_empty(t));
-	{ Array* __v3_internal_symbol_scalar_push_base_1 = &body_stmts; i32 __v3_internal_symbol_scalar_push_value_1 = __arr_val_3; if (__v3_internal_symbol_scalar_push_base_1->len >= 0 && __v3_internal_symbol_scalar_push_base_1->len < __v3_internal_symbol_scalar_push_base_1->cap && !(__v3_internal_symbol_scalar_push_base_1->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_1->data)[__v3_internal_symbol_scalar_push_base_1->len] = __v3_internal_symbol_scalar_push_value_1; __v3_internal_symbol_scalar_push_base_1->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_1, &__v3_internal_symbol_scalar_push_value_1); } }
-	i32 __arr_val_4 = transform__Transformer__make_for_stmt(t, init, cond, post, body_stmts, src);
-	{ Array* __v3_internal_symbol_scalar_push_base_2 = &t->pending_stmts; i32 __v3_internal_symbol_scalar_push_value_2 = __arr_val_4; if (__v3_internal_symbol_scalar_push_base_2->len >= 0 && __v3_internal_symbol_scalar_push_base_2->len < __v3_internal_symbol_scalar_push_base_2->cap && !(__v3_internal_symbol_scalar_push_base_2->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_2->data)[__v3_internal_symbol_scalar_push_base_2->len] = __v3_internal_symbol_scalar_push_value_2; __v3_internal_symbol_scalar_push_base_2->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_2, &__v3_internal_symbol_scalar_push_value_2); } }
+	i32 __arr_val_5 = transform__Transformer__make_if(t, transform__Transformer__make_prefix(t, flat__Op____v3_internal_symbol_cpp_not, transform__Transformer__make_paren(t, elem_eq)), transform__Transformer__make_block(t, new_array_from_c_array_noscan(1, 1, sizeof(i32), (i32[1]){set_false})), transform__Transformer__make_empty(t));
+	{ Array* __v3_internal_symbol_scalar_push_base_1 = &body_stmts; i32 __v3_internal_symbol_scalar_push_value_1 = __arr_val_5; if (__v3_internal_symbol_scalar_push_base_1->len >= 0 && __v3_internal_symbol_scalar_push_base_1->len < __v3_internal_symbol_scalar_push_base_1->cap && !(__v3_internal_symbol_scalar_push_base_1->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_1->data)[__v3_internal_symbol_scalar_push_base_1->len] = __v3_internal_symbol_scalar_push_value_1; __v3_internal_symbol_scalar_push_base_1->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_1, &__v3_internal_symbol_scalar_push_value_1); } }
+	i32 __arr_val_6 = transform__Transformer__make_for_stmt(t, init, cond, post, body_stmts, src);
+	{ Array* __v3_internal_symbol_scalar_push_base_2 = &t->pending_stmts; i32 __v3_internal_symbol_scalar_push_value_2 = __arr_val_6; if (__v3_internal_symbol_scalar_push_base_2->len >= 0 && __v3_internal_symbol_scalar_push_base_2->len < __v3_internal_symbol_scalar_push_base_2->cap && !(__v3_internal_symbol_scalar_push_base_2->flags & ArrayFlags__is_slice)) { ((i32*)__v3_internal_symbol_scalar_push_base_2->data)[__v3_internal_symbol_scalar_push_base_2->len] = __v3_internal_symbol_scalar_push_value_2; __v3_internal_symbol_scalar_push_base_2->len++; } else { array_push(__v3_internal_symbol_scalar_push_base_2, &__v3_internal_symbol_scalar_push_value_2); } }
 	i32 result = transform__Transformer__make_ident(t, result_name);
 	transform__Transformer__set_node_typ(t, (__v_int)(result), flat__source_type_bool);
 	return result;
@@ -540458,8 +540472,8 @@ bool types__TypeChecker__if_chain_option_head_accepts(types__TypeChecker* tc, i3
 	}
 	i32 head_id = id;
 	{
-		__v_int __discard_829746590774759415_824971_824972 = 0;
-		for (; __discard_829746590774759415_824971_824972 < 1024; __discard_829746590774759415_824971_824972++) {
+		__v_int __discard_829746590774759415_825142_825143 = 0;
+		for (; __discard_829746590774759415_825142_825143 < 1024; __discard_829746590774759415_825142_825143++) {
 			i32 parent_id = types__TypeChecker__direct_parent_id(tc, head_id);
 			if (!types__TypeChecker__valid_node_id(tc, parent_id)) {
 				break;
@@ -551294,8 +551308,8 @@ __v_option_string types__TypeChecker__local_bare_fn_signature_key(types__TypeChe
 bool types__TypeChecker__local_decl_is_in_nested_function(types__TypeChecker* tc, i32 id, i32 owner_fn) {
 	i32 current = id;
 	{
-		__v_int __discard_829746590774759415_267027_267028 = 0;
-		for (; __discard_829746590774759415_267027_267028 < 128; __discard_829746590774759415_267027_267028++) {
+		__v_int __discard_829746590774759415_267198_267199 = 0;
+		for (; __discard_829746590774759415_267198_267199 < 128; __discard_829746590774759415_267198_267199++) {
 			i32 parent_id = types__TypeChecker__direct_parent_id(tc, current);
 			if (parent_id == owner_fn) {
 				return false;
@@ -577662,8 +577676,8 @@ __v_option_types__CallInfo types__TypeChecker__resolve_call_info_uncached(types_
 			}
 			types__Alias alias_level = clean.types__Alias;
 			{
-				__v_int __discard_829746590774759415_365397_365398 = 0;
-				for (; __discard_829746590774759415_365397_365398 < 64; __discard_829746590774759415_365397_365398++) {
+				__v_int __discard_829746590774759415_365568_365569 = 0;
+				for (; __discard_829746590774759415_365568_365569 < 64; __discard_829746590774759415_365568_365569++) {
 					types__Type* __if_val_105 = {0};
 					__v_option_u32 __if_guard_106 = types__TypeChecker__alias_target_type_text(tc, types__Alias__source_type_id(alias_level));
 					if (__if_guard_106.ok) {
@@ -590407,7 +590421,7 @@ bool types__TypeChecker__storage_lvalue_is_rooted_at_param_alias(types__TypeChec
 	} else {
 		return false;
 	}
-	string __discard_829746590774759415_464805_464806 = __or_val_1;
+	string __discard_829746590774759415_464976_464977 = __or_val_1;
 	return true;
 }
 
