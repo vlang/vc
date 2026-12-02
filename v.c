@@ -1,4 +1,4 @@
-#define V_COMMIT_HASH "1d0a3348e75283bc7075de89fc8ea617294266e8"
+#define V_COMMIT_HASH "26dcf9e474007a845354d4c428431639796864dd"
 // The libc declarations that V writes itself have the layouts of 64-bit targets.
 // On 32-bit targets, the C libraries disagree on them, so use the system headers.
 #ifndef __V_HEADERLESS_LIBC
@@ -11306,13 +11306,13 @@ typedef char Array_fixed_char_1024[1024];
 typedef i32 Array_fixed_i32_16[16];
 typedef string Array_fixed_string_2[2];
 typedef string Array_fixed_string_8[8];
+typedef string Array_fixed_string_13[13];
 typedef string Array_fixed_string_15[15];
 typedef string Array_fixed_string_26[26];
-typedef string Array_fixed_string_13[13];
+typedef string Array_fixed_string_25[25];
 typedef string Array_fixed_string_14[14];
 typedef Array Array_fixed_Array_2[2];
 typedef u32 Array_fixed_u32_8[8];
-typedef string Array_fixed_string_25[25];
 typedef Array Array_fixed_Array_3[3];
 struct main__AnonStruct_cmd_x2f_v_x2f_toolcache_unix_x2e_c_x2e_v_1 {
 	__v_int mode;
@@ -27893,6 +27893,7 @@ bool driver__v3_path_is_below(string path, string dir);
 bool driver__v3_path_is_link_input(string path);
 bool driver__v3_path_is_within(string path, string dir);
 bool driver__v3_pinned_web_native_interfaces_digests_cached(string vroot, map* digests, string digest_cache_dir);
+__v_result driver__v3_place_cache_file(string temporary, string destination);
 string driver__v3_platform_c_compiler(string host_os);
 string driver__v3_platform_c_compiler_command(string host_os);
 string driver__v3_posix_shell_command(string program, Array args);
@@ -27931,6 +27932,7 @@ void driver__v3_regenerate_after_implicit_tcc(Array args, __v_int c_compiler_arg
 bool driver__v3_relative_path_leaves_its_directory(string path);
 void driver__v3_remember_kept_cached_functions(modulecache__Manager* manager, Array names);
 void driver__v3_remove_macos_debug_symbols(string bin_file);
+__v_result driver__v3_replace_cache_file(string source, string destination);
 void driver__v3_require_c_link_libraries(Array flag_groups, string build_dir, bool msvc);
 void driver__v3_rerun_with_builtin_arena(Array args, string question);
 Array driver__v3_restart_diagnostics_flags(Array args);
@@ -27940,6 +27942,7 @@ bool driver__v3_restore_unchanged_build(string cache_dir, string key, string des
 Array driver__v3_retry_compilation_args(Array args, __v_int c_compiler_arg_index, string fallback);
 os__Result driver__v3_run_in_c_locale(string program, Array args, string work_folder);
 string driver__v3_run_only_cache_identity(Array patterns);
+bool driver__v3_same_file_contents(string first, string second);
 driver__V3CCompilerSelection driver__v3_select_c_compiler(string vroot, driver__V3BundledTccProbeOptions requested);
 string driver__v3_select_implicit_c_compiler(string c_compiler, bool c_compiler_explicit, string implicit_tcc);
 void driver__v3_set_libc_define(Array* defines, map* values, string mode);
@@ -40036,7 +40039,7 @@ _SL(_str_201, "at_exit failed", 14);
 _SL(_str_202, "fixed array index out of range (index: ", 39);
 _SL(_str_203, ", len: ", 7);
 _SL(_str_204, "slice index out of range for int: ", 34);
-_SL(_str_205, "1d0a334", 7);
+_SL(_str_205, "26dcf9e", 7);
 _SL(_str_206, " unknown", 8);
 _SL(_str_207, "-0.0", 4);
 _SL(_str_208, "0.0", 3);
@@ -198563,46 +198566,39 @@ __v_result_bool driver__compile_v3_cached_object(driver__V3CachedObjectCompiler 
 		}
 		return _t4;
 	}
-	__v_result __or_opt_17 = os__mv(tmp_object, entry.object, (os__MvParams){.overwrite = true});
+	__v_result __or_opt_17 = driver__v3_place_cache_file(tmp_object, entry.object);
 	if (!__or_opt_17.ok) {
 		IError err = __or_opt_17.err;
-		__v_result __or_opt_18 = os__rm(tmp_object);
-		if (!__or_opt_18.ok) {
-		}
-		if (!os__is_file(entry.object)) {
-			__v_result_bool _t6 = (__v_result_bool){.ok = false, .err = (IError){._typ = 71273906, ._object = (MessageError*)memdup(&(MessageError){.msg = ({ string __v3_internal_symbol_join_4[4]; __v3_internal_symbol_join_4[0] = _str_2919; __v3_internal_symbol_join_4[1] = entry.object; __v3_internal_symbol_join_4[2] = _str_434; __v3_internal_symbol_join_4[3] = IError__str(err); string_plus_many(4, __v3_internal_symbol_join_4); }), .code = 0}, sizeof(MessageError)), ._object_is_boxed = true}};
-			{
-				if (string__eq(os__getenv(_str_1344), _str_34)) {
-					__v_result __or_opt_7 = os__rmdir_all(tmp_dir);
-					if (!__or_opt_7.ok) {
-					}
-				} else if (!os__exists(tmp_source)) {
-					__v_result __or_opt_8 = os__rmdir_all(tmp_dir);
-					if (!__or_opt_8.ok) {
-					}
+		__v_result_bool _t6 = (__v_result_bool){.ok = false, .err = (IError){._typ = 71273906, ._object = (MessageError*)memdup(&(MessageError){.msg = ({ string __v3_internal_symbol_join_4[4]; __v3_internal_symbol_join_4[0] = _str_2919; __v3_internal_symbol_join_4[1] = entry.object; __v3_internal_symbol_join_4[2] = _str_434; __v3_internal_symbol_join_4[3] = IError__str(err); string_plus_many(4, __v3_internal_symbol_join_4); }), .code = 0}, sizeof(MessageError)), ._object_is_boxed = true}};
+		{
+			if (string__eq(os__getenv(_str_1344), _str_34)) {
+				__v_result __or_opt_7 = os__rmdir_all(tmp_dir);
+				if (!__or_opt_7.ok) {
+				}
+			} else if (!os__exists(tmp_source)) {
+				__v_result __or_opt_8 = os__rmdir_all(tmp_dir);
+				if (!__or_opt_8.ok) {
 				}
 			}
-			return _t6;
 		}
+		return _t6;
 	}
-	__v_result __or_opt_19 = os__mv(tmp_source, entry.c_source, (os__MvParams){.overwrite = true});
-	if (!__or_opt_19.ok) {
-		IError err = __or_opt_19.err;
-		if (!os__is_file(entry.c_source)) {
-			__v_result_bool _t8 = (__v_result_bool){.ok = false, .err = (IError){._typ = 71273906, ._object = (MessageError*)memdup(&(MessageError){.msg = ({ string __v3_internal_symbol_join_6[4]; __v3_internal_symbol_join_6[0] = _str_2920; __v3_internal_symbol_join_6[1] = entry.c_source; __v3_internal_symbol_join_6[2] = _str_434; __v3_internal_symbol_join_6[3] = IError__str(err); string_plus_many(4, __v3_internal_symbol_join_6); }), .code = 0}, sizeof(MessageError)), ._object_is_boxed = true}};
-			{
-				if (string__eq(os__getenv(_str_1344), _str_34)) {
-					__v_result __or_opt_7 = os__rmdir_all(tmp_dir);
-					if (!__or_opt_7.ok) {
-					}
-				} else if (!os__exists(tmp_source)) {
-					__v_result __or_opt_8 = os__rmdir_all(tmp_dir);
-					if (!__or_opt_8.ok) {
-					}
+	__v_result __or_opt_18 = driver__v3_place_cache_file(tmp_source, entry.c_source);
+	if (!__or_opt_18.ok) {
+		IError err = __or_opt_18.err;
+		__v_result_bool _t8 = (__v_result_bool){.ok = false, .err = (IError){._typ = 71273906, ._object = (MessageError*)memdup(&(MessageError){.msg = ({ string __v3_internal_symbol_join_6[4]; __v3_internal_symbol_join_6[0] = _str_2920; __v3_internal_symbol_join_6[1] = entry.c_source; __v3_internal_symbol_join_6[2] = _str_434; __v3_internal_symbol_join_6[3] = IError__str(err); string_plus_many(4, __v3_internal_symbol_join_6); }), .code = 0}, sizeof(MessageError)), ._object_is_boxed = true}};
+		{
+			if (string__eq(os__getenv(_str_1344), _str_34)) {
+				__v_result __or_opt_7 = os__rmdir_all(tmp_dir);
+				if (!__or_opt_7.ok) {
+				}
+			} else if (!os__exists(tmp_source)) {
+				__v_result __or_opt_8 = os__rmdir_all(tmp_dir);
+				if (!__or_opt_8.ok) {
 				}
 			}
-			return _t8;
 		}
+		return _t8;
 	}
 	driver__v3_publish_shared_module_object(pooled, entry, c_source_hash);
 	__v_result_bool _t9 = (__v_result_bool){.ok = true, .value = 	true};
@@ -201895,8 +201891,8 @@ map driver__implicit_known_field_selectors(flat__FlatAst* a, __v_int start, __v_
 				bool dropped = false;
 				__v_int __in_lhs_16 = declared + 1;
 				{
-					__v_int __discard_15215236722831141574_909699_909700 = 0;
-					for (; __discard_15215236722831141574_909699_909700 < __in_lhs_16; __discard_15215236722831141574_909699_909700++) {
+					__v_int __discard_15215236722831141574_909777_909778 = 0;
+					for (; __discard_15215236722831141574_909777_909778 < __in_lhs_16; __discard_15215236722831141574_909777_909778++) {
 						bool changed = false;
 						array__clear(&untyped);
 						{
@@ -202115,8 +202111,8 @@ Array driver__implicit_multi_value_types(u32 raw_id, driver__ImplicitFieldScanIn
 u32 driver__implicit_normalize_type(u32 raw_id, driver__ImplicitFieldScanIndex v_index) {
 	u32 typ_id = driver__implicit_trimmed_type_id(raw_id);
 	{
-		__v_int __discard_15215236722831141574_928274_928275 = 0;
-		for (; __discard_15215236722831141574_928274_928275 < 12; __discard_15215236722831141574_928274_928275++) {
+		__v_int __discard_15215236722831141574_928352_928353 = 0;
+		for (; __discard_15215236722831141574_928352_928353 < 12; __discard_15215236722831141574_928352_928353++) {
 			bool changed = false;
 			{
 				__v_int __for_idx_0 = 0;
@@ -206792,8 +206788,8 @@ __v_option_string driver__nearest_vroot_for_path(string path) {
 		dir = os__dir(dir);
 	}
 	{
-		__v_int __discard_15215236722831141574_815551_815552 = 0;
-		for (; __discard_15215236722831141574_815551_815552 < 8; __discard_15215236722831141574_815551_815552++) {
+		__v_int __discard_15215236722831141574_815629_815630 = 0;
+		for (; __discard_15215236722831141574_815629_815630 < 8; __discard_15215236722831141574_815629_815630++) {
 			if (driver__is_valid_vroot(dir)) {
 				return (__v_option_string){.ok = true, .value = dir};
 			}
@@ -229168,7 +229164,7 @@ __v_result driver__v3_link_cache_artifact(string source, string destination) {
 			return _t2;
 		}
 	}
-	__v_result __or_opt_3 = os__mv(tmp, destination, (os__MvParams){.overwrite = true});
+	__v_result __or_opt_3 = driver__v3_place_cache_file(tmp, destination);
 	if (!__or_opt_3.ok) {
 		__v_result _t3 = (__v_result){.ok = false, .err = __or_opt_3.err};
 		{
@@ -230995,6 +230991,35 @@ bool driver__v3_pinned_web_native_interfaces_digests_cached(string vroot, map* d
 	return string__eq(cmdexec_poll, _str_3417);
 }
 
+__v_result driver__v3_place_cache_file(string temporary, string destination) {
+	{
+		__v_int attempt = 0;
+		for (; attempt < 20; attempt++) {
+			__v_result __or_opt_0 = driver__v3_replace_cache_file(temporary, destination);
+			if (!__or_opt_0.ok) {
+				IError err = __or_opt_0.err;
+				if (driver__v3_same_file_contents(temporary, destination)) {
+					__v_result __or_opt_1 = os__rm(temporary);
+					if (!__or_opt_1.ok) {
+					}
+					return (__v_result){.ok = true};
+				}
+				if (!string__eq(os__user_os(), _str_742) || ({__v_int __in_lhs_2 = IError__code(&(err));
+				!((__in_lhs_2 == 5) || (__in_lhs_2 == 32));}) || (attempt == 19)) {
+					__v_result __or_opt_3 = os__rm(temporary);
+					if (!__or_opt_3.ok) {
+					}
+					return (__v_result){.ok = false, .err = err};
+				}
+				time__sleep(50 * time__millisecond);
+				continue;
+			}
+			return (__v_result){.ok = true};
+		}
+	}
+	return (__v_result){.ok = true};
+}
+
 string driver__v3_platform_c_compiler(string host_os) {
 	if (string__eq(host_os, _str_742)) {
 		return _str_5;
@@ -232502,6 +232527,22 @@ void driver__v3_remove_macos_debug_symbols(string bin_file) {
 	}
 }
 
+__v_result driver__v3_replace_cache_file(string source, string destination) {
+	#if defined(_WIN32)
+	{
+		windows_replace_file(source, destination);
+	}
+	#else
+	{
+		__v_result __or_opt_0 = os__rename(source, destination);
+		if (!__or_opt_0.ok) {
+			return (__v_result){.ok = false, .err = __or_opt_0.err};
+		}
+	}
+	#endif
+	return (__v_result){.ok = true};
+}
+
 void driver__v3_require_c_link_libraries(Array flag_groups, string build_dir, bool msvc) {
 	{
 		__v_int __for_idx_0 = 0;
@@ -232823,6 +232864,28 @@ string driver__v3_run_only_cache_identity(Array patterns) {
 		}
 	}
 	return Array_string__join(parts, _str_1053);
+}
+
+bool driver__v3_same_file_contents(string first, string second) {
+	__v_result_string __or_opt_0 = os__read_file(first);
+	string __or_val_1 = {0};
+	if (__or_opt_0.ok) {
+		__or_val_1 = __or_opt_0.value;
+	} else {
+		IError err = __or_opt_0.err;
+		return false;
+	}
+	string first_contents = __or_val_1;
+	__v_result_string __or_opt_2 = os__read_file(second);
+	string __or_val_3 = {0};
+	if (__or_opt_2.ok) {
+		__or_val_3 = __or_opt_2.value;
+	} else {
+		IError err = __or_opt_2.err;
+		return false;
+	}
+	string second_contents = __or_val_3;
+	return string__eq(first_contents, second_contents);
 }
 
 driver__V3CCompilerSelection driver__v3_select_c_compiler(string vroot, driver__V3BundledTccProbeOptions requested) {
