@@ -1,4 +1,4 @@
-#define V_COMMIT_HASH "a261d5034aa511ab8c840e9f8dd3c88607950af1"
+#define V_COMMIT_HASH "1d0a3348e75283bc7075de89fc8ea617294266e8"
 #if defined(__arm__)
 #undef arm
 #undef arm_elf
@@ -7364,13 +7364,13 @@ typedef char Array_fixed_char_1024[1024];
 typedef i32 Array_fixed_i32_16[16];
 typedef string Array_fixed_string_2[2];
 typedef string Array_fixed_string_8[8];
-typedef u32 Array_fixed_u32_8[8];
-typedef string Array_fixed_string_13[13];
-typedef string Array_fixed_string_15[15];
 typedef string Array_fixed_string_14[14];
+typedef string Array_fixed_string_13[13];
 typedef Array Array_fixed_Array_2[2];
 typedef string Array_fixed_string_26[26];
 typedef string Array_fixed_string_25[25];
+typedef string Array_fixed_string_15[15];
+typedef u32 Array_fixed_u32_8[8];
 typedef Array Array_fixed_Array_3[3];
 struct main__AnonStruct_cmd_x2f_v_x2f_toolcache_uwindows_x2e_c_x2e_v_1 {
 	__v_int mode;
@@ -21163,6 +21163,7 @@ bool c__FlatGen__is_veb_json_result_call(c__FlatGen* g, flat__Node* fn_node);
 bool c__FlatGen__isreftype_call(c__FlatGen* g, flat__Node node);
 bool c__FlatGen__isreftype_ident_is_type_name(c__FlatGen* g, string name);
 void c__FlatGen__join_iface_impls_lane(c__FlatGen* g);
+bool c__FlatGen__keeps_prod_assert(c__FlatGen* g, flat__Node* node);
 __v_option_string c__FlatGen__known_generic_plain_fn_base(c__FlatGen* g, string name);
 string c__FlatGen__labelled_continue_skip_drops_var(c__FlatGen* g, string label);
 void c__FlatGen__leave_conditional_branch(c__FlatGen* g);
@@ -33659,6 +33660,7 @@ void types__TypeChecker__remember_resolved_call(types__TypeChecker* tc, i32 id, 
 void types__TypeChecker__remember_resolved_fn_value(types__TypeChecker* tc, i32 id, string name);
 void types__TypeChecker__remember_resolved_fn_value_chain(types__TypeChecker* tc, i32 id, string name);
 void types__TypeChecker__remember_struct_field_type(types__TypeChecker* tc, u32 struct_name_id, string field_name, types__Type* typ, bool found, bool unguarded);
+bool types__TypeChecker__removes_asserts_of(types__TypeChecker* tc, string path);
 map types__TypeChecker__repeated_fn_declaration_groups(types__TypeChecker* tc);
 void types__TypeChecker__replay_pass2_registrations(types__TypeChecker* tc, __v_int group, void* data, __v_int start, __v_int end);
 void types__TypeChecker__report_asm_goto_lock_crossings(types__TypeChecker* tc, types__AsmGotoLockScan scan);
@@ -35912,7 +35914,7 @@ _SL(_str_197, "at_exit failed", 14);
 _SL(_str_198, "fixed array index out of range (index: ", 39);
 _SL(_str_199, ", len: ", 7);
 _SL(_str_200, "slice index out of range for int: ", 34);
-_SL(_str_201, "a261d50", 7);
+_SL(_str_201, "1d0a334", 7);
 _SL(_str_202, "Unhandled Exception 0x", 22);
 _SL(_str_203, " at ", 4);
 _SL(_str_204, "insufficient memory", 19);
@@ -113275,7 +113277,7 @@ void c__FlatGen__gen_node(c__FlatGen* g, i32 id) {
 		} else if (__match_tmp_0 == flat__NodeKind__if_expr) {
 			c__FlatGen__gen_if(g, node);
 		} else if (__match_tmp_0 == flat__NodeKind__assert_stmt) {
-			if (g->is_prod) {
+			if (g->is_prod && !c__FlatGen__keeps_prod_assert(g, &node)) {
 				return;
 			}
 			if (g->show_test_stats && (g->test_files.data->count > 0)) {
@@ -135381,6 +135383,22 @@ void c__FlatGen__join_iface_impls_lane(c__FlatGen* g) {
 		__v_thread_arr_wait_voidptr(lane->threads);
 		lane->joined = true;
 	}
+}
+
+bool c__FlatGen__keeps_prod_assert(c__FlatGen* g, flat__Node* node) {
+	if (g->test_files.data->count == 0) {
+		return false;
+	}
+	__v_int __map_key_2 = node->pos.id;
+	void* __map_ptr_3 = map__get_check(&g->a->source_files, &__map_key_2);
+	token__File* __map_val_4 = {0};
+	if (__map_ptr_3 != NULL) {
+		__map_val_4 = *(token__File**)(__map_ptr_3);
+	} else {
+		return false;
+	}
+	token__File* file = __map_val_4;
+	return !types__TypeChecker__removes_asserts_of(g->tc, file->name);
 }
 
 __v_option_string c__FlatGen__known_generic_plain_fn_base(c__FlatGen* g, string name) {
@@ -174294,8 +174312,8 @@ multi_return_string_string c__fn_ptr_decl_type_parts(types__Type* typ, string c_
 	string clean = c__trimmed_space(c_type);
 	string suffix = _str_34;
 	{
-		__v_int __discard_173089000578332429_307085_307086 = 0;
-		for (; __discard_173089000578332429_307085_307086 < pointer_depth; __discard_173089000578332429_307085_307086++) {
+		__v_int __discard_173089000578332429_307440_307441 = 0;
+		for (; __discard_173089000578332429_307440_307441 < pointer_depth; __discard_173089000578332429_307440_307441++) {
 			if (!string__ends_with(clean, _str_905)) {
 				break;
 			}
@@ -275024,8 +275042,8 @@ void os__create_folder_when_it_does_not_exist(string path) {
 	}
 	string error_msg = _str_34;
 	{
-		__v_int __discard_1029850161164949411_35357_35358 = 0;
-		for (; __discard_1029850161164949411_35357_35358 < 10; __discard_1029850161164949411_35357_35358++) {
+		__v_int __discard_1029850161164949411_37354_37355 = 0;
+		for (; __discard_1029850161164949411_37354_37355 < 10; __discard_1029850161164949411_37354_37355++) {
 			__v_result __or_opt_0 = os__mkdir_all(path, (os__MkdirParams){.mode = 0700});
 			if (!__or_opt_0.ok) {
 				IError err = __or_opt_0.err;
@@ -327135,7 +327153,7 @@ __v_option_i32 transform__Transformer__assert_report_operand(transform__Transfor
 }
 
 bool transform__Transformer__assert_reports_operands(transform__Transformer* t, flat__Node cond) {
-	if (isnil((void*)(t->tc)) || t->tc->is_prod || (cond.kind != flat__NodeKind__infix) || (cond.children_count != 2) || !((cond.op == flat__Op__eq) || (cond.op == flat__Op__ne) || (cond.op == flat__Op__lt) || (cond.op == flat__Op__gt) || (cond.op == flat__Op__le) || (cond.op == flat__Op__ge))) {
+	if (isnil((void*)(t->tc)) || (cond.kind != flat__NodeKind__infix) || (cond.children_count != 2) || types__TypeChecker__removes_asserts_of(t->tc, t->cur_file) || !((cond.op == flat__Op__eq) || (cond.op == flat__Op__ne) || (cond.op == flat__Op__lt) || (cond.op == flat__Op__gt) || (cond.op == flat__Op__le) || (cond.op == flat__Op__ge))) {
 		return false;
 	}
 	return !transform__Transformer__operand_hoists_value_branch(t, flat__FlatAst__child(t->a, &cond, 0)) && !transform__Transformer__operand_hoists_value_branch(t, flat__FlatAst__child(t->a, &cond, 1));
@@ -329219,8 +329237,8 @@ i32 transform__Transformer__build_match_chain(transform__Transformer* t, i32 mat
 	}
 	Array new_body = transform__Transformer__transform_scope_stmts(t, body_ids);
 	{
-		__v_int __discard_11266420260042425778_1211303_1211304 = 0;
-		for (; __discard_11266420260042425778_1211303_1211304 < sc_pushed; __discard_11266420260042425778_1211303_1211304++) {
+		__v_int __discard_11266420260042425778_1211352_1211353 = 0;
+		for (; __discard_11266420260042425778_1211352_1211353 < sc_pushed; __discard_11266420260042425778_1211352_1211353++) {
 			transform__Transformer__pop_smartcast(t);
 		}
 	}
@@ -329384,8 +329402,8 @@ i32 transform__Transformer__build_match_type_branch_chain(transform__Transformer
 	t->array_dsl_multitype_depth -= (__v_int)(n_conds > 1);
 	t->inplace_rewrite_holds--;
 	{
-		__v_int __discard_11266420260042425778_1222625_1222626 = 0;
-		for (; __discard_11266420260042425778_1222625_1222626 < sc_pushed; __discard_11266420260042425778_1222625_1222626++) {
+		__v_int __discard_11266420260042425778_1222674_1222675 = 0;
+		for (; __discard_11266420260042425778_1222674_1222675 < sc_pushed; __discard_11266420260042425778_1222674_1222675++) {
 			transform__Transformer__pop_smartcast(t);
 		}
 	}
@@ -329448,8 +329466,8 @@ i32 transform__Transformer__build_match_value_chain(transform__Transformer* t, i
 	i32 raw_body = transform__Transformer__make_block(t, body_ids);
 	i32 body_block = transform__Transformer__if_value_branch_block(t, raw_body, target_name, target_type_id);
 	{
-		__v_int __discard_11266420260042425778_1215833_1215834 = 0;
-		for (; __discard_11266420260042425778_1215833_1215834 < sc_pushed; __discard_11266420260042425778_1215833_1215834++) {
+		__v_int __discard_11266420260042425778_1215882_1215883 = 0;
+		for (; __discard_11266420260042425778_1215882_1215883 < sc_pushed; __discard_11266420260042425778_1215882_1215883++) {
 			transform__Transformer__pop_smartcast(t);
 		}
 	}
@@ -329600,8 +329618,8 @@ i32 transform__Transformer__build_match_value_type_branch_chain(transform__Trans
 	t->array_dsl_multitype_depth -= (__v_int)(n_conds > 1);
 	t->inplace_rewrite_holds--;
 	{
-		__v_int __discard_11266420260042425778_1219739_1219740 = 0;
-		for (; __discard_11266420260042425778_1219739_1219740 < sc_pushed; __discard_11266420260042425778_1219739_1219740++) {
+		__v_int __discard_11266420260042425778_1219788_1219789 = 0;
+		for (; __discard_11266420260042425778_1219788_1219789 < sc_pushed; __discard_11266420260042425778_1219788_1219789++) {
 			transform__Transformer__pop_smartcast(t);
 		}
 	}
@@ -390673,8 +390691,8 @@ Array transform__Transformer__match_holding_fns(transform__Transformer* t) {
 			__v_int cursor = idx;
 			__v_int __in_lhs_1 = (__v_int)(((__v_int)(			1)) << (16));
 			{
-				__v_int __discard_11266420260042425778_1205400_1205401 = 0;
-				for (; __discard_11266420260042425778_1205400_1205401 < __in_lhs_1; __discard_11266420260042425778_1205400_1205401++) {
+				__v_int __discard_11266420260042425778_1205449_1205450 = 0;
+				for (; __discard_11266420260042425778_1205449_1205450 < __in_lhs_1; __discard_11266420260042425778_1205449_1205450++) {
 					cursor = (__v_int)((*((i32*)((t->source_parent_ids).data) + (cursor))));
 					if ((cursor < 0) || (cursor >= covered)) {
 						break;
@@ -402117,8 +402135,8 @@ u32 transform__Transformer__raw_decl_type_for_rhs(transform__Transformer* t, i32
 				u32 qualified = qname;
 				__v_int __in_lhs_2 = flat__SourceTypeSyntax__pointer_depth(syntax);
 				{
-					__v_int __discard_11266420260042425778_1162155_1162156 = 0;
-					for (; __discard_11266420260042425778_1162155_1162156 < __in_lhs_2; __discard_11266420260042425778_1162155_1162156++) {
+					__v_int __discard_11266420260042425778_1162204_1162205 = 0;
+					for (; __discard_11266420260042425778_1162204_1162205 < __in_lhs_2; __discard_11266420260042425778_1162204_1162205++) {
 						qualified = flat__source_type_composition_one(flat__SourceTypeComposition__pointer, qualified);
 					}
 				}
@@ -442920,7 +442938,7 @@ i32 transform__Transformer__transform_struct_init(transform__Transformer* t, i32
 			} else {
 				return transform__Transformer__transform_struct_fields(t, id, node);
 			}
-			transform__StructInfo __discard_11266420260042425778_960044_960045 = __or_val_6;
+			transform__StructInfo __discard_11266420260042425778_960093_960094 = __or_val_6;
 			if (node.children_count == 0) {
 				return transform__Transformer__make_optional_none(t, optional_target_source_id);
 			}
@@ -513478,7 +513496,7 @@ void types__TypeChecker__check_unreachable_after_noreturn_call(types__TypeChecke
 				types__TypeChecker__record_warning_at(tc, types__TypeErrorKind__return_mismatch, _str_12654, child_id, types__TypeChecker__noreturn_statement_diagnostic_pos(tc, child_id));
 				return;
 			}
-			if (tc->is_prod && (child->kind == flat__NodeKind__assert_stmt)) {
+			if ((child->kind == flat__NodeKind__assert_stmt) && types__TypeChecker__removes_asserts_of(tc, tc->cur_file)) {
 				continue;
 			}
 			previous_never_returns = types__TypeChecker__expr_never_returns(tc, child_id);
@@ -578332,6 +578350,10 @@ void types__TypeChecker__remember_struct_field_type(types__TypeChecker* tc, u32 
 	cache->struct_field_recent_values[slot] = typ;
 	cache->struct_field_recent_unguarded[slot] = unguarded;
 	cache->struct_field_recent_states[slot] = (i8)((found ? (i8)(1) : (i8)(-1)));
+}
+
+bool types__TypeChecker__removes_asserts_of(types__TypeChecker* tc, string path) {
+	return tc->is_prod && !types__is_regular_v_test_file(path);
 }
 
 map types__TypeChecker__repeated_fn_declaration_groups(types__TypeChecker* tc) {
