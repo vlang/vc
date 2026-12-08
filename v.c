@@ -1,4 +1,4 @@
-#define V_COMMIT_HASH "2e29c05be3f13ce8c0a2843bca548f25b9197960"
+#define V_COMMIT_HASH "acae6eac6c8be96ad00457e9160590d2fc1038f3"
 // The libc declarations that V writes itself have the layouts of 64-bit targets.
 // On 32-bit targets, the C libraries disagree on them, so use the system headers.
 #ifndef __V_HEADERLESS_LIBC
@@ -11662,9 +11662,9 @@ typedef string Array_fixed_string_15[15];
 typedef string Array_fixed_string_26[26];
 typedef string Array_fixed_string_25[25];
 typedef string Array_fixed_string_13[13];
-typedef Array Array_fixed_Array_3[3];
 typedef string Array_fixed_string_14[14];
 typedef Array Array_fixed_Array_2[2];
+typedef Array Array_fixed_Array_3[3];
 struct main__AnonStruct_cmd_x2f_v_x2f_toolcache_unix_x2e_c_x2e_v_1 {
 	__v_int mode;
 };
@@ -41331,7 +41331,7 @@ _SL(_str_223, "at_exit failed", 14);
 _SL(_str_224, "fixed array index out of range (index: ", 39);
 _SL(_str_225, ", len: ", 7);
 _SL(_str_226, "slice index out of range for int: ", 34);
-_SL(_str_227, "2e29c05", 7);
+_SL(_str_227, "acae6ea", 7);
 _SL(_str_228, " unknown", 8);
 _SL(_str_229, "-0.0", 4);
 _SL(_str_230, "0.0", 3);
@@ -398250,6 +398250,10 @@ __v_option_i32 transform__Transformer__lower_append_string_bytes(transform__Tran
 	}
 	i32 str_id = flat__FlatAst__child(t->a, selector, 0);
 	if ((transform__Transformer__node_type(t, str_id) != flat__source_type_string) || !string__eq(transform__Transformer__resolve_receiver_method_name(t, str_id, _str_3070), _str_8639) || !transform__Transformer__call_resolved_to_method(t, rhs_id, _str_8639)) {
+		return (__v_option_i32){.ok = false};
+	}
+	string __map_key_0 = _str_15512;
+	if (!map__exists(&t->tc->fn_ret_types, &__map_key_0)) {
 		return (__v_option_i32){.ok = false};
 	}
 	if (!transform__Transformer__expr_can_take_address(t, str_id) && types__TypeChecker__ownership_type_requires_destruction(t->tc, &(types__Type[]){*types__TypeChecker__parse_type(t->tc, flat__source_type_string)}[0])) {

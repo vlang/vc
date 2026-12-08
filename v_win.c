@@ -1,4 +1,4 @@
-#define V_COMMIT_HASH "2e29c05be3f13ce8c0a2843bca548f25b9197960"
+#define V_COMMIT_HASH "acae6eac6c8be96ad00457e9160590d2fc1038f3"
 #if defined(__arm__)
 #undef arm
 #undef arm_elf
@@ -7687,11 +7687,11 @@ typedef u32 Array_fixed_u32_8[8];
 typedef string Array_fixed_string_8[8];
 typedef Array Array_fixed_Array_3[3];
 typedef string Array_fixed_string_25[25];
+typedef string Array_fixed_string_15[15];
 typedef string Array_fixed_string_26[26];
 typedef string Array_fixed_string_14[14];
 typedef string Array_fixed_string_13[13];
 typedef Array Array_fixed_Array_2[2];
-typedef string Array_fixed_string_15[15];
 struct main__AnonStruct_cmd_x2f_v_x2f_toolcache_uwindows_x2e_c_x2e_v_1 {
 	__v_int mode;
 };
@@ -37193,7 +37193,7 @@ _SL(_str_219, "at_exit failed", 14);
 _SL(_str_220, "fixed array index out of range (index: ", 39);
 _SL(_str_221, ", len: ", 7);
 _SL(_str_222, "slice index out of range for int: ", 34);
-_SL(_str_223, "2e29c05", 7);
+_SL(_str_223, "acae6ea", 7);
 _SL(_str_224, "Unhandled Exception 0x", 22);
 _SL(_str_225, " at ", 4);
 _SL(_str_226, "insufficient memory", 19);
@@ -287754,7 +287754,7 @@ string os__decode_windows_captured_output(string raw) {
 		{
 			__v_int i = 0;
 			for (; i < raw.len; i++) {
-				if (string__at(raw, i) == 0) {
+				if ((raw).str[i] == 0) {
 					has_null = true;
 					break;
 				}
@@ -287767,7 +287767,7 @@ string os__decode_windows_captured_output(string raw) {
 		{
 			__v_int i = 0;
 			for (; i < raw.len; i++) {
-				if (string__at(raw, i) == 0) {
+				if ((raw).str[i] == 0) {
 					nulls++;
 				}
 			}
@@ -287780,13 +287780,13 @@ string os__decode_windows_captured_output(string raw) {
 		{
 			__v_int i = 0;
 			for (; i < raw.len; i++) {
-				if (string__at(raw, i) == 0) {
+				if ((raw).str[i] == 0) {
 					continue;
 				}
-				if ((string__at(raw, i) == 0x0D) && ((i + 1) < raw.len) && (string__at(raw, i + 1) == 0x0A)) {
+				if (((raw).str[i] == 0x0D) && ((i + 1) < raw.len) && (string__at(raw, i + 1) == 0x0A)) {
 					continue;
 				}
-				strings__Builder__write_u8(cleaned, string__at(raw, i));
+				strings__Builder__write_u8(cleaned, (raw).str[i]);
 			}
 		}
 		return strings__Builder__str(cleaned);
@@ -291328,9 +291328,13 @@ multi_return_int___v_int os__walk_list_with_name(os__WalkPending pending, Array*
 	void* handle = CreateFileW(wpath, os__walk_access_list, os__walk_share_all, NULL, (u32)(OPEN_EXISTING), os__walk_open_flags, NULL);
 	if (handle == os__invalid_handle_value) {
 		failed = (__v_int)(GetLastError());
-		u32 attr = GetFileAttributesW(wpath);
 		{
 			v_free(wpath);
+		}
+		u16* lookup_path = string__to_wide(pending.path, (ToWideConfig){0});
+		u32 attr = GetFileAttributesW(lookup_path);
+		{
+			v_free(lookup_path);
 		}
 		if (attr == os__walk_attributes_unknown) {
 			return (multi_return_int___v_int){os__WalkKind__other, failed};
@@ -391841,6 +391845,10 @@ __v_option_i32 transform__Transformer__lower_append_string_bytes(transform__Tran
 	}
 	i32 str_id = flat__FlatAst__child(t->a, selector, 0);
 	if ((transform__Transformer__node_type(t, str_id) != flat__source_type_string) || !string__eq(transform__Transformer__resolve_receiver_method_name(t, str_id, _str_3090), _str_8863) || !transform__Transformer__call_resolved_to_method(t, rhs_id, _str_8863)) {
+		return (__v_option_i32){.ok = false};
+	}
+	string __map_key_0 = _str_15697;
+	if (!map__exists(&t->tc->fn_ret_types, &__map_key_0)) {
 		return (__v_option_i32){.ok = false};
 	}
 	if (!transform__Transformer__expr_can_take_address(t, str_id) && types__TypeChecker__ownership_type_requires_destruction(t->tc, &(types__Type[]){*types__TypeChecker__parse_type(t->tc, flat__source_type_string)}[0])) {
