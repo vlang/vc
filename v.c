@@ -1,4 +1,4 @@
-#define V_COMMIT_HASH "1eb34bd6a8e4f536f27c0c162b6bcd378daaa653"
+#define V_COMMIT_HASH "fca6049f1e062f4e6324899232b86f85faf55c64"
 // The libc declarations that V writes itself have the layouts of 64-bit targets.
 // On 32-bit targets, the C libraries disagree on them, so use the system headers.
 #ifndef __V_HEADERLESS_LIBC
@@ -11710,11 +11710,11 @@ typedef u32 Array_fixed_u32_8[8];
 typedef string Array_fixed_string_13[13];
 typedef string Array_fixed_string_8[8];
 typedef string Array_fixed_string_25[25];
-typedef string Array_fixed_string_15[15];
 typedef string Array_fixed_string_26[26];
 typedef string Array_fixed_string_14[14];
 typedef Array Array_fixed_Array_2[2];
 typedef Array Array_fixed_Array_3[3];
+typedef string Array_fixed_string_15[15];
 struct main__AnonStruct_cmd_x2f_v_x2f_toolcache_unix_x2e_c_x2e_v_1 {
 	__v_int mode;
 };
@@ -23426,12 +23426,6 @@ bool ReadConsole(void* in_input_handle, void* out_buffer, u32 in_chars_to_read, 
 #endif
 #ifdef _WIN32
 bool ReadFile(void* hFile, void* lpBuffer, DWORD nNumberOfBytesToRead, DWORD* lpNumberOfBytesRead, void* lpOverlapped);
-#endif
-#ifdef _WIN32
-bool RemoveDirectory(u16* lpPathName);
-#endif
-#ifdef _WIN32
-bool RemoveDirectoryW(u16* lpPathName);
 #endif
 #ifdef _WIN32
 bool SetFileAttributesW(u16* lpFileName, u32 dwFileAttributes);
@@ -41440,7 +41434,7 @@ _SL(_str_223, "at_exit failed", 14);
 _SL(_str_224, "fixed array index out of range (index: ", 39);
 _SL(_str_225, ", len: ", 7);
 _SL(_str_226, "slice index out of range for int: ", 34);
-_SL(_str_227, "1eb34bd", 7);
+_SL(_str_227, "fca6049", 7);
 _SL(_str_228, " unknown", 8);
 _SL(_str_229, "-0.0", 4);
 _SL(_str_230, "0.0", 3);
@@ -297380,26 +297374,8 @@ __v_result os__rm(string path) {
 			u16* wpath = string__to_wide(path, (ToWideConfig){0});
 			u32 attrs = GetFileAttributesW(wpath);
 			bool is_dir_link = (attrs != (u32)(INVALID_FILE_ATTRIBUTES)) && ((attrs & (u32)(FILE_ATTRIBUTE_DIRECTORY)) != 0) && ((attrs & (u32)(FILE_ATTRIBUTE_REPARSE_POINT)) != 0);
-			bool changed = false;
-			if ((attrs != (u32)(INVALID_FILE_ATTRIBUTES)) && (((attrs & (u32)(FILE_ATTRIBUTE_DIRECTORY)) == 0) || is_dir_link) && ((attrs & (u32)(FILE_ATTRIBUTE_READONLY)) != 0)) {
-				u32 without_read_only = attrs & ~(u32)(FILE_ATTRIBUTE_READONLY);
-				u32 new_attrs = (u32)((without_read_only == 0 ? (u32)(FILE_ATTRIBUTE_NORMAL) : without_read_only));
-				changed = SetFileAttributesW(wpath, new_attrs);
-			}
 			if (is_dir_link) {
-				if (!RemoveDirectoryW(wpath)) {
-					__v_int code = (__v_int)(GetLastError());
-					if (changed) {
-						SetFileAttributesW(wpath, attrs);
-					}
-					__v_result _t2 = (__v_result){.ok = false, .err = os__error_win32((os__SystemError){.msg = ({ string __v3_internal_symbol_join_0[3]; __v3_internal_symbol_join_0[0] = _str_976; __v3_internal_symbol_join_0[1] = path; __v3_internal_symbol_join_0[2] = _str_402; string_plus_many(3, __v3_internal_symbol_join_0); }), .code = code})};
-					{
-						{
-							v_free(wpath);
-						}
-					}
-					return _t2;
-				}
+				remove_directory_windows(path, wpath);
 				{
 					{
 						v_free(wpath);
@@ -297407,19 +297383,25 @@ __v_result os__rm(string path) {
 				}
 				return (__v_result){.ok = true};
 			}
+			bool changed = false;
+			if ((attrs != (u32)(INVALID_FILE_ATTRIBUTES)) && ((attrs & (u32)(FILE_ATTRIBUTE_DIRECTORY)) == 0) && ((attrs & (u32)(FILE_ATTRIBUTE_READONLY)) != 0)) {
+				u32 without_read_only = attrs & ~(u32)(FILE_ATTRIBUTE_READONLY);
+				u32 new_attrs = (u32)((without_read_only == 0 ? (u32)(FILE_ATTRIBUTE_NORMAL) : without_read_only));
+				changed = SetFileAttributesW(wpath, new_attrs);
+			}
 			rc = _wremove(wpath);
 			if (rc == -1) {
 				__v_int code = (__v_int)(errno);
 				if (changed) {
 					SetFileAttributesW(wpath, attrs);
 				}
-				__v_result _t4 = (__v_result){.ok = false, .err = os__error_posix((os__SystemError){.code = code, .msg = string__plus(({ string __v3_internal_symbol_join_2[3]; __v3_internal_symbol_join_2[0] = _str_976; __v3_internal_symbol_join_2[1] = path; __v3_internal_symbol_join_2[2] = _str_750; string_plus_many(3, __v3_internal_symbol_join_2); }), os__posix_get_error_msg(code))})};
+				__v_result _t2 = (__v_result){.ok = false, .err = os__error_posix((os__SystemError){.code = code, .msg = string__plus(({ string __v3_internal_symbol_join_0[3]; __v3_internal_symbol_join_0[0] = _str_976; __v3_internal_symbol_join_0[1] = path; __v3_internal_symbol_join_0[2] = _str_750; string_plus_many(3, __v3_internal_symbol_join_0); }), os__posix_get_error_msg(code))})};
 				{
 					{
 						v_free(wpath);
 					}
 				}
-				return _t4;
+				return _t2;
 			}
 			{
 				{
@@ -297433,7 +297415,7 @@ __v_result os__rm(string path) {
 		}
 		#endif
 		if (rc == -1) {
-			return (__v_result){.ok = false, .err = os__error_posix((os__SystemError){.msg = string__plus(({ string __v3_internal_symbol_join_4[3]; __v3_internal_symbol_join_4[0] = _str_976; __v3_internal_symbol_join_4[1] = path; __v3_internal_symbol_join_4[2] = _str_750; string_plus_many(3, __v3_internal_symbol_join_4); }), os__posix_get_error_msg(errno)), .code = os__error_code_not_set})};
+			return (__v_result){.ok = false, .err = os__error_posix((os__SystemError){.msg = string__plus(({ string __v3_internal_symbol_join_2[3]; __v3_internal_symbol_join_2[0] = _str_976; __v3_internal_symbol_join_2[1] = path; __v3_internal_symbol_join_2[2] = _str_750; string_plus_many(3, __v3_internal_symbol_join_2); }), os__posix_get_error_msg(errno)), .code = os__error_code_not_set})};
 		}
 	}
 	return (__v_result){.ok = true};
@@ -297443,10 +297425,12 @@ __v_result os__rmdir(string path) {
 	{
 		#if defined(_WIN32)
 		{
-			bool rc = RemoveDirectory(string__to_wide(path, (ToWideConfig){0}));
-			if (!rc) {
-				__v_int code = (__v_int)(GetLastError());
-				return (__v_result){.ok = false, .err = os__error_win32((os__SystemError){.msg = ({ string __v3_internal_symbol_join_0[3]; __v3_internal_symbol_join_0[0] = _str_976; __v3_internal_symbol_join_0[1] = path; __v3_internal_symbol_join_0[2] = _str_402; string_plus_many(3, __v3_internal_symbol_join_0); }), .code = code})};
+			u16* wpath = string__to_wide(path, (ToWideConfig){0});
+			remove_directory_windows(path, wpath);
+			{
+				{
+					v_free(wpath);
+				}
 			}
 		}
 		#else
