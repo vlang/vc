@@ -1,4 +1,4 @@
-#define V_COMMIT_HASH "9ba3fa6867a622f20b8c0e59ccd463e911ddd9a3"
+#define V_COMMIT_HASH "74cec6a081c609dacd25f7b52424eee1813cb3f1"
 #if defined(__arm__)
 #undef arm
 #undef arm_elf
@@ -6590,6 +6590,7 @@ typedef struct multi_return_types__Type_string multi_return_types__Type_string;
 typedef struct multi_return_types__Type_types__Typeptr multi_return_types__Type_types__Typeptr;
 typedef struct multi_return_map_Array multi_return_map_Array;
 typedef struct multi_return_string_i32_string multi_return_string_i32_string;
+typedef struct multi_return_i32_types__ArrayFixed multi_return_i32_types__ArrayFixed;
 typedef struct multi_return_c__DirectArrayAccessFns_c__DirectArrayAccessFns_map multi_return_c__DirectArrayAccessFns_c__DirectArrayAccessFns_map;
 typedef struct multi_return_bool_types__Type_types__Typeptr multi_return_bool_types__Type_types__Typeptr;
 typedef struct multi_return_string_types__Type multi_return_string_types__Type;
@@ -7231,13 +7232,13 @@ typedef i32 Array_fixed_i32_16[16];
 typedef string Array_fixed_string_2[2];
 typedef string Array_fixed_string_26[26];
 typedef string Array_fixed_string_8[8];
-typedef Array Array_fixed_Array_3[3];
 typedef string Array_fixed_string_29[29];
 typedef string Array_fixed_string_25[25];
-typedef string Array_fixed_string_13[13];
 typedef string Array_fixed_string_14[14];
+typedef string Array_fixed_string_13[13];
 typedef Array Array_fixed_Array_2[2];
 typedef u32 Array_fixed_u32_8[8];
+typedef Array Array_fixed_Array_3[3];
 struct main__AnonStruct_cmd_x2f_v_x2f_toolcache_x2e_v_1 {
 	__v_int mode;
 };
@@ -19751,6 +19752,10 @@ struct multi_return_string_i32_string {
 	i32 arg1;
 	string arg2;
 };
+struct multi_return_i32_types__ArrayFixed {
+	i32 arg0;
+	types__ArrayFixed arg1;
+};
 struct multi_return_c__DirectArrayAccessFns_c__DirectArrayAccessFns_map {
 	c__DirectArrayAccessFns arg0;
 	c__DirectArrayAccessFns arg1;
@@ -20542,6 +20547,7 @@ typedef struct __Vo_multi_return_flat__Node_types__Type_u32 { intptr_t ok; multi
 typedef struct __Vo_multi_return_i32_i32 { bool ok; multi_return_i32_i32 value; } __Vo_multi_return_i32_i32;
 typedef struct __Vo_multi_return_i32_i32_i32_string { intptr_t ok; multi_return_i32_i32_i32_string value; } __Vo_multi_return_i32_i32_i32_string;
 typedef struct __Vo_multi_return_i32_string { intptr_t ok; multi_return_i32_string value; } __Vo_multi_return_i32_string;
+typedef struct __Vo_multi_return_i32_types__ArrayFixed { intptr_t ok; multi_return_i32_types__ArrayFixed value; } __Vo_multi_return_i32_types__ArrayFixed;
 typedef struct __Vo_multi_return_i32_u32 { bool ok; multi_return_i32_u32 value; } __Vo_multi_return_i32_u32;
 typedef struct __Vo_multi_return_int_u32 { bool ok; multi_return_int_u32 value; } __Vo_multi_return_int_u32;
 typedef struct __Vo_multi_return_string_Array { intptr_t ok; multi_return_string_Array value; } __Vo_multi_return_string_Array;
@@ -22712,6 +22718,7 @@ bool c__FlatGen__fixed_array_len_type_is_early_complete(c__FlatGen* g, types__Ty
 bool c__FlatGen__fixed_array_len_types_are_early_complete(c__FlatGen* g, types__ArrayFixed arr);
 bool c__FlatGen__fixed_array_len_types_defined(c__FlatGen* g, types__ArrayFixed arr, map emitted_structs);
 string c__FlatGen__fixed_array_len_value(c__FlatGen* g, types__ArrayFixed arr);
+__Vo_multi_return_i32_types__ArrayFixed c__FlatGen__fixed_array_literal(c__FlatGen* g, i32 id);
 __Vo_types__ArrayFixed c__FlatGen__fixed_array_literal_index_type(c__FlatGen* g, i32 base_id, flat__Node node);
 bool c__FlatGen__fixed_array_literal_needs_runtime_copy(c__FlatGen* g, flat__Node node, types__ArrayFixed elem_fixed);
 __Vo_types__ArrayFixed c__FlatGen__fixed_array_map_init_value_type(c__FlatGen* g, i32 id);
@@ -33100,7 +33107,9 @@ __Vo_i32 transform__Transformer__lower_checker_selected_receiver_method(transfor
 __Vo_i32 transform__Transformer__lower_const_string_array_membership_expr(transform__Transformer* t, i32 base_id, i32 needle_id);
 __Vo_Array transform__Transformer__lower_discarded_closure_value(transform__Transformer* t, i32 id);
 void transform__Transformer__lower_discarded_nil_operand_effects(transform__Transformer* t, i32 id);
+__Vo_Array transform__Transformer__lower_discarded_owned_call_value(transform__Transformer* t, i32 id);
 __Vo_Array transform__Transformer__lower_discarded_spawn_value(transform__Transformer* t, i32 id);
+Array transform__Transformer__lower_discarded_value(transform__Transformer* t, i32 id);
 i32 transform__Transformer__lower_fixed_array_dynamic_receiver_method_call(transform__Transformer* t, flat__Node node, i32 base_id, u32 fixed_type_id, string method_name);
 i32 transform__Transformer__lower_fixed_array_str(transform__Transformer* t, i32 arr_expr, u32 base_type_id);
 Array transform__Transformer__lower_for_post_multi_assign(transform__Transformer* t, flat__Node node);
@@ -40859,7 +40868,7 @@ _SL(_s245, "at_exit failed", 14);
 _SL(_s246, "fixed array index out of range (index: ", 39);
 _SL(_s247, ", len: ", 7);
 _SL(_s248, "slice index out of range for int: ", 34);
-_SL(_s249, "9ba3fa6", 7);
+_SL(_s249, "74cec6a", 7);
 _SL(_s251, " at ", 4);
 _SL(_s254, "-0.0", 4);
 _SL(_s255, "0.0", 3);
@@ -108526,6 +108535,28 @@ string c__FlatGen__fixed_array_len_value(c__FlatGen* g, types__ArrayFixed arr) {
 	return c__FlatGen__fixed_array_len_raw(g, arr.ArrayFixedDataRef->len_expr, arr.ArrayFixedDataRef->len);
 }
 
+__Vo_multi_return_i32_types__ArrayFixed c__FlatGen__fixed_array_literal(c__FlatGen* g, i32 id) {
+	i32 value_id = id;
+	flat__Node* node = flat__FlatAst__node(g->a, value_id);
+	while ((node->kind == flat__NodeKind__paren) && (node->children_count == 1)) {
+		value_id = flat__FlatAst__child(g->a, node, 0);
+		node = flat__FlatAst__node(g->a, value_id);
+	}
+	if (node->kind != flat__NodeKind__array_literal) {
+		return (__Vo_multi_return_i32_types__ArrayFixed){.ok = false};
+	}
+	__Vo_types__ArrayFixed __Oo_0 = c__array_fixed_type(&(types__Type[]){*c__FlatGen__usable_expr_type(g, value_id)}[0]);
+	types__ArrayFixed __Ov_1 = {0};
+	if (__Oo_0.ok) {
+		__Ov_1 = __Oo_0.value;
+	} else {
+		return (__Vo_multi_return_i32_types__ArrayFixed){.ok = false};
+	}
+	types__ArrayFixed fixed = __Ov_1;
+	return (__Vo_multi_return_i32_types__ArrayFixed){.ok = true, .value = (multi_return_i32_types__ArrayFixed){value_id, fixed}};
+	return (__Vo_multi_return_i32_types__ArrayFixed){.ok = true};
+}
+
 __Vo_types__ArrayFixed c__FlatGen__fixed_array_literal_index_type(c__FlatGen* g, i32 base_id, flat__Node node) {
 	if (((__v_int)(base_id) < 0) || ((__v_int)(base_id) >= g->a->nodes.len)) {
 		return (__Vo_types__ArrayFixed){.ok = false};
@@ -114047,15 +114078,22 @@ void c__FlatGen__gen_assign(c__FlatGen* g, flat__Node node) {
 		if ((lhs.kind == flat__NodeKind__ident) && string__eq(lhs.value, _s124)) {
 			if (!c__FlatGen__gen_race_blank_read(g, rhs_id) && !c__FlatGen__gen_autofree_discarded_owned_call(g, rhs_id, rhs_for_alias)) {
 				c__FlatGen__write(g, _s12508);
-				c__FlatGen__gen_expr(g, rhs_id);
+				__Vo_multi_return_i32_types__ArrayFixed __Ig_1 = c__FlatGen__fixed_array_literal(g, rhs_id);
+				if (__Ig_1.ok) {
+					i32 value_id = __Ig_1.value.arg0;
+					types__ArrayFixed fixed = __Ig_1.value.arg1;
+					c__FlatGen__gen_fixed_array_data_arg(g, value_id, fixed);
+				} else {
+					c__FlatGen__gen_expr(g, rhs_id);
+				}
 				c__FlatGen__writeln(g, _s1552);
 			}
 		} else if ((node.op == flat__Op__left_shift_assign) && (lhs.kind == flat__NodeKind__ident) && (string__eq(node.value, _s7309) || string__eq(node.value, _s6292))) {
 			if (string__eq(node.value, _s6292)) {
 				types__Type lhs_arr_type = types__unwrap_pointer(c__FlatGen__usable_expr_type(g, lhs_id));
-				__Vo_types__Array __Ig_1 = c__array_like_type(&(types__Type[]){lhs_arr_type}[0]);
-				if (__Ig_1.ok) {
-					types__Array lhs_arr = __Ig_1.value;
+				__Vo_types__Array __Ig_2 = c__array_like_type(&(types__Type[]){lhs_arr_type}[0]);
+				if (__Ig_2.ok) {
+					types__Array lhs_arr = __Ig_2.value;
 					if (c__FlatGen__array_push_rhs_is_sum_variant_value(g, rhs_id, lhs_arr.elem_type)) {
 						c__FlatGen__gen_array_push_one_stmt(g, lhs_id, rhs_id, &(types__Type[]){*lhs_arr.elem_type}[0]);
 						i += 2;
@@ -114065,25 +114103,25 @@ void c__FlatGen__gen_assign(c__FlatGen* g, flat__Node node) {
 				c__FlatGen__gen_array_push_many_stmt(g, lhs_id, rhs_id);
 			} else if (string__eq(node.value, _s7309)) {
 				types__Type lhs_arr_type = types__unwrap_pointer(c__FlatGen__usable_expr_type(g, lhs_id));
-				__Vo_types__Array __Ig_2 = c__array_like_type(&(types__Type[]){lhs_arr_type}[0]);
-				if (__Ig_2.ok) {
-					types__Array lhs_arr = __Ig_2.value;
+				__Vo_types__Array __Ig_3 = c__array_like_type(&(types__Type[]){lhs_arr_type}[0]);
+				if (__Ig_3.ok) {
+					types__Array lhs_arr = __Ig_3.value;
 					types__Type push_rhs_clean = types__unwrap_pointer(c__FlatGen__usable_expr_type(g, rhs_id));
-					__Vo_types__Array __Ig_3 = c__array_like_type(&(types__Type[]){push_rhs_clean}[0]);
-					if (__Ig_3.ok) {
-						types__Array rhs_arr = __Ig_3.value;
-						string __Il_4 = types__TypeChecker__c_type(g->tc, lhs_arr.elem_type);
-						if (!(string__eq(__Il_4, _s6167) || string__eq(__Il_4, _s1576)) && !c__FlatGen__array_push_rhs_is_sum_variant_value(g, rhs_id, lhs_arr.elem_type) && string__eq(types__TypeChecker__c_type(g->tc, lhs_arr.elem_type), types__TypeChecker__c_type(g->tc, rhs_arr.elem_type))) {
+					__Vo_types__Array __Ig_4 = c__array_like_type(&(types__Type[]){push_rhs_clean}[0]);
+					if (__Ig_4.ok) {
+						types__Array rhs_arr = __Ig_4.value;
+						string __Il_5 = types__TypeChecker__c_type(g->tc, lhs_arr.elem_type);
+						if (!(string__eq(__Il_5, _s6167) || string__eq(__Il_5, _s1576)) && !c__FlatGen__array_push_rhs_is_sum_variant_value(g, rhs_id, lhs_arr.elem_type) && string__eq(types__TypeChecker__c_type(g->tc, lhs_arr.elem_type), types__TypeChecker__c_type(g->tc, rhs_arr.elem_type))) {
 							c__FlatGen__gen_array_push_many_stmt(g, lhs_id, rhs_id);
 							i += 2;
 							continue;
 						}
 					} else {
-						__Vo_types__ArrayFixed __Ig_5 = c__array_fixed_type(&(types__Type[]){push_rhs_clean}[0]);
-						if (__Ig_5.ok) {
-							types__ArrayFixed rhs_fixed = __Ig_5.value;
-							string __Il_6 = types__TypeChecker__c_type(g->tc, lhs_arr.elem_type);
-							if (!(string__eq(__Il_6, _s6167) || string__eq(__Il_6, _s1576)) && !c__FlatGen__array_push_rhs_is_sum_variant_value(g, rhs_id, lhs_arr.elem_type) && string__eq(types__TypeChecker__c_type(g->tc, lhs_arr.elem_type), types__TypeChecker__c_type(g->tc, rhs_fixed.ArrayFixedDataRef->elem_type))) {
+						__Vo_types__ArrayFixed __Ig_6 = c__array_fixed_type(&(types__Type[]){push_rhs_clean}[0]);
+						if (__Ig_6.ok) {
+							types__ArrayFixed rhs_fixed = __Ig_6.value;
+							string __Il_7 = types__TypeChecker__c_type(g->tc, lhs_arr.elem_type);
+							if (!(string__eq(__Il_7, _s6167) || string__eq(__Il_7, _s1576)) && !c__FlatGen__array_push_rhs_is_sum_variant_value(g, rhs_id, lhs_arr.elem_type) && string__eq(types__TypeChecker__c_type(g->tc, lhs_arr.elem_type), types__TypeChecker__c_type(g->tc, rhs_fixed.ArrayFixedDataRef->elem_type))) {
 								c__FlatGen__gen_array_push_many_stmt(g, lhs_id, rhs_id);
 								i += 2;
 								continue;
@@ -114117,11 +114155,11 @@ void c__FlatGen__gen_assign(c__FlatGen* g, flat__Node node) {
 				continue;
 			}
 			if ((node.op == flat__Op__assign) && (lhs.kind == flat__NodeKind__ident) && c__FlatGen__local_storage_is_mutable(g, lhs.value)) {
-				__Vo_types__Type __Ig_7 = c__FlatGen__local_indirect_value_type(g, lhs.value);
-				if (__Ig_7.ok) {
-					types__Type indirect = __Ig_7.value;
-					__Vo_types__ArrayFixed __Ig_8 = c__array_fixed_type(&(types__Type[]){indirect}[0]);
-					if (__Ig_8.ok) {
+				__Vo_types__Type __Ig_8 = c__FlatGen__local_indirect_value_type(g, lhs.value);
+				if (__Ig_8.ok) {
+					types__Type indirect = __Ig_8.value;
+					__Vo_types__ArrayFixed __Ig_9 = c__array_fixed_type(&(types__Type[]){indirect}[0]);
+					if (__Ig_9.ok) {
 						string dst = string__plus(_s1089, c__FlatGen__expr_to_string(g, lhs_id));
 						string __j1__vmsvc1676[3]; __j1__vmsvc1676[0] = _s6249; __j1__vmsvc1676[1] = dst; __j1__vmsvc1676[2] = _s28; c__FlatGen__write(g, (string_plus_many(3, __j1__vmsvc1676)));
 						c__FlatGen__gen_fixed_array_copy_source(g, rhs_id, &(types__Type[]){indirect}[0]);
@@ -114135,94 +114173,94 @@ void c__FlatGen__gen_assign(c__FlatGen* g, flat__Node node) {
 				types__Type* lhs_raw_type = c__FlatGen__usable_expr_type(g, lhs_id);
 				types__Type lhs_type = types__unwrap_pointer(lhs_raw_type);
 				if ((node.op == flat__Op__assign) && ((types__unalias_type(lhs_raw_type))->typ == 15)) {
-					__Vo_types__ArrayFixed __Ig_9 = c__array_fixed_type(&(types__Type[]){*c__FlatGen__usable_expr_type(g, rhs_id)}[0]);
-					if (__Ig_9.ok) {
-						types__ArrayFixed rhs_fixed = __Ig_9.value;
-						types__Type* __sum_as_10 = types__unalias_type(lhs_raw_type);
-						if ((__sum_as_10)->typ != 15) {
-							string __sum_as_type_11 = _s19717;
-							if ((__sum_as_10)->typ == 1) {
-								__sum_as_type_11 = _s19717;
+					__Vo_types__ArrayFixed __Ig_10 = c__array_fixed_type(&(types__Type[]){*c__FlatGen__usable_expr_type(g, rhs_id)}[0]);
+					if (__Ig_10.ok) {
+						types__ArrayFixed rhs_fixed = __Ig_10.value;
+						types__Type* __sum_as_11 = types__unalias_type(lhs_raw_type);
+						if ((__sum_as_11)->typ != 15) {
+							string __sum_as_type_12 = _s19717;
+							if ((__sum_as_11)->typ == 1) {
+								__sum_as_type_12 = _s19717;
 							}
-							if ((__sum_as_10)->typ == 2) {
-								__sum_as_type_11 = _s19716;
+							if ((__sum_as_11)->typ == 2) {
+								__sum_as_type_12 = _s19716;
 							}
-							if ((__sum_as_10)->typ == 3) {
-								__sum_as_type_11 = _s19709;
+							if ((__sum_as_11)->typ == 3) {
+								__sum_as_type_12 = _s19709;
 							}
-							if ((__sum_as_10)->typ == 4) {
-								__sum_as_type_11 = _s19712;
+							if ((__sum_as_11)->typ == 4) {
+								__sum_as_type_12 = _s19712;
 							}
-							if ((__sum_as_10)->typ == 5) {
-								__sum_as_type_11 = _s19698;
+							if ((__sum_as_11)->typ == 5) {
+								__sum_as_type_12 = _s19698;
 							}
-							if ((__sum_as_10)->typ == 6) {
-								__sum_as_type_11 = _s19711;
+							if ((__sum_as_11)->typ == 6) {
+								__sum_as_type_12 = _s19711;
 							}
-							if ((__sum_as_10)->typ == 7) {
-								__sum_as_type_11 = _s19701;
+							if ((__sum_as_11)->typ == 7) {
+								__sum_as_type_12 = _s19701;
 							}
-							if ((__sum_as_10)->typ == 8) {
-								__sum_as_type_11 = _s19715;
+							if ((__sum_as_11)->typ == 8) {
+								__sum_as_type_12 = _s19715;
 							}
-							if ((__sum_as_10)->typ == 9) {
-								__sum_as_type_11 = _s19705;
+							if ((__sum_as_11)->typ == 9) {
+								__sum_as_type_12 = _s19705;
 							}
-							if ((__sum_as_10)->typ == 10) {
-								__sum_as_type_11 = _s19706;
+							if ((__sum_as_11)->typ == 10) {
+								__sum_as_type_12 = _s19706;
 							}
-							if ((__sum_as_10)->typ == 11) {
-								__sum_as_type_11 = _s19695;
+							if ((__sum_as_11)->typ == 11) {
+								__sum_as_type_12 = _s19695;
 							}
-							if ((__sum_as_10)->typ == 12) {
-								__sum_as_type_11 = _s19696;
+							if ((__sum_as_11)->typ == 12) {
+								__sum_as_type_12 = _s19696;
 							}
-							if ((__sum_as_10)->typ == 13) {
-								__sum_as_type_11 = _s19697;
+							if ((__sum_as_11)->typ == 13) {
+								__sum_as_type_12 = _s19697;
 							}
-							if ((__sum_as_10)->typ == 14) {
-								__sum_as_type_11 = _s19703;
+							if ((__sum_as_11)->typ == 14) {
+								__sum_as_type_12 = _s19703;
 							}
-							if ((__sum_as_10)->typ == 15) {
-								__sum_as_type_11 = _s19708;
+							if ((__sum_as_11)->typ == 15) {
+								__sum_as_type_12 = _s19708;
 							}
-							if ((__sum_as_10)->typ == 16) {
-								__sum_as_type_11 = _s19700;
+							if ((__sum_as_11)->typ == 16) {
+								__sum_as_type_12 = _s19700;
 							}
-							if ((__sum_as_10)->typ == 17) {
-								__sum_as_type_11 = _s19707;
+							if ((__sum_as_11)->typ == 17) {
+								__sum_as_type_12 = _s19707;
 							}
-							if ((__sum_as_10)->typ == 18) {
-								__sum_as_type_11 = _s19710;
+							if ((__sum_as_11)->typ == 18) {
+								__sum_as_type_12 = _s19710;
 							}
-							if ((__sum_as_10)->typ == 19) {
-								__sum_as_type_11 = _s19713;
+							if ((__sum_as_11)->typ == 19) {
+								__sum_as_type_12 = _s19713;
 							}
-							if ((__sum_as_10)->typ == 20) {
-								__sum_as_type_11 = _s19702;
+							if ((__sum_as_11)->typ == 20) {
+								__sum_as_type_12 = _s19702;
 							}
-							if ((__sum_as_10)->typ == 21) {
-								__sum_as_type_11 = _s19699;
+							if ((__sum_as_11)->typ == 21) {
+								__sum_as_type_12 = _s19699;
 							}
-							if ((__sum_as_10)->typ == 22) {
-								__sum_as_type_11 = _s19714;
+							if ((__sum_as_11)->typ == 22) {
+								__sum_as_type_12 = _s19714;
 							}
-							if ((__sum_as_10)->typ == 23) {
-								__sum_as_type_11 = _s19694;
+							if ((__sum_as_11)->typ == 23) {
+								__sum_as_type_12 = _s19694;
 							}
-							if ((__sum_as_10)->typ == 24) {
-								__sum_as_type_11 = _s19704;
+							if ((__sum_as_11)->typ == 24) {
+								__sum_as_type_12 = _s19704;
 							}
-							__as_cast(V_NULL, (__sum_as_10)->typ, 15, __sum_as_type_11, _s19708);
+							__as_cast(V_NULL, (__sum_as_11)->typ, 15, __sum_as_type_12, _s19708);
 						}
-						types__Pointer lhs_ptr = __sum_as_10->types__Pointer;
-						__Vo_types__ArrayFixed __Ig_12 = c__array_fixed_type(&(types__Type[]){*rhs_fixed.ArrayFixedDataRef->elem_type}[0]);
-						if (__Ig_12.ok) {
-							types__ArrayFixed elem_fixed = __Ig_12.value;
+						types__Pointer lhs_ptr = __sum_as_11->types__Pointer;
+						__Vo_types__ArrayFixed __Ig_13 = c__array_fixed_type(&(types__Type[]){*rhs_fixed.ArrayFixedDataRef->elem_type}[0]);
+						if (__Ig_13.ok) {
+							types__ArrayFixed elem_fixed = __Ig_13.value;
 							if (c__FlatGen__fixed_array_literal_needs_runtime_copy(g, rhs_node, elem_fixed)) {
-								multi_return_string_string __Mr_13 = c__FlatGen__fixed_array_decl_parts(g, rhs_fixed);
-								string c_elem = __Mr_13.arg0;
-								string dims = __Mr_13.arg1;
+								multi_return_string_string __Mr_14 = c__FlatGen__fixed_array_decl_parts(g, rhs_fixed);
+								string c_elem = __Mr_14.arg0;
+								string dims = __Mr_14.arg1;
 								string tmp = c__FlatGen__tmp_name(g);
 								string __j3__vmsvc1678[5]; __j3__vmsvc1678[0] = c_elem; __j3__vmsvc1678[1] = _s1; __j3__vmsvc1678[2] = tmp; __j3__vmsvc1678[3] = dims; __j3__vmsvc1678[4] = _s1067; c__FlatGen__writeln(g, (string_plus_many(5, __j3__vmsvc1678)));
 								c__FlatGen__gen_fixed_array_copy_from_node(g, tmp, rhs_id, rhs_fixed);
@@ -114262,132 +114300,132 @@ void c__FlatGen__gen_assign(c__FlatGen* g, flat__Node node) {
 					i += 2;
 					continue;
 				}
-				types__Type __Iv_14 = {0};
-				__Vo_types__Array __Ig_15 = c__array_like_type(&(types__Type[]){lhs_type}[0]);
-				if (__Ig_15.ok) {
-					types__Array lhs_arr = __Ig_15.value;
-					__Iv_14 = *lhs_arr.elem_type;
+				types__Type __Iv_15 = {0};
+				__Vo_types__Array __Ig_16 = c__array_like_type(&(types__Type[]){lhs_type}[0]);
+				if (__Ig_16.ok) {
+					types__Array lhs_arr = __Ig_16.value;
+					__Iv_15 = *lhs_arr.elem_type;
 				} else {
-					__Vo_types__Array __Ig_16 = c__array_like_type(&(types__Type[]){*c__FlatGen__usable_expr_type(g, rhs_id)}[0]);
-					if (__Ig_16.ok) {
-						types__Array rhs_arr = __Ig_16.value;
-						__Iv_14 = *rhs_arr.elem_type;
+					__Vo_types__Array __Ig_17 = c__array_like_type(&(types__Type[]){*c__FlatGen__usable_expr_type(g, rhs_id)}[0]);
+					if (__Ig_17.ok) {
+						types__Array rhs_arr = __Ig_17.value;
+						__Iv_15 = *rhs_arr.elem_type;
 					} else {
 						if (rhs_node.children_count > 0) {
-							__Iv_14 = types__TypeChecker__resolve_type(g->tc, flat__FlatAst__child(g->a, &rhs_node, 0));
+							__Iv_15 = types__TypeChecker__resolve_type(g->tc, flat__FlatAst__child(g->a, &rhs_node, 0));
 						} else {
-							__Iv_14 = (types__Type){.typ = 3, .types__Primitive = types__int_};
+							__Iv_15 = (types__Type){.typ = 3, .types__Primitive = types__int_};
 						}
 					}
 				}
-				types__Type elem_type = __Iv_14;
+				types__Type elem_type = __Iv_15;
 				c__FlatGen__gen_expr(g, flat__FlatAst__child(g->a, &node, i));
 				c__FlatGen__write(g, _s110);
 				c__FlatGen__gen_array_literal_value(g, rhs_node, &(types__Type[]){elem_type}[0]);
 				c__FlatGen__writeln(g, _s1067);
 			} else {
-				types__Type __Iv_17 = {0};
+				types__Type __Iv_18 = {0};
 				if (lhs.kind == flat__NodeKind__ident) {
-					__Vo_types__Type __Oo_18 = c__FlatGen__local_ident_type(g, lhs.value);
-					types__Type __Ov_19 = {0};
-					if (__Oo_18.ok) {
-						__Ov_19 = __Oo_18.value;
+					__Vo_types__Type __Oo_19 = c__FlatGen__local_ident_type(g, lhs.value);
+					types__Type __Ov_20 = {0};
+					if (__Oo_19.ok) {
+						__Ov_20 = __Oo_19.value;
 					} else {
-						__Ov_19 = *c__FlatGen__usable_expr_type(g, lhs_id);
+						__Ov_20 = *c__FlatGen__usable_expr_type(g, lhs_id);
 					}
-					__Iv_17 = __Ov_19;
+					__Iv_18 = __Ov_20;
 				} else {
-					__Iv_17 = *c__FlatGen__usable_expr_type(g, lhs_id);
+					__Iv_18 = *c__FlatGen__usable_expr_type(g, lhs_id);
 				}
-				types__Type lhs_type = __Iv_17;
+				types__Type lhs_type = __Iv_18;
 				types__Type* rhs_type = c__FlatGen__usable_expr_type(g, rhs_id);
 				if ((node.op == flat__Op__assign) && ((types__unalias_type(&lhs_type))->typ == 15)) {
-					__Vo_types__ArrayFixed __Ig_20 = c__array_fixed_type(&(types__Type[]){*types__unalias_type(rhs_type)}[0]);
-					if (__Ig_20.ok) {
-						types__ArrayFixed rhs_fixed = __Ig_20.value;
-						types__Type* __sum_as_21 = types__unalias_type(&lhs_type);
-						if ((__sum_as_21)->typ != 15) {
-							string __sum_as_type_22 = _s19717;
-							if ((__sum_as_21)->typ == 1) {
-								__sum_as_type_22 = _s19717;
+					__Vo_types__ArrayFixed __Ig_21 = c__array_fixed_type(&(types__Type[]){*types__unalias_type(rhs_type)}[0]);
+					if (__Ig_21.ok) {
+						types__ArrayFixed rhs_fixed = __Ig_21.value;
+						types__Type* __sum_as_22 = types__unalias_type(&lhs_type);
+						if ((__sum_as_22)->typ != 15) {
+							string __sum_as_type_23 = _s19717;
+							if ((__sum_as_22)->typ == 1) {
+								__sum_as_type_23 = _s19717;
 							}
-							if ((__sum_as_21)->typ == 2) {
-								__sum_as_type_22 = _s19716;
+							if ((__sum_as_22)->typ == 2) {
+								__sum_as_type_23 = _s19716;
 							}
-							if ((__sum_as_21)->typ == 3) {
-								__sum_as_type_22 = _s19709;
+							if ((__sum_as_22)->typ == 3) {
+								__sum_as_type_23 = _s19709;
 							}
-							if ((__sum_as_21)->typ == 4) {
-								__sum_as_type_22 = _s19712;
+							if ((__sum_as_22)->typ == 4) {
+								__sum_as_type_23 = _s19712;
 							}
-							if ((__sum_as_21)->typ == 5) {
-								__sum_as_type_22 = _s19698;
+							if ((__sum_as_22)->typ == 5) {
+								__sum_as_type_23 = _s19698;
 							}
-							if ((__sum_as_21)->typ == 6) {
-								__sum_as_type_22 = _s19711;
+							if ((__sum_as_22)->typ == 6) {
+								__sum_as_type_23 = _s19711;
 							}
-							if ((__sum_as_21)->typ == 7) {
-								__sum_as_type_22 = _s19701;
+							if ((__sum_as_22)->typ == 7) {
+								__sum_as_type_23 = _s19701;
 							}
-							if ((__sum_as_21)->typ == 8) {
-								__sum_as_type_22 = _s19715;
+							if ((__sum_as_22)->typ == 8) {
+								__sum_as_type_23 = _s19715;
 							}
-							if ((__sum_as_21)->typ == 9) {
-								__sum_as_type_22 = _s19705;
+							if ((__sum_as_22)->typ == 9) {
+								__sum_as_type_23 = _s19705;
 							}
-							if ((__sum_as_21)->typ == 10) {
-								__sum_as_type_22 = _s19706;
+							if ((__sum_as_22)->typ == 10) {
+								__sum_as_type_23 = _s19706;
 							}
-							if ((__sum_as_21)->typ == 11) {
-								__sum_as_type_22 = _s19695;
+							if ((__sum_as_22)->typ == 11) {
+								__sum_as_type_23 = _s19695;
 							}
-							if ((__sum_as_21)->typ == 12) {
-								__sum_as_type_22 = _s19696;
+							if ((__sum_as_22)->typ == 12) {
+								__sum_as_type_23 = _s19696;
 							}
-							if ((__sum_as_21)->typ == 13) {
-								__sum_as_type_22 = _s19697;
+							if ((__sum_as_22)->typ == 13) {
+								__sum_as_type_23 = _s19697;
 							}
-							if ((__sum_as_21)->typ == 14) {
-								__sum_as_type_22 = _s19703;
+							if ((__sum_as_22)->typ == 14) {
+								__sum_as_type_23 = _s19703;
 							}
-							if ((__sum_as_21)->typ == 15) {
-								__sum_as_type_22 = _s19708;
+							if ((__sum_as_22)->typ == 15) {
+								__sum_as_type_23 = _s19708;
 							}
-							if ((__sum_as_21)->typ == 16) {
-								__sum_as_type_22 = _s19700;
+							if ((__sum_as_22)->typ == 16) {
+								__sum_as_type_23 = _s19700;
 							}
-							if ((__sum_as_21)->typ == 17) {
-								__sum_as_type_22 = _s19707;
+							if ((__sum_as_22)->typ == 17) {
+								__sum_as_type_23 = _s19707;
 							}
-							if ((__sum_as_21)->typ == 18) {
-								__sum_as_type_22 = _s19710;
+							if ((__sum_as_22)->typ == 18) {
+								__sum_as_type_23 = _s19710;
 							}
-							if ((__sum_as_21)->typ == 19) {
-								__sum_as_type_22 = _s19713;
+							if ((__sum_as_22)->typ == 19) {
+								__sum_as_type_23 = _s19713;
 							}
-							if ((__sum_as_21)->typ == 20) {
-								__sum_as_type_22 = _s19702;
+							if ((__sum_as_22)->typ == 20) {
+								__sum_as_type_23 = _s19702;
 							}
-							if ((__sum_as_21)->typ == 21) {
-								__sum_as_type_22 = _s19699;
+							if ((__sum_as_22)->typ == 21) {
+								__sum_as_type_23 = _s19699;
 							}
-							if ((__sum_as_21)->typ == 22) {
-								__sum_as_type_22 = _s19714;
+							if ((__sum_as_22)->typ == 22) {
+								__sum_as_type_23 = _s19714;
 							}
-							if ((__sum_as_21)->typ == 23) {
-								__sum_as_type_22 = _s19694;
+							if ((__sum_as_22)->typ == 23) {
+								__sum_as_type_23 = _s19694;
 							}
-							if ((__sum_as_21)->typ == 24) {
-								__sum_as_type_22 = _s19704;
+							if ((__sum_as_22)->typ == 24) {
+								__sum_as_type_23 = _s19704;
 							}
-							__as_cast(V_NULL, (__sum_as_21)->typ, 15, __sum_as_type_22, _s19708);
+							__as_cast(V_NULL, (__sum_as_22)->typ, 15, __sum_as_type_23, _s19708);
 						}
-						types__Pointer lhs_ptr = __sum_as_21->types__Pointer;
+						types__Pointer lhs_ptr = __sum_as_22->types__Pointer;
 						bool needs_byte_cast = c__FlatGen__fixed_array_decay_byte_compatible(g, &(types__Type[]){*rhs_fixed.ArrayFixedDataRef->elem_type}[0], &(types__Type[]){*lhs_ptr.base_type}[0]) && !c__cgen_types_equal_after_alias_erasure(rhs_fixed.ArrayFixedDataRef->elem_type, lhs_ptr.base_type);
 						if (!c__FlatGen__expr_is_addressable(g, rhs_id)) {
-							multi_return_string_string __Mr_23 = c__FlatGen__fixed_array_decl_parts(g, rhs_fixed);
-							string c_elem = __Mr_23.arg0;
-							string dims = __Mr_23.arg1;
+							multi_return_string_string __Mr_24 = c__FlatGen__fixed_array_decl_parts(g, rhs_fixed);
+							string c_elem = __Mr_24.arg0;
+							string dims = __Mr_24.arg1;
 							string tmp = c__FlatGen__tmp_name(g);
 							string __j6__vmsvc1681[5]; __j6__vmsvc1681[0] = c_elem; __j6__vmsvc1681[1] = _s1; __j6__vmsvc1681[2] = tmp; __j6__vmsvc1681[3] = dims; __j6__vmsvc1681[4] = _s1067; c__FlatGen__writeln(g, (string_plus_many(5, __j6__vmsvc1681)));
 							c__FlatGen__gen_fixed_array_copy_from_node(g, tmp, rhs_id, rhs_fixed);
@@ -114415,15 +114453,15 @@ void c__FlatGen__gen_assign(c__FlatGen* g, flat__Node node) {
 					continue;
 				}
 				if (node.op == flat__Op__assign) {
-					__Vo_types__ArrayFixed __Ig_24 = c__array_fixed_type(&(types__Type[]){lhs_type}[0]);
-					if (__Ig_24.ok) {
-						types__ArrayFixed lhs_fixed = __Ig_24.value;
+					__Vo_types__ArrayFixed __Ig_25 = c__array_fixed_type(&(types__Type[]){lhs_type}[0]);
+					if (__Ig_25.ok) {
+						types__ArrayFixed lhs_fixed = __Ig_25.value;
 						if (c__FlatGen__gen_single_fixed_array_elem_assign_to_scalar_local(g, lhs, lhs_id, rhs_id, lhs_fixed)) {
 							i += 2;
 							continue;
 						}
-						__Vo_types__ArrayFixed __Ig_25 = c__array_fixed_type(&(types__Type[]){*rhs_type}[0]);
-						if (__Ig_25.ok) {
+						__Vo_types__ArrayFixed __Ig_26 = c__array_fixed_type(&(types__Type[]){*rhs_type}[0]);
+						if (__Ig_26.ok) {
 							string dst = c__FlatGen__expr_to_string(g, lhs_id);
 							if ((rhs_node.kind == flat__NodeKind__block) && (rhs_node.children_count == 1)) {
 								string __j9__vmsvc1684[3]; __j9__vmsvc1684[0] = _s6249; __j9__vmsvc1684[1] = dst; __j9__vmsvc1684[2] = _s28; c__FlatGen__write(g, (string_plus_many(3, __j9__vmsvc1684)));
@@ -114464,9 +114502,9 @@ void c__FlatGen__gen_assign(c__FlatGen* g, flat__Node node) {
 					i += 2;
 					continue;
 				}
-				__Vo_string __Ig_26 = c__FlatGen__assign_struct_operator_method(g, &lhs_type, node.op);
-				if (__Ig_26.ok) {
-					string method_name = __Ig_26.value;
+				__Vo_string __Ig_27 = c__FlatGen__assign_struct_operator_method(g, &lhs_type, node.op);
+				if (__Ig_27.ok) {
+					string method_name = __Ig_27.value;
 					c__FlatGen__gen_expr(g, lhs_id);
 					string __j14__vmsvc1689[3]; __j14__vmsvc1689[0] = _s110; __j14__vmsvc1689[1] = c__FlatGen__cname(g, method_name); __j14__vmsvc1689[2] = _s176; c__FlatGen__write(g, (string_plus_many(3, __j14__vmsvc1689)));
 					c__FlatGen__gen_expr(g, lhs_id);
@@ -114485,11 +114523,11 @@ void c__FlatGen__gen_assign(c__FlatGen* g, flat__Node node) {
 					g->expected_enum = types__Enum__source_type_id(lhs_type.types__Enum);
 				}
 				if ((node.op == flat__Op__assign) && (lhs.kind == flat__NodeKind__ident)) {
-					__Vo_string __Ig_27 = c__FlatGen__fn_capture_shared_global_c_type(g, lhs.value);
-					if (__Ig_27.ok) {
-						__Vo_string __Ig_28 = c__FlatGen__shared_local_arg_c_expr(g, rhs_id);
-						if (__Ig_28.ok) {
-							string expr = __Ig_28.value;
+					__Vo_string __Ig_28 = c__FlatGen__fn_capture_shared_global_c_type(g, lhs.value);
+					if (__Ig_28.ok) {
+						__Vo_string __Ig_29 = c__FlatGen__shared_local_arg_c_expr(g, rhs_id);
+						if (__Ig_29.ok) {
+							string expr = __Ig_29.value;
 							c__FlatGen__gen_expr(g, lhs_id);
 							string __j15__vmsvc1690[3]; __j15__vmsvc1690[0] = _s110; __j15__vmsvc1690[1] = expr; __j15__vmsvc1690[2] = _s1067; c__FlatGen__writeln(g, (string_plus_many(3, __j15__vmsvc1690)));
 							g->expected_enum = 0;
@@ -114528,16 +114566,16 @@ void c__FlatGen__gen_assign(c__FlatGen* g, flat__Node node) {
 					continue;
 				}
 				if ((node.op == flat__Op__left_shift_assign) || (node.op == flat__Op__right_shift_assign) || (node.op == flat__Op__right_shift_unsigned_assign)) {
-					flat__Op __match_val_29 = {0};
-					flat__Op __Mt_30 = node.op;
-					if (__Mt_30 == flat__Op__left_shift_assign) {
-						__match_val_29 = flat__Op__left_shift;
-					} else if (__Mt_30 == flat__Op__right_shift_assign) {
-						__match_val_29 = flat__Op__right_shift;
+					flat__Op __match_val_30 = {0};
+					flat__Op __Mt_31 = node.op;
+					if (__Mt_31 == flat__Op__left_shift_assign) {
+						__match_val_30 = flat__Op__left_shift;
+					} else if (__Mt_31 == flat__Op__right_shift_assign) {
+						__match_val_30 = flat__Op__right_shift;
 					} else {
-						__match_val_29 = flat__Op__right_shift_unsigned;
+						__match_val_30 = flat__Op__right_shift_unsigned;
 					}
-					flat__Op shift_op = __match_val_29;
+					flat__Op shift_op = __match_val_30;
 					i32 lhs_assign_id = flat__FlatAst__child(g->a, &node, i);
 					if (((*((flat__Node*)((g->a->nodes).data) + ((__v_int)(lhs_assign_id))))).kind == flat__NodeKind__ident) {
 						string lhs_text = c__FlatGen__expr_to_string(g, lhs_assign_id);
@@ -114577,18 +114615,18 @@ void c__FlatGen__gen_assign(c__FlatGen* g, flat__Node node) {
 				}
 				c__gen_expr_lvalue(g, flat__FlatAst__child(g->a, &node, i));
 				string __j20__vmsvc1695[3]; __j20__vmsvc1695[0] = _s1; __j20__vmsvc1695[1] = c__FlatGen__op_str(g, node.op); __j20__vmsvc1695[2] = _s1; c__FlatGen__write(g, (string_plus_many(3, __j20__vmsvc1695)));
-				types__Type __Iv_31 = {0};
+				types__Type __Iv_32 = {0};
 				if (c__FlatGen__mut_value_param_pointer_rebind(g, lhs_id, &lhs_type, rhs_type, node.op)) {
-					__Iv_31 = lhs_type;
+					__Iv_32 = lhs_type;
 				} else {
-					__Iv_31 = c__FlatGen__assign_rhs_expected_type(g, lhs_id, &(types__Type[]){lhs_type}[0]);
+					__Iv_32 = c__FlatGen__assign_rhs_expected_type(g, lhs_id, &(types__Type[]){lhs_type}[0]);
 				}
-				types__Type rhs_expected_type = __Iv_31;
-				__Vo_types__FnType __Ig_32 = c__fn_type_from(&(types__Type[]){rhs_expected_type}[0]);
-				if (__Ig_32.ok) {
-					__Vo_string __Ig_33 = c__FlatGen__assign_lhs_c_abi_fn_ptr_type(g, lhs_id);
-					if (__Ig_33.ok) {
-						string c_abi_fn = __Ig_33.value;
+				types__Type rhs_expected_type = __Iv_32;
+				__Vo_types__FnType __Ig_33 = c__fn_type_from(&(types__Type[]){rhs_expected_type}[0]);
+				if (__Ig_33.ok) {
+					__Vo_string __Ig_34 = c__FlatGen__assign_lhs_c_abi_fn_ptr_type(g, lhs_id);
+					if (__Ig_34.ok) {
+						string c_abi_fn = __Ig_34.value;
 						if (c__FlatGen__gen_callback_fn_value_for_field_c_abi(g, rhs_id, &(types__Type[]){rhs_expected_type}[0], c_abi_fn)) {
 							c__FlatGen__writeln(g, _s1067);
 							g->expected_enum = 0;
@@ -413881,8 +413919,8 @@ i32 transform__Transformer__build_match_chain(transform__Transformer* t, i32 sub
 		body = __Iv_3;
 	}
 	{
-		__v_int __discard_11266420260042425778_1236731_1236732 = 0;
-		for (; __discard_11266420260042425778_1236731_1236732 < pushed; __discard_11266420260042425778_1236731_1236732++) {
+		__v_int __discard_11266420260042425778_1237849_1237850 = 0;
+		for (; __discard_11266420260042425778_1237849_1237850 < pushed; __discard_11266420260042425778_1237849_1237850++) {
 			transform__Transformer__pop_smartcast(t);
 		}
 	}
@@ -414856,8 +414894,8 @@ i32 transform__Transformer__build_variant_chain(transform__Transformer* t, i32 s
 	t->array_dsl_multitype_depth--;
 	t->inplace_rewrite_holds--;
 	{
-		__v_int __discard_11266420260042425778_1239682_1239683 = 0;
-		for (; __discard_11266420260042425778_1239682_1239683 < pushed; __discard_11266420260042425778_1239682_1239683++) {
+		__v_int __discard_11266420260042425778_1240800_1240801 = 0;
+		for (; __discard_11266420260042425778_1240800_1240801 < pushed; __discard_11266420260042425778_1240800_1240801++) {
 			transform__Transformer__pop_smartcast(t);
 		}
 	}
@@ -422243,8 +422281,8 @@ i32 transform__Transformer__coerce_transformed_expr_to_type(transform__Transform
 				i32 current = expr;
 				u32 current_type = expr_type_id;
 				{
-					__v_int __discard_11266420260042425778_779668_779669 = actual_depth;
-					for (; __discard_11266420260042425778_779668_779669 < target_depth; __discard_11266420260042425778_779668_779669++) {
+					__v_int __discard_11266420260042425778_780463_780464 = actual_depth;
+					for (; __discard_11266420260042425778_780463_780464 < target_depth; __discard_11266420260042425778_780463_780464++) {
 						string tmp_name = transform__Transformer__new_temp(t, _s18649);
 						i32 __Av_7 = transform__Transformer__make_decl_assign_typed(t, tmp_name, current, current_type);
 						_v_ap(i32, (&t->pending_stmts), (__Av_7));
@@ -441655,8 +441693,8 @@ bool transform__Transformer__expr_is_char_const(transform__Transformer* t, i32 i
 bool transform__Transformer__expr_is_in_option_none_branch(transform__Transformer* t, i32 id, string key) {
 	__v_int current = (__v_int)(id);
 	{
-		__v_int __discard_11266420260042425778_683578_683579 = 0;
-		for (; __discard_11266420260042425778_683578_683579 < 128; __discard_11266420260042425778_683578_683579++) {
+		__v_int __discard_11266420260042425778_684373_684374 = 0;
+		for (; __discard_11266420260042425778_684373_684374 < 128; __discard_11266420260042425778_684373_684374++) {
 			__v_int parent_id = transform__Transformer__source_parent_id(t, current);
 			if ((parent_id < 0) || (parent_id >= t->a->nodes.len)) {
 				return false;
@@ -461935,8 +461973,8 @@ __Vo_transform__LocalBindingFlags transform__Transformer__local_binding_flags_be
 	__v_int cursor = (__v_int)(before);
 	bool found_fn_scope = false;
 	{
-		__v_int __discard_11266420260042425778_877484_877485 = 0;
-		for (; __discard_11266420260042425778_877484_877485 < t->a->nodes.len; __discard_11266420260042425778_877484_877485++) {
+		__v_int __discard_11266420260042425778_878602_878603 = 0;
+		for (; __discard_11266420260042425778_878602_878603 < t->a->nodes.len; __discard_11266420260042425778_878602_878603++) {
 			__v_int parent_id = transform__Transformer__source_parent_id(t, cursor);
 			if (parent_id < 0) {
 				break;
@@ -466238,6 +466276,19 @@ void transform__Transformer__lower_discarded_nil_operand_effects(transform__Tran
 	_v_ap(i32, (&t->pending_stmts), (__Av_0));
 }
 
+__Vo_Array transform__Transformer__lower_discarded_owned_call_value(transform__Transformer* t, i32 id) {
+	if (isnil((void*)(t->tc)) || !types__TypeChecker__autofree_enabled(t->tc) || t->cur_fn_manualfree) {
+		return (__Vo_Array){.ok = false};
+	}
+	i32 value_id = transform__Transformer__skip_discarded_spawn_parens(t, id);
+	if ((flat__FlatAst__node(t->a, value_id))->kind != flat__NodeKind__call) {
+		return (__Vo_Array){.ok = false};
+	}
+	i32 stmt = transform__Transformer__make_expr_stmt(t, value_id);
+	return (__Vo_Array){.ok = true, .value = transform__Transformer__transform_expr_stmt(t, stmt, transform__Transformer__node_value(t, stmt))};
+	return (__Vo_Array){.ok = true};
+}
+
 __Vo_Array transform__Transformer__lower_discarded_spawn_value(transform__Transformer* t, i32 id) {
 	i32 value_id = transform__Transformer__skip_discarded_spawn_parens(t, id);
 	flat__Node value = transform__Transformer__node_value(t, value_id);
@@ -466294,6 +466345,28 @@ __Vo_Array transform__Transformer__lower_discarded_spawn_value(transform__Transf
 	}
 	return (__Vo_Array){.ok = false};
 	return (__Vo_Array){.ok = true};
+}
+
+Array transform__Transformer__lower_discarded_value(transform__Transformer* t, i32 id) {
+	if (!isnil((void*)(t->tc))) {
+		__Vo_Array __Ig_0 = transform__Transformer__lower_discarded_closure_value(t, id);
+		if (__Ig_0.ok) {
+			Array lowered = __Ig_0.value;
+			return lowered;
+		}
+	}
+	__Vo_Array __Ig_1 = transform__Transformer__lower_discarded_spawn_value(t, id);
+	if (__Ig_1.ok) {
+		Array lowered = __Ig_1.value;
+		return lowered;
+	}
+	__Vo_Array __Ig_2 = transform__Transformer__lower_discarded_owned_call_value(t, id);
+	if (__Ig_2.ok) {
+		Array lowered = __Ig_2.value;
+		return lowered;
+	}
+	i32 value = transform__Transformer__transform_expr(t, id);
+	return transform__Transformer__with_pending_before(t, transform__Transformer__make_assign(t, transform__Transformer__make_ident(t, _s124), value));
 }
 
 i32 transform__Transformer__lower_fixed_array_dynamic_receiver_method_call(transform__Transformer* t, flat__Node node, i32 base_id, u32 fixed_type_id, string method_name) {
@@ -477383,7 +477456,7 @@ __Vo_i32 transform__Transformer__match_branch_multi_return_expr(transform__Trans
 	} else {
 		return (__Vo_i32){.ok = false};
 	}
-	Array __discard_11266420260042425778_857088_857089 = __Ov_1;
+	Array __discard_11266420260042425778_858206_858207 = __Ov_1;
 	return (__Vo_i32){.ok = true, .value = expr_id};
 	return (__Vo_i32){.ok = true};
 }
@@ -477845,8 +477918,8 @@ Array transform__Transformer__match_holding_fns(transform__Transformer* t) {
 			__v_int cursor = idx;
 			__v_int __Il_1 = (__v_int)(((__v_uint)(			1)) << (16));
 			{
-				__v_int __discard_11266420260042425778_1231549_1231550 = 0;
-				for (; __discard_11266420260042425778_1231549_1231550 < __Il_1; __discard_11266420260042425778_1231549_1231550++) {
+				__v_int __discard_11266420260042425778_1232667_1232668 = 0;
+				for (; __discard_11266420260042425778_1232667_1232668 < __Il_1; __discard_11266420260042425778_1232667_1232668++) {
 					cursor = (__v_int)((*((i32*)((t->source_parent_ids).data) + (cursor))));
 					if ((cursor < 0) || (cursor >= covered)) {
 						break;
@@ -481369,7 +481442,7 @@ __Vo_i32 transform__Transformer__multi_if_branch_multi_return_expr(transform__Tr
 	} else {
 		return (__Vo_i32){.ok = false};
 	}
-	Array __discard_11266420260042425778_862821_862822 = __Ov_1;
+	Array __discard_11266420260042425778_863939_863940 = __Ov_1;
 	return (__Vo_i32){.ok = true, .value = expr_id};
 	return (__Vo_i32){.ok = true};
 }
@@ -490207,8 +490280,8 @@ u32 transform__Transformer__raw_decl_type_for_rhs(transform__Transformer* t, i32
 				u32 qualified = qname;
 				__v_int __Il_1 = flat__SourceTypeSyntax__pointer_depth(syntax);
 				{
-					__v_int __discard_11266420260042425778_1190881_1190882 = 0;
-					for (; __discard_11266420260042425778_1190881_1190882 < __Il_1; __discard_11266420260042425778_1190881_1190882++) {
+					__v_int __discard_11266420260042425778_1191999_1192000 = 0;
+					for (; __discard_11266420260042425778_1191999_1192000 < __Il_1; __discard_11266420260042425778_1191999_1192000++) {
 						qualified = transform__pointer_to(qualified);
 					}
 				}
@@ -517561,8 +517634,8 @@ __Vo_i32 transform__Transformer__transform_array_value_for_type(transform__Trans
 	int expected_shape = flat__source_type_shape(expected_type_id);
 	if (!((expected_shape & 2048) != 0)) {
 		{
-			__v_int __discard_11266420260042425778_761978_761979 = 0;
-			for (; __discard_11266420260042425778_761978_761979 < 8; __discard_11266420260042425778_761978_761979++) {
+			__v_int __discard_11266420260042425778_762773_762774 = 0;
+			for (; __discard_11266420260042425778_762773_762774 < 8; __discard_11266420260042425778_762773_762774++) {
 				u32 next = transform__Transformer__normalize_type_alias(t, expected_type_id);
 				if (next == expected_type_id) {
 					return (__Vo_i32){.ok = false};
@@ -532383,7 +532456,7 @@ i32 transform__Transformer__transform_struct_init(transform__Transformer* t, i32
 			} else {
 				return transform__Transformer__transform_struct_fields(t, id, node);
 			}
-			transform__StructInfo __discard_11266420260042425778_994557_994558 = __Ov_5;
+			transform__StructInfo __discard_11266420260042425778_995675_995676 = __Ov_5;
 			if (node.children_count == 0) {
 				return transform__Transformer__make_optional_none(t, optional_target_id);
 			}
@@ -533905,32 +533978,41 @@ __Vo_Array transform__Transformer__try_expand_plain_multi_decl(transform__Transf
 			i32 lhs_id = transform__Transformer__multi_assign_lhs_id(t, node, i);
 			i32 rhs_id = transform__Transformer__multi_assign_rhs_id(t, node, i);
 			flat__Node lhs = transform__Transformer__node_value(t, lhs_id);
-			flat__Node rhs_node = transform__Transformer__node_value(t, rhs_id);
-			u32 __Iv_0 = {0};
-			if (rhs_node.kind == flat__NodeKind__call) {
-				__Iv_0 = transform__Transformer__concrete_generic_call_return_type(t, rhs_id, rhs_node);
-			} else {
-				__Iv_0 = (u32)(0);
+			if ((lhs.kind == flat__NodeKind__ident) && string__eq(flat__Node__value_text(lhs), _s124)) {
+				Array __Av_0 = transform__Transformer__lower_discarded_value(t, rhs_id);
+				array_push(&rhs_preludes, &__Av_0);
+				i32 __Av_1 = flat__empty_node;
+				_v_ap(i32, (&lowered_rhs), (__Av_1));
+				u32 __Av_2 = (u32)(0);
+				_v_ap(u32, (&rhs_types), (__Av_2));
+				continue;
 			}
-			u32 generic_rhs_typ = __Iv_0;
+			flat__Node rhs_node = transform__Transformer__node_value(t, rhs_id);
+			u32 __Iv_3 = {0};
+			if (rhs_node.kind == flat__NodeKind__call) {
+				__Iv_3 = transform__Transformer__concrete_generic_call_return_type(t, rhs_id, rhs_node);
+			} else {
+				__Iv_3 = (u32)(0);
+			}
+			u32 generic_rhs_typ = __Iv_3;
 			i32 rhs = transform__Transformer__transform_expr(t, rhs_id);
 			Array prelude = __new_array_noscan(0, 0, sizeof(i32));
 			transform__Transformer__drain_pending(t, &prelude);
 			flat__Node lowered_rhs_node = transform__Transformer__node_value(t, rhs);
-			u32 __Iv_1 = {0};
-			int cond__vmsvc13343; cond__vmsvc13343 = !!((rhs_node.kind == flat__NodeKind__ident)); if (cond__vmsvc13343) { string __Mk_2__vmsvc13342 = flat__Node__value_text(rhs_node); cond__vmsvc13343 = !!((map__exists(&t->heaped_amp_locals, &__Mk_2__vmsvc13342))); } if (cond__vmsvc13343 && (lowered_rhs_node.kind == flat__NodeKind__prefix) && (lowered_rhs_node.op == flat__Op__mul)) {
-				__Iv_1 = transform__Transformer__decl_rhs_type(t, rhs);
+			u32 __Iv_4 = {0};
+			int cond__vmsvc13343; cond__vmsvc13343 = !!((rhs_node.kind == flat__NodeKind__ident)); if (cond__vmsvc13343) { string __Mk_5__vmsvc13342 = flat__Node__value_text(rhs_node); cond__vmsvc13343 = !!((map__exists(&t->heaped_amp_locals, &__Mk_5__vmsvc13342))); } if (cond__vmsvc13343 && (lowered_rhs_node.kind == flat__NodeKind__prefix) && (lowered_rhs_node.op == flat__Op__mul)) {
+				__Iv_4 = transform__Transformer__decl_rhs_type(t, rhs);
 			} else {
-				__Iv_1 = transform__Transformer__decl_rhs_type(t, rhs_id);
+				__Iv_4 = transform__Transformer__decl_rhs_type(t, rhs_id);
 			}
-			u32 rhs_authority = __Iv_1;
-			u32 __Iv_3 = {0};
+			u32 rhs_authority = __Iv_4;
+			u32 __Iv_6 = {0};
 			if (transform__Transformer__is_fn_pointer_type_name(t, rhs_authority)) {
-				__Iv_3 = rhs_authority;
+				__Iv_6 = rhs_authority;
 			} else {
-				__Iv_3 = (u32)(0);
+				__Iv_6 = (u32)(0);
 			}
-			u32 typ = __Iv_3;
+			u32 typ = __Iv_6;
 			if ((typ == 0) && transform__decl_type_is_usable(rhs_authority) && !transform__Transformer__generic_arg_is_unresolved(t, rhs_authority)) {
 				typ = rhs_authority;
 			}
@@ -533949,18 +534031,18 @@ __Vo_Array transform__Transformer__try_expand_plain_multi_decl(transform__Transf
 			if ((typ == 0) && (lhs.typ != 0)) {
 				typ = lhs.typ;
 			}
-			i32 __Av_4 = rhs;
-			_v_ap(i32, (&lowered_rhs), (__Av_4));
-			u32 __Iv_5 = {0};
+			i32 __Av_7 = rhs;
+			_v_ap(i32, (&lowered_rhs), (__Av_7));
+			u32 __Iv_8 = {0};
 			if (typ != 0) {
-				__Iv_5 = transform__Transformer__normalize_type_alias(t, typ);
+				__Iv_8 = transform__Transformer__normalize_type_alias(t, typ);
 			} else {
-				__Iv_5 = (u32)(0);
+				__Iv_8 = (u32)(0);
 			}
-			u32 __Av_6 = __Iv_5;
-			_v_ap(u32, (&rhs_types), (__Av_6));
-			Array __Av_7 = prelude;
-			array_push(&rhs_preludes, &__Av_7);
+			u32 __Av_9 = __Iv_8;
+			_v_ap(u32, (&rhs_types), (__Av_9));
+			Array __Av_10 = prelude;
+			array_push(&rhs_preludes, &__Av_10);
 		}
 	}
 	Array result = __new_array_noscan(0, 0, sizeof(i32));
@@ -533975,13 +534057,13 @@ __Vo_Array transform__Transformer__try_expand_plain_multi_decl(transform__Transf
 					if ((lhs.kind != flat__NodeKind__ident) || string__eq(flat__Node__value_text(lhs), _s124)) {
 						continue;
 					}
-					if (transform__Transformer__expr_uses_ident(t, (*(i32*)array_get(lowered_rhs, i)), flat__Node__value_text(lhs))) {
+					if (((__v_int)((*(i32*)array_get(lowered_rhs, i))) >= 0) && transform__Transformer__expr_uses_ident(t, (*(i32*)array_get(lowered_rhs, i)), flat__Node__value_text(lhs))) {
 						snapshot_rhs = true;
 					}
 					{
-						__v_int __Fi_8 = 0;
-						for (; __Fi_8 < ((*(Array*)array_get(rhs_preludes, i))).len; __Fi_8++) {
-							i32 prelude = (*((i32*)(((*(Array*)array_get(rhs_preludes, i))).data) + (__Fi_8)));
+						__v_int __Fi_11 = 0;
+						for (; __Fi_11 < ((*(Array*)array_get(rhs_preludes, i))).len; __Fi_11++) {
+							i32 prelude = (*((i32*)(((*(Array*)array_get(rhs_preludes, i))).data) + (__Fi_11)));
 							if (transform__Transformer__expr_uses_ident(t, prelude, flat__Node__value_text(lhs))) {
 								snapshot_rhs = true;
 							}
@@ -533998,20 +534080,23 @@ __Vo_Array transform__Transformer__try_expand_plain_multi_decl(transform__Transf
 				array__push_many(&result, ((*(Array*)array_get(rhs_preludes, i))).data, ((*(Array*)array_get(rhs_preludes, i))).len);
 				{ Array* _a0 = &rhs_preludes; i64 _i0 = i; array__set(_a0, _i0, &(Array[]){__new_array_noscan(0, 0, sizeof(i32))}); }
 				flat__Node lhs = (*(flat__Node*)array_get(t->a->nodes, (__v_int)(transform__Transformer__multi_assign_lhs_id(t, node, i))));
-				if ((lhs.kind != flat__NodeKind__ident) || string__eq(flat__Node__value_text(lhs), _s124)) {
-					i32 __Av_9 = transform__Transformer__make_expr_stmt(t, (*(i32*)array_get(lowered_rhs, i)));
-					_v_ap(i32, (&result), (__Av_9));
+				if ((lhs.kind == flat__NodeKind__ident) && string__eq(flat__Node__value_text(lhs), _s124)) {
+					continue;
+				}
+				if (lhs.kind != flat__NodeKind__ident) {
+					i32 __Av_12 = transform__Transformer__make_expr_stmt(t, (*(i32*)array_get(lowered_rhs, i)));
+					_v_ap(i32, (&result), (__Av_12));
 					continue;
 				}
 				string tmp_name = transform__Transformer__new_temp(t, _s18660);
-				i32 __Iv_10 = {0};
+				i32 __Iv_13 = {0};
 				if ((*(u32*)array_get(rhs_types, i)) != 0) {
-					__Iv_10 = transform__Transformer__make_decl_assign_typed(t, tmp_name, (*(i32*)array_get(lowered_rhs, i)), (*(u32*)array_get(rhs_types, i)));
+					__Iv_13 = transform__Transformer__make_decl_assign_typed(t, tmp_name, (*(i32*)array_get(lowered_rhs, i)), (*(u32*)array_get(rhs_types, i)));
 				} else {
-					__Iv_10 = transform__Transformer__make_decl_assign(t, tmp_name, (*(i32*)array_get(lowered_rhs, i)));
+					__Iv_13 = transform__Transformer__make_decl_assign(t, tmp_name, (*(i32*)array_get(lowered_rhs, i)));
 				}
-				i32 __Av_11 = __Iv_10;
-				_v_ap(i32, (&result), (__Av_11));
+				i32 __Av_14 = __Iv_13;
+				_v_ap(i32, (&result), (__Av_14));
 				__internal_symbol_scalar_store(i32, 1, (&lowered_rhs), (i), (transform__Transformer__make_ident(t, tmp_name)));
 			}
 		}
@@ -534029,22 +534114,22 @@ __Vo_Array transform__Transformer__try_expand_plain_multi_decl(transform__Transf
 				continue;
 			}
 			if (typ != 0) {
-				Array __Ap_12 = transform__Transformer__make_guard_value_decls(t, flat__Node__value_text(lhs), rhs, typ);
-				array__push_many(&result, __Ap_12.data, __Ap_12.len);
+				Array __Ap_15 = transform__Transformer__make_guard_value_decls(t, flat__Node__value_text(lhs), rhs, typ);
+				array__push_many(&result, __Ap_15.data, __Ap_15.len);
 			} else {
 				transform__Transformer__clear_heaped_local_binding(t, flat__Node__value_text(lhs));
-				i32 __Av_13 = transform__Transformer__make_decl_assign(t, flat__Node__value_text(lhs), rhs);
-				_v_ap(i32, (&result), (__Av_13));
+				i32 __Av_16 = transform__Transformer__make_decl_assign(t, flat__Node__value_text(lhs), rhs);
+				_v_ap(i32, (&result), (__Av_16));
 			}
 			if (typ != 0) {
 				transform__Transformer__append_local_closure_initializer_cleanups(t, flat__Node__value_text(lhs), rhs_id, typ, &result);
 			}
-			__v_int __Mk_14 = (__v_int)(rhs_id);
-			void* __Mp_15 = map__get_check(&t->local_closure_cleanup_values, &__Mk_14);
-			if (__Mp_15 != V_NULL) {
-				string cleanup_name = *(string*)(__Mp_15);
-				i32 __Av_16 = transform__Transformer__make_local_closure_cleanup_defer(t, cleanup_name);
-				_v_ap(i32, (&result), (__Av_16));
+			__v_int __Mk_17 = (__v_int)(rhs_id);
+			void* __Mp_18 = map__get_check(&t->local_closure_cleanup_values, &__Mk_17);
+			if (__Mp_18 != V_NULL) {
+				string cleanup_name = *(string*)(__Mp_18);
+				i32 __Av_19 = transform__Transformer__make_local_closure_cleanup_defer(t, cleanup_name);
+				_v_ap(i32, (&result), (__Av_19));
 			}
 		}
 	}
@@ -535800,9 +535885,6 @@ __Vo_Array transform__Transformer__try_lower_discarded_closure_assign(transform_
 }
 
 __Vo_Array transform__Transformer__try_lower_discarded_owned_call(transform__Transformer* t, flat__Node node) {
-	if (isnil((void*)(t->tc)) || !types__TypeChecker__autofree_enabled(t->tc) || t->cur_fn_manualfree) {
-		return (__Vo_Array){.ok = false};
-	}
 	if ((node.children_count != 2) || ((node.kind == flat__NodeKind__assign) && (node.op != flat__Op__assign))) {
 		return (__Vo_Array){.ok = false};
 	}
@@ -535810,12 +535892,7 @@ __Vo_Array transform__Transformer__try_lower_discarded_owned_call(transform__Tra
 	if ((lhs->kind != flat__NodeKind__ident) || !string__eq(flat__Node__value_text(*lhs), _s124)) {
 		return (__Vo_Array){.ok = false};
 	}
-	i32 value_id = transform__Transformer__skip_discarded_spawn_parens(t, transform__Transformer__child(t, &node, 1));
-	if ((flat__FlatAst__node(t->a, value_id))->kind != flat__NodeKind__call) {
-		return (__Vo_Array){.ok = false};
-	}
-	i32 stmt = transform__Transformer__make_expr_stmt(t, value_id);
-	return (__Vo_Array){.ok = true, .value = transform__Transformer__transform_expr_stmt(t, stmt, transform__Transformer__node_value(t, stmt))};
+	return transform__Transformer__lower_discarded_owned_call_value(t, transform__Transformer__child(t, &node, 1));
 	return (__Vo_Array){.ok = true};
 }
 
