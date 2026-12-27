@@ -1,4 +1,4 @@
-#define V_COMMIT_HASH "a87525b9b292c8155835da4ab8b1457f6c78277d"
+#define V_COMMIT_HASH "6d8d0f940687d04c1bb9800c16d33107f39e6ecb"
 // The libc declarations that V writes itself have the layouts of 64-bit targets.
 // On 32-bit targets, the C libraries disagree on them, so use the system headers.
 #ifndef __V_HEADERLESS_LIBC
@@ -46777,7 +46777,7 @@ _SL(_s250, "at_exit failed", 14);
 _SL(_s251, "fixed array index out of range (index: ", 39);
 _SL(_s252, ", len: ", 7);
 _SL(_s253, "slice index out of range for int: ", 34);
-_SL(_s254, "a87525b", 7);
+_SL(_s254, "6d8d0f9", 7);
 _SL(_s256, "-0.0", 4);
 _SL(_s257, "0.0", 3);
 _SL(_s260, "V panic: ", 9);
