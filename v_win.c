@@ -1,4 +1,4 @@
-#define V_COMMIT_HASH "c3f9ebd0b6b52434ebf8ae7a4355cccef6b4720c"
+#define V_COMMIT_HASH "0096d0ef5c3f8427f28ecd5dc4a1098aa1be49d5"
 #if defined(__arm__)
 #undef arm
 #undef arm_elf
@@ -7647,8 +7647,8 @@ typedef string Array_fixed_string_9[9];
 typedef string Array_fixed_string_19[19];
 typedef char Array_fixed_char_1024[1024];
 typedef i32 Array_fixed_i32_16[16];
-typedef string Array_fixed_string_14[14];
 typedef string Array_fixed_string_2[2];
+typedef string Array_fixed_string_14[14];
 typedef string Array_fixed_string_13[13];
 typedef Array Array_fixed_Array_2[2];
 typedef string Array_fixed_string_8[8];
@@ -42472,7 +42472,7 @@ _SL(_s246, "at_exit failed", 14);
 _SL(_s247, "fixed array index out of range (index: ", 39);
 _SL(_s248, ", len: ", 7);
 _SL(_s249, "slice index out of range for int: ", 34);
-_SL(_s250, "c3f9ebd", 7);
+_SL(_s250, "0096d0e", 7);
 _SL(_s252, " at ", 4);
 _SL(_s255, "-0.0", 4);
 _SL(_s256, "0.0", 3);
@@ -419031,10 +419031,6 @@ __Vo_string transform__Transformer__alias_custom_str_method_name(transform__Tran
 bool transform__Transformer__alias_eq_operator_handles_infix(transform__Transformer* t, i32 lhs_id, i32 rhs_id, flat__Op op) {
 	__Vo_u32 __Ig_0 = transform__Transformer__operator_alias_type_for_operand(t, lhs_id, op);
 	if (__Ig_0.ok) {
-		u32 alias_type = __Ig_0.value;
-		if (flat__SourceTypeSyntax__generic_app_valid(flat__source_type_syntax(alias_type))) {
-			return false;
-		}
 		i32 __Il_1[2];
 		memmove(__Il_1, (i32[]){lhs_id, rhs_id}, sizeof(__Il_1));
 		{
@@ -540506,7 +540502,7 @@ __Vo_i32 transform__Transformer__transform_infix_struct_ops_with_order(transform
 	if (struct_type == 0) {
 		return (__Vo_i32){.ok = false};
 	}
-	bool is_generic_struct_instance = flat__SourceTypeSyntax__generic_app_valid(flat__source_type_syntax(struct_type));
+	bool is_generic_struct_instance = !is_alias_operator && flat__SourceTypeSyntax__generic_app_valid(flat__source_type_syntax(struct_type));
 	bool generic_ne_uses_structural_eq = (node.op == flat__Op__ne) && is_generic_struct_instance;
 	if (!t->validating_generic_spec && (checker_lhs_type != 0) && !has_smartcast && !lhs_is_pointer && !transform__has_shape(struct_type, 2) && !is_alias_operator && !is_sum_operator) {
 		u32 checker_struct_type = transform__Transformer__struct_lookup_name(t, checker_lhs_type);
