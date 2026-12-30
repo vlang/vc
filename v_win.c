@@ -1,4 +1,4 @@
-#define V_COMMIT_HASH "365eee858dbcad271278adbf66daf7c57eab786e"
+#define V_COMMIT_HASH "d80b58e35f9f3417aa0fc344bfa6ff6b51140783"
 #if defined(__arm__)
 #undef arm
 #undef arm_elf
@@ -36632,6 +36632,7 @@ __v_option transform__generic_type_wrapper_composition(int shape);
 u32 transform__generic_variadic_elem_param_text(u32 param_type_id);
 void transform__grow_node_context_cache(Array* cache, __v_int size, __v_int capacity);
 transform__GuardReturnTail transform__guard_assignment_tail(transform__GuardReturnTail tail, Array names);
+Array transform__handed_back_items_in_source_order(Array chunks, Array lowered);
 bool transform__has_array_runtime_prefix(string name);
 bool transform__has_map_runtime_prefix(string name);
 bool transform__has_shape(u32 id, int flag);
@@ -42484,7 +42485,7 @@ _SL(_s246, "at_exit failed", 14);
 _SL(_s247, "fixed array index out of range (index: ", 39);
 _SL(_s248, ", len: ", 7);
 _SL(_s249, "slice index out of range for int: ", 34);
-_SL(_s250, "365eee8", 7);
+_SL(_s250, "d80b58e", 7);
 _SL(_s252, " at ", 4);
 _SL(_s255, "-0.0", 4);
 _SL(_s256, "0.0", 3);
@@ -503377,8 +503378,8 @@ transform__BorrowPrescan transform__Transformer__prescan_fixed_array_borrow_bodi
 	sync__Channel__close((sync__Channel*)(queue), array_new(	sizeof(IError), 0, 0));
 	Array args = array_new(	sizeof(transform__BorrowPrescanArgs), 0, n_jobs);
 	{
-		__v_int __discard_971548691195241723_172852_172853 = 0;
-		for (; __discard_971548691195241723_172852_172853 < n_jobs; __discard_971548691195241723_172852_172853++) {
+		__v_int __discard_971548691195241723_173288_173289 = 0;
+		for (; __discard_971548691195241723_173288_173289 < n_jobs; __discard_971548691195241723_173288_173289++) {
 			types__TypeChecker* wtc = types__TypeChecker__fork_for_parallel_transform(t->tc, t->a);
 			transform__Transformer* w = transform__Transformer__fork_scan_worker(t, wtc);
 			w->cur_file = t->cur_file;
@@ -515837,8 +515838,8 @@ bool transform__Transformer__run_parallel_transform(transform__Transformer* t, A
 	Array clone_storage = array_new(	sizeof(transform__TransformCloneStorage), 0, thread_count);
 	Array copies = array_new(	sizeof(transform__TransformByteCopy), 0, thread_count * 2);
 	{
-		__v_int __discard_971548691195241723_138443_138444 = 0;
-		for (; __discard_971548691195241723_138443_138444 < thread_count; __discard_971548691195241723_138443_138444++) {
+		__v_int __discard_971548691195241723_138462_138463 = 0;
+		for (; __discard_971548691195241723_138462_138463 < thread_count; __discard_971548691195241723_138462_138463++) {
 			if (t->scope_parallel_workers && t->building_v) {
 				__Vo_multi_return_flat__FlatAstptr_transform__TransformCloneStorage __Ig_2 = transform__Transformer__snapshot_ast_base(t, base_nodes, base_children);
 				if (__Ig_2.ok) {
@@ -516133,82 +516134,29 @@ bool transform__Transformer__run_parallel_transform_shared(transform__Transforme
 			}
 		}
 	}
-	bool handed_back = false;
+	Array __map_13 = __new_array_noscan(0, args.len, sizeof(__v_int));
 	{
-		__v_int ci = 0;
-		for (; ci < chunk_count; ci++) {
-			if (((*(transform__SharedChunkArgs*)array_get(args, ci))).lowered < ((*(Array*)array_get(chunks, ci))).len) {
-				array__push_many(&t->handed_back_items, (array_slice(				(*(Array*)array_get(chunks, ci)), 				((*(transform__SharedChunkArgs*)array_get(args, ci))).lowered, (				(*(Array*)array_get(chunks, ci))).len)).data, (array_slice(				(*(Array*)array_get(chunks, ci)), 				((*(transform__SharedChunkArgs*)array_get(args, ci))).lowered, (				(*(Array*)array_get(chunks, ci))).len)).len);
-				handed_back = true;
-			}
+		__v_int __Ai_14 = 0;
+		for (; __Ai_14 < args.len; __Ai_14++) {
+			transform__SharedChunkArgs __Ae_12 = *(transform__SharedChunkArgs*)(array_get(args, __Ai_14));
+			__v_int __Mv_15 = __Ae_12.lowered;
+			_v_ap(__v_int, (&__map_13), (__Mv_15));
 		}
 	}
-	if (handed_back) {
-		{
-			__v_int __Sn_12 = t->handed_back_items.len;
-			Array __Sb_13 = array_new(			sizeof(transform__FnWorkItem), __Sn_12, __Sn_12);
-			Array __Ss_14 = t->handed_back_items;
-			Array __Sd_15 = __Sb_13;
-			{
-				__v_int __Sw_17 = 1;
-				for (; __Sw_17 < __Sn_12; __Sw_17 = (__v_int)(((__v_uint)(				__Sw_17)) << (1))) {
-					{
-						__v_int __Sl_18 = 0;
-						for (; __Sl_18 < __Sn_12; ) {
-							__v_int __Sm_19 = __Sl_18 + __Sw_17;
-							if (__Sm_19 > __Sn_12) {
-								__Sm_19 = __Sn_12;
-							}
-							__v_int __Sh_20 = __Sm_19 + __Sw_17;
-							if (__Sh_20 > __Sn_12) {
-								__Sh_20 = __Sn_12;
-							}
-							__v_int __Si_21 = __Sl_18;
-							__v_int __Sj_22 = __Sm_19;
-							__v_int __Sk_23 = __Sl_18;
-							for (; (__Si_21 < __Sm_19) && (__Sj_22 < __Sh_20); __Sk_23++) {
-								if (((*((transform__FnWorkItem*)((__Ss_14).data) + (__Sj_22)))).fn_idx < ((*((transform__FnWorkItem*)((__Ss_14).data) + (__Si_21)))).fn_idx) {
-									array_sort_move(__Sd_15.data, __Sk_23, __Ss_14.data, __Sj_22, 1, sizeof(transform__FnWorkItem));
-									__Sj_22 = __Sj_22 + 1;
-								} else {
-									array_sort_move(__Sd_15.data, __Sk_23, __Ss_14.data, __Si_21, 1, sizeof(transform__FnWorkItem));
-									__Si_21 = __Si_21 + 1;
-								}
-							}
-							if (__Si_21 < __Sm_19) {
-								array_sort_move(__Sd_15.data, __Sk_23, __Ss_14.data, __Si_21, __Sm_19 - __Si_21, sizeof(transform__FnWorkItem));
-							} else {
-								if (__Sj_22 < __Sh_20) {
-									array_sort_move(__Sd_15.data, __Sk_23, __Ss_14.data, __Sj_22, __Sh_20 - __Sj_22, sizeof(transform__FnWorkItem));
-								}
-							}
-							__Sl_18 = __Sh_20;
-						}
-					}
-					Array __St_16 = __Ss_14;
-					__Ss_14 = __Sd_15;
-					__Sd_15 = __St_16;
-				}
-			}
-			if (__Ss_14.data != t->handed_back_items.data) {
-				array_sort_move(t->handed_back_items.data, 0, __Ss_14.data, 0, __Sn_12, sizeof(transform__FnWorkItem));
-			}
-			array__free(&__Sb_13);
-		}
-		0;
-	}
+	Array __Ap_16 = transform__handed_back_items_in_source_order(chunks, __map_13);
+	array__push_many(&t->handed_back_items, __Ap_16.data, __Ap_16.len);
 	if (t->retain_worker_results && (t->worker_scope != V_NULL)) {
 		Array master_base_nodes = transform__Transformer__scoped_owned_base_node_ids(t);
 		{
-			__v_int __Fi_24 = 0;
-			for (; __Fi_24 < t->deferred_base_writes.len; __Fi_24++) {
-				transform__DeferredBaseWrite write = (*((transform__DeferredBaseWrite*)((t->deferred_base_writes).data) + (__Fi_24)));
-				__v_int __Av_25 = write.idx;
-				_v_ap(__v_int, (&master_base_nodes), (__Av_25));
+			__v_int __Fi_17 = 0;
+			for (; __Fi_17 < t->deferred_base_writes.len; __Fi_17++) {
+				transform__DeferredBaseWrite write = (*((transform__DeferredBaseWrite*)((t->deferred_base_writes).data) + (__Fi_17)));
+				__v_int __Av_18 = write.idx;
+				_v_ap(__v_int, (&master_base_nodes), (__Av_18));
 			}
 		}
-		transform__ScopedTransformRegion __Av_26 = (transform__ScopedTransformRegion){.scope = t->worker_scope, .new_start = base_nodes, .new_end = t->a->nodes.len, .base_nodes = master_base_nodes};
-		array_push(&t->retained_worker_regions, &__Av_26);
+		transform__ScopedTransformRegion __Av_19 = (transform__ScopedTransformRegion){.scope = t->worker_scope, .new_start = base_nodes, .new_end = t->a->nodes.len, .base_nodes = master_base_nodes};
+		array_push(&t->retained_worker_regions, &__Av_19);
 	}
 	__v_int merged_count = 0;
 	if ((pull_args.len > 0) && (((*(transform__SharedPullArgs*)array_get(pull_args, 0))).merged_count > 0)) {
@@ -516218,17 +516166,17 @@ bool transform__Transformer__run_parallel_transform_shared(transform__Transforme
 			array__grow_len(&t->a->children, ((*((transform__SharedPullArgs*)((pull_args).data) + (0)))).merged_children);
 		}
 	}
-	Array __map_source_28 = array_slice(	args, 	1 + merged_count, (	args).len);
-	Array __map_29 = array_new(	sizeof(void*), 0, __map_source_28.len);
+	Array __map_source_21 = array_slice(	args, 	1 + merged_count, (	args).len);
+	Array __map_22 = array_new(	sizeof(void*), 0, __map_source_21.len);
 	{
-		__v_int __Ai_30 = 0;
-		for (; __Ai_30 < __map_source_28.len; __Ai_30++) {
-			transform__SharedChunkArgs __Ae_27 = *(transform__SharedChunkArgs*)(array_get(__map_source_28, __Ai_30));
-			void* __Mv_31 = __Ae_27.worker;
-			array_push(&__map_29, &__Mv_31);
+		__v_int __Ai_23 = 0;
+		for (; __Ai_23 < __map_source_21.len; __Ai_23++) {
+			transform__SharedChunkArgs __Ae_20 = *(transform__SharedChunkArgs*)(array_get(__map_source_21, __Ai_23));
+			void* __Mv_24 = __Ae_20.worker;
+			array_push(&__map_22, &__Mv_24);
 		}
 	}
-	Array unmerged_workers = __map_29;
+	Array unmerged_workers = __map_22;
 	Array unmerged_node_starts = array_slice(	node_starts, 	1 + merged_count, 	chunk_count);
 	Array unmerged_child_starts = array_slice(	child_starts, 	1 + merged_count, 	chunk_count);
 	if ((unmerged_workers.len > 0) && (t->retain_worker_results || (t->stage_scope != V_NULL)) && ((os__getenv(_s20237)).len == 0)) {
@@ -516237,9 +516185,9 @@ bool transform__Transformer__run_parallel_transform_shared(transform__Transforme
 	if (t->tc->parallel_check_sparse) {
 		__v_int worker_calls = 0;
 		{
-			__v_int __Fi_32 = 0;
-			for (; __Fi_32 < unmerged_workers.len; __Fi_32++) {
-				void* worker = (*((void**)((unmerged_workers).data) + (__Fi_32)));
+			__v_int __Fi_25 = 0;
+			for (; __Fi_25 < unmerged_workers.len; __Fi_25++) {
+				void* worker = (*((void**)((unmerged_workers).data) + (__Fi_25)));
 				transform__Transformer* ww = (transform__Transformer*)(worker);
 				if (!isnil((void*)(ww->tc->fork_overlay))) {
 					worker_calls += ww->tc->fork_overlay->resolved_calls.data->count;
@@ -516253,13 +516201,13 @@ bool transform__Transformer__run_parallel_transform_shared(transform__Transforme
 	double merge_used_ms = (double)((double)(0));
 	double merge_core_ms = (double)((double)(0));
 	time__StopWatch mwsw = time__new_stopwatch((time__StopWatchOptions){.auto_start = true});
-	Array __Iv_33 = {0};
+	Array __Iv_26 = {0};
 	if (t->merge_regions_relocated && (unmerged_workers.len > 0) && ((os__getenv(_s20248)).len == 0)) {
-		__Iv_33 = transform__Transformer__compact_worker_regions_parallel(t, unmerged_workers, unmerged_node_starts, unmerged_child_starts);
+		__Iv_26 = transform__Transformer__compact_worker_regions_parallel(t, unmerged_workers, unmerged_node_starts, unmerged_child_starts);
 	} else {
-		__Iv_33 = array_new(		sizeof(transform__RegionCompaction), 0, 0);
+		__Iv_26 = array_new(		sizeof(transform__RegionCompaction), 0, 0);
 	}
-	Array compactions = __Iv_33;
+	Array compactions = __Iv_26;
 	if ((merged_count > 0) && (unmerged_workers.len == 0)) {
 		{
 			flat__FlatAst__discard_unused_capacity(t->a);
@@ -516283,8 +516231,8 @@ bool transform__Transformer__run_parallel_transform_shared(transform__Transforme
 				merged_node_start = move.node_dst;
 			}
 			time__StopWatch__restart(&mwsw);
-			Array __addr_34 = array_slice(			(*(Array*)array_get(chunks, ci + 1)), 0, 			((*(transform__SharedChunkArgs*)array_get(args, ci + 1))).lowered);
-			Array lowered_items = array__clone(&__addr_34);
+			Array __addr_27 = array_slice(			(*(Array*)array_get(chunks, ci + 1)), 0, 			((*(transform__SharedChunkArgs*)array_get(args, ci + 1))).lowered);
+			Array lowered_items = array__clone(&__addr_27);
 			transform__Transformer__merge_worker(t, ww, lowered_items, (*(__v_int*)array_get(node_starts, ci + 1)), (*(__v_int*)array_get(child_starts, ci + 1)), false);
 			__v_int merged_node_end = (__v_int)((compactions.len > 0 ? ((*(transform__RegionCompaction*)array_get(compactions, ci - merged_count))).node_dst + ((*(transform__RegionCompaction*)array_get(compactions, ci - merged_count))).node_len : t->a->nodes.len));
 			merge_core_ms += (double)((double)(time__Duration__microseconds(time__StopWatch__elapsed(mwsw)))) / 1000.0;
@@ -516294,23 +516242,23 @@ bool transform__Transformer__run_parallel_transform_shared(transform__Transforme
 			} else if (ww->worker_scope != V_NULL) {
 				Array worker_base_nodes = transform__Transformer__scoped_owned_base_node_ids(ww);
 				{
-					__v_int __Fi_35 = 0;
-					for (; __Fi_35 < lowered_items.len; __Fi_35++) {
-						transform__FnWorkItem item = (*((transform__FnWorkItem*)((lowered_items).data) + (__Fi_35)));
-						__v_int __Av_36 = item.fn_idx;
-						_v_ap(__v_int, (&worker_base_nodes), (__Av_36));
+					__v_int __Fi_28 = 0;
+					for (; __Fi_28 < lowered_items.len; __Fi_28++) {
+						transform__FnWorkItem item = (*((transform__FnWorkItem*)((lowered_items).data) + (__Fi_28)));
+						__v_int __Av_29 = item.fn_idx;
+						_v_ap(__v_int, (&worker_base_nodes), (__Av_29));
 					}
 				}
 				{
-					__v_int __Fi_37 = 0;
-					for (; __Fi_37 < ww->deferred_base_writes.len; __Fi_37++) {
-						transform__DeferredBaseWrite write = (*((transform__DeferredBaseWrite*)((ww->deferred_base_writes).data) + (__Fi_37)));
-						__v_int __Av_38 = write.idx;
-						_v_ap(__v_int, (&worker_base_nodes), (__Av_38));
+					__v_int __Fi_30 = 0;
+					for (; __Fi_30 < ww->deferred_base_writes.len; __Fi_30++) {
+						transform__DeferredBaseWrite write = (*((transform__DeferredBaseWrite*)((ww->deferred_base_writes).data) + (__Fi_30)));
+						__v_int __Av_31 = write.idx;
+						_v_ap(__v_int, (&worker_base_nodes), (__Av_31));
 					}
 				}
-				transform__ScopedTransformRegion __Av_39 = (transform__ScopedTransformRegion){.scope = ww->worker_scope, .new_start = merged_node_start, .new_end = merged_node_end, .base_nodes = worker_base_nodes};
-				array_push(&t->retained_worker_regions, &__Av_39);
+				transform__ScopedTransformRegion __Av_32 = (transform__ScopedTransformRegion){.scope = ww->worker_scope, .new_start = merged_node_start, .new_end = merged_node_end, .base_nodes = worker_base_nodes};
+				array_push(&t->retained_worker_regions, &__Av_32);
 			}
 		}
 	}
@@ -516332,9 +516280,9 @@ bool transform__Transformer__run_parallel_transform_shared(transform__Transforme
 	if (t->ignored_comptime_for_log.len > 0) {
 		transform__Transformer__grow_ignored_comptime_for_nodes(t);
 		{
-			__v_int __Fi_40 = 0;
-			for (; __Fi_40 < t->ignored_comptime_for_log.len; __Fi_40++) {
-				__v_int idx = (*((__v_int*)((t->ignored_comptime_for_log).data) + (__Fi_40)));
+			__v_int __Fi_33 = 0;
+			for (; __Fi_33 < t->ignored_comptime_for_log.len; __Fi_33++) {
+				__v_int idx = (*((__v_int*)((t->ignored_comptime_for_log).data) + (__Fi_33)));
 				if ((idx >= 0) && (idx < t->ignored_comptime_for_nodes.len)) {
 					__internal_symbol_scalar_store(bool, 25, (&t->ignored_comptime_for_nodes), (idx), (true));
 				}
@@ -516345,9 +516293,9 @@ bool transform__Transformer__run_parallel_transform_shared(transform__Transforme
 	if (pull_args.len > 0) {
 		transform__transform_worker_scope_free(((*(transform__SharedPullArgs*)array_get(pull_args, 0))).fork_scope);
 		{
-			__v_int __Fi_41 = 0;
-			for (; __Fi_41 < pull_args.len; __Fi_41++) {
-				transform__SharedPullArgs pull_arg = (*((transform__SharedPullArgs*)((pull_args).data) + (__Fi_41)));
+			__v_int __Fi_34 = 0;
+			for (; __Fi_34 < pull_args.len; __Fi_34++) {
+				transform__SharedPullArgs pull_arg = (*((transform__SharedPullArgs*)((pull_args).data) + (__Fi_34)));
 				transform__transform_worker_scope_free(pull_arg.merge_scope);
 			}
 		}
@@ -564554,6 +564502,72 @@ transform__GuardReturnTail transform__guard_assignment_tail(transform__GuardRetu
 	transform__GuardReturnTail __assoc_4 = tail;
 	__assoc_4.assign_shadowed_names = shadowed;
 	return __assoc_4;
+}
+
+Array transform__handed_back_items_in_source_order(Array chunks, Array lowered) {
+	Array items = array_new(	sizeof(transform__FnWorkItem), 0, 0);
+	{
+		__v_int ci = 0;
+		for (; ci < chunks.len; ci++) {
+			Array chunk = (*((Array*)((chunks).data) + (ci)));
+			if ((*(__v_int*)array_get(lowered, ci)) < chunk.len) {
+				array__push_many(&items, (array_slice(				chunk, 				(*(__v_int*)array_get(lowered, ci)), (				chunk).len)).data, (array_slice(				chunk, 				(*(__v_int*)array_get(lowered, ci)), (				chunk).len)).len);
+			}
+		}
+	}
+	{
+		__v_int __Sn_0 = items.len;
+		Array __Sb_1 = array_new(		sizeof(transform__FnWorkItem), __Sn_0, __Sn_0);
+		Array __Ss_2 = items;
+		Array __Sd_3 = __Sb_1;
+		{
+			__v_int __Sw_5 = 1;
+			for (; __Sw_5 < __Sn_0; __Sw_5 = (__v_int)(((__v_uint)(			__Sw_5)) << (1))) {
+				{
+					__v_int __Sl_6 = 0;
+					for (; __Sl_6 < __Sn_0; ) {
+						__v_int __Sm_7 = __Sl_6 + __Sw_5;
+						if (__Sm_7 > __Sn_0) {
+							__Sm_7 = __Sn_0;
+						}
+						__v_int __Sh_8 = __Sm_7 + __Sw_5;
+						if (__Sh_8 > __Sn_0) {
+							__Sh_8 = __Sn_0;
+						}
+						__v_int __Si_9 = __Sl_6;
+						__v_int __Sj_10 = __Sm_7;
+						__v_int __Sk_11 = __Sl_6;
+						for (; (__Si_9 < __Sm_7) && (__Sj_10 < __Sh_8); __Sk_11++) {
+							if (((*((transform__FnWorkItem*)((__Ss_2).data) + (__Sj_10)))).fn_idx < ((*((transform__FnWorkItem*)((__Ss_2).data) + (__Si_9)))).fn_idx) {
+								array_sort_move(__Sd_3.data, __Sk_11, __Ss_2.data, __Sj_10, 1, sizeof(transform__FnWorkItem));
+								__Sj_10 = __Sj_10 + 1;
+							} else {
+								array_sort_move(__Sd_3.data, __Sk_11, __Ss_2.data, __Si_9, 1, sizeof(transform__FnWorkItem));
+								__Si_9 = __Si_9 + 1;
+							}
+						}
+						if (__Si_9 < __Sm_7) {
+							array_sort_move(__Sd_3.data, __Sk_11, __Ss_2.data, __Si_9, __Sm_7 - __Si_9, sizeof(transform__FnWorkItem));
+						} else {
+							if (__Sj_10 < __Sh_8) {
+								array_sort_move(__Sd_3.data, __Sk_11, __Ss_2.data, __Sj_10, __Sh_8 - __Sj_10, sizeof(transform__FnWorkItem));
+							}
+						}
+						__Sl_6 = __Sh_8;
+					}
+				}
+				Array __St_4 = __Ss_2;
+				__Ss_2 = __Sd_3;
+				__Sd_3 = __St_4;
+			}
+		}
+		if (__Ss_2.data != items.data) {
+			array_sort_move(items.data, 0, __Ss_2.data, 0, __Sn_0, sizeof(transform__FnWorkItem));
+		}
+		array__free(&__Sb_1);
+	}
+	0;
+	return items;
 }
 
 bool transform__has_array_runtime_prefix(string name) {
