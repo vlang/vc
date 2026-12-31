@@ -1,4 +1,4 @@
-#define V_COMMIT_HASH "4a570207200f31d085c1d8571948fac213234205"
+#define V_COMMIT_HASH "4bbb5b948677354e7b01116ed719f3619927abee"
 // The libc declarations that V writes itself have the layouts of 64-bit targets.
 // On 32-bit targets, the C libraries disagree on them, so use the system headers.
 #ifndef __V_HEADERLESS_LIBC
@@ -19202,6 +19202,8 @@ struct transform__Transformer {
 	flat__SourceTypeBindings struct_short_name_index;
 	bool struct_short_name_index_ready;
 	map non_main_type_short_names;
+	map default_type_locks;
+	bool locking_default_types;
 	bool non_main_type_index_ready;
 	flat__TypeTextBindings unique_fields;
 	map alias_methods;
@@ -37658,6 +37660,7 @@ __Vo_u32 transform__Transformer__channel_receive_selector_source_type(transform_
 bool transform__Transformer__channel_receive_source_needs_deref(transform__Transformer* t, i32 channel_id);
 bool transform__Transformer__check_generic_instantiation_limit(transform__Transformer* t, string name);
 void transform__Transformer__check_specialized_struct_field(transform__Transformer* t, i32 field_id, i32 value_id, i32 lowered_id, string field_name, u32 actual, u32 expected);
+u32 transform__Transformer__checked_array_literal_type(transform__Transformer* t, i32 id);
 __Vo_u32 transform__Transformer__checked_global_type_name(transform__Transformer* t, string name, string mod);
 __Vo_flat__Node transform__Transformer__checked_node(transform__Transformer* t, i32 id);
 bool transform__Transformer__checked_numeric_infix_can_skip_handlers(transform__Transformer* t, flat__Node node);
@@ -37721,7 +37724,7 @@ i32 transform__Transformer__clone_found_value(transform__Transformer* t, i32 exp
 i32 transform__Transformer__clone_generic_fn_header(transform__Transformer* t, flat__Node node, Array args_ids);
 i32 transform__Transformer__clone_generic_fn_node(transform__Transformer* t, flat__Node node, Array args_ids);
 i32 transform__Transformer__clone_generic_node(transform__Transformer* t, i32 id, Array args_ids);
-i32 transform__Transformer__clone_generic_node_from(transform__Transformer* t, flat__Node node, Array args_ids, bool is_root, u32 return_context_id);
+i32 transform__Transformer__clone_generic_node_from(transform__Transformer* t, i32 source_id, flat__Node node, Array args_ids, bool is_root, u32 return_context_id);
 i32 transform__Transformer__clone_generic_node_with_return_context(transform__Transformer* t, i32 id, Array args_ids, u32 return_context_id);
 i32 transform__Transformer__clone_generic_root(transform__Transformer* t, flat__Node node, Array args_ids);
 multi_return_i32_bool transform__Transformer__clone_map_assignment_rhs_if_needed(transform__Transformer* t, i32 value, i32 rhs_id, i32 lhs_id, u32 value_type_name_id);
@@ -37773,6 +37776,7 @@ void transform__Transformer__collect_capture_address_derived_names(transform__Tr
 void transform__Transformer__collect_capture_derived_names(transform__Transformer* t, i32 id, map* names);
 void transform__Transformer__collect_comptime_interface_field_metas(transform__Transformer* t, u32 iface_name_id, map* seen_ifaces, map* seen_fields, Array* metas);
 void transform__Transformer__collect_const_suffixes(transform__Transformer* t);
+void transform__Transformer__collect_default_type_locks(transform__Transformer* t);
 void transform__Transformer__collect_discarded_aggregate_spawns(transform__Transformer* t, i32 id, Array* spawns);
 void transform__Transformer__collect_discarded_nil_operand_effects(transform__Transformer* t, i32 id, Array* stmts);
 void transform__Transformer__collect_exclusive_closure_return_fns(transform__Transformer* t);
@@ -38060,7 +38064,9 @@ __Vo_u32 transform__Transformer__decode_single_generic_specialized_type_arg_with
 __Vo_Array transform__Transformer__decode_single_generic_specialized_type_args(transform__Transformer* t, u32 name_id);
 __Vo_u32 transform__Transformer__decode_single_generic_specialized_type_args_for_base(transform__Transformer* t, u32 name_id, string base);
 Array transform__Transformer__default_declared_idents(transform__Transformer* t, flat__Node node);
+u32 transform__Transformer__default_field_type(transform__Transformer* t, u32 field_type, string module, string user_module);
 Array transform__Transformer__default_implicit_names(transform__Transformer* t, i32 id, flat__Node node);
+bool transform__Transformer__default_needs_scope(transform__Transformer* t, string module, string user_module);
 i32 transform__Transformer__demangle_named_variant_literal(transform__Transformer* t, i32 id);
 void transform__Transformer__detach_comptime_array_locals(transform__Transformer* t);
 void transform__Transformer__detach_comptime_scalar_locals(transform__Transformer* t);
@@ -38861,6 +38867,7 @@ bool transform__Transformer__library_type_reaches_program(transform__Transformer
 i32 transform__Transformer__lift_fn_literal(transform__Transformer* t, i32 _id, flat__Node node);
 __Vo_i32 transform__Transformer__lift_fn_literal_for_fn_param(transform__Transformer* t, i32 _id, flat__Node node, u32 param_type_id);
 __Vo_i32 transform__Transformer__lift_lambda_expr_for_fn_param(transform__Transformer* t, i32 _id, flat__Node node, u32 param_type_id);
+i32 transform__Transformer__lift_struct_default(transform__Transformer* t, i32 id, flat__Node node, u32 field_type);
 u32 transform__Transformer__lifted_mut_optional_param_slot_type(transform__Transformer* t, flat__Node param, u32 value_type);
 u32 transform__Transformer__lifted_mut_optional_param_type(transform__Transformer* t, flat__Node param);
 u32 transform__Transformer__lifted_mut_optional_param_view_type(transform__Transformer* t, flat__Node param);
@@ -38907,6 +38914,7 @@ bool transform__Transformer__local_struct_type_overrides_imported_alias(transfor
 u32 transform__Transformer__lock_colliding_main_generic_type_text(transform__Transformer* t, u32 typ_id, string module_name);
 string transform__Transformer__lock_colliding_main_generic_type_text_bytes(transform__Transformer* t, string typ, string module_name);
 u32 transform__Transformer__lock_colliding_main_substitution_type_text(transform__Transformer* t, u32 original_id, u32 substituted_id, string module_name, Array generic_params);
+u32 transform__Transformer__lock_default_type(transform__Transformer* t, u32 type_id);
 multi_return_Array_bool transform__Transformer__logical_call_arg_ids(transform__Transformer* t, flat__Node node);
 string transform__Transformer__lookup_c_name(transform__Transformer* t, string name);
 __Vo_transform__StructInfo transform__Transformer__lookup_checker_struct_info(transform__Transformer* t, u32 name_id);
@@ -39029,6 +39037,7 @@ __Vo_Array transform__Transformer__lower_split_for_in(transform__Transformer* t,
 i32 transform__Transformer__lower_static_fn_value(transform__Transformer* t, i32 id, flat__Node node, string name);
 __Vo_i32 transform__Transformer__lower_string_bytes_any_all_call(transform__Transformer* t, flat__Node node, i32 bytes_call_id, string method);
 __Vo_i32 transform__Transformer__lower_string_count_call(transform__Transformer* t, flat__Node node, flat__Node fn_node);
+i32 transform__Transformer__lower_struct_default(transform__Transformer* t, i32 id, u32 field_type, u32 enum_type, u32 sum_type, string user_module);
 __Vo_i32 transform__Transformer__lower_struct_str(transform__Transformer* t, i32 expr, u32 struct_type_id);
 i32 transform__Transformer__lower_sum_shared_field_selector(transform__Transformer* t, i32 base, u32 sum_type_id, string field, u32 field_type_id);
 i32 transform__Transformer__lower_sum_str(transform__Transformer* t, i32 expr, u32 sum_name_id);
@@ -39589,6 +39598,7 @@ i32 transform__Transformer__preserve_array_comparison_deref(transform__Transform
 void transform__Transformer__preserve_guard_binding_mutability(transform__Transformer* t, flat__Node guard, Array decls);
 i32 transform__Transformer__preserve_or_expr_for_codegen(transform__Transformer* t, i32 id, flat__Node node);
 __Vo_string transform__Transformer__program_comptime_for(transform__Transformer* t);
+bool transform__Transformer__program_declares_type(transform__Transformer* t, u32 name_id);
 i32 transform__Transformer__project_sum_value(transform__Transformer* t, i32 value, u32 source_type, u32 target);
 __Vo_u32 transform__Transformer__promote_int_constant_infix_type(transform__Transformer* t, i32 const_id, u32 const_type, u32 other_type);
 __Vo_u32 transform__Transformer__promote_numeric_literal_infix_type(transform__Transformer* t, i32 lhs_id, u32 lhs_type, i32 rhs_id, u32 rhs_type);
@@ -40748,6 +40758,8 @@ i32 transform__Transformer__wrap_sum_value(transform__Transformer* t, i32 expr_i
 i32 transform__Transformer__wrap_sum_value_for_storage(transform__Transformer* t, i32 expr_id, u32 target_sum_id);
 i32 transform__Transformer__wrap_sum_value_with_storage(transform__Transformer* t, i32 expr_id, u32 target_sum_id, bool storage_boundary);
 __Vo_string transform__Transformer__wrapped_ident_name(transform__Transformer* t, i32 id);
+u32 transform__Transformer__written_type_name(transform__Transformer* t, i32 id, u32 type_id);
+u32 transform__Transformer__written_type_name_in_file(transform__Transformer* t, string file, i32 id, u32 type_id);
 bool transform__Transformer__yields_fresh_spawn(transform__Transformer* t, i32 id);
 i32 transform__Transformer__zero_value_for_type(transform__Transformer* t, u32 typ_id);
 multi_return_i8_u32 transform__TypeRecentCache__get(transform__TypeRecentCache* cache, string module_name, u32 id, string field);
@@ -46946,7 +46958,7 @@ _SL(_s250, "at_exit failed", 14);
 _SL(_s251, "fixed array index out of range (index: ", 39);
 _SL(_s252, ", len: ", 7);
 _SL(_s253, "slice index out of range for int: ", 34);
-_SL(_s254, "4a57020", 7);
+_SL(_s254, "4bbb5b9", 7);
 _SL(_s256, "-0.0", 4);
 _SL(_s257, "0.0", 3);
 _SL(_s260, "V panic: ", 9);
@@ -102247,8 +102259,8 @@ __Vo_c__CallbackClosureTarget c__FlatGen__callback_closure_target(c__FlatGen* g,
 	}
 	i32 target_id = flat__FlatAst__child(g->a, &node, 1);
 	{
-		__v_int __discard_1684383903217808895_493222_493223 = 0;
-		for (; __discard_1684383903217808895_493222_493223 < 4; __discard_1684383903217808895_493222_493223++) {
+		__v_int __discard_1684383903217808895_493591_493592 = 0;
+		for (; __discard_1684383903217808895_493591_493592 < 4; __discard_1684383903217808895_493591_493592++) {
 			flat__Node target = (*(flat__Node*)array_get(g->a->nodes, (__v_int)(target_id)));
 			if (!((target.kind == flat__NodeKind__cast_expr) || (target.kind == flat__NodeKind__paren) || (target.kind == flat__NodeKind__expr_stmt)) || (target.children_count == 0)) {
 				break;
@@ -103665,8 +103677,8 @@ bool c__FlatGen__codegen_generic_fn_is_variadic(c__FlatGen* g, string base) {
 i32 c__FlatGen__collapsed_optional_literal(c__FlatGen* g, i32 id, types__Type* expected) {
 	i32 current = id;
 	{
-		__v_int __discard_1684383903217808895_521602_521603 = 0;
-		for (; __discard_1684383903217808895_521602_521603 < 4; __discard_1684383903217808895_521602_521603++) {
+		__v_int __discard_1684383903217808895_521971_521972 = 0;
+		for (; __discard_1684383903217808895_521971_521972 < 4; __discard_1684383903217808895_521971_521972++) {
 			__Vo_i32 __Oo_0 = c__FlatGen__optional_literal_value_id(g, current);
 			i32 __Ov_1 = {0};
 			if (_likely_(__Oo_0.ok)) {
@@ -112782,6 +112794,12 @@ string c__FlatGen__direct_call_name_uncached(c__FlatGen* g, string name) {
 			return legacy_c_name;
 		}
 	}
+	if ((g->tc->autofree_mode || string__eq(g->target.os, _s945)) && string__starts_with(name, _s3060)) {
+		string candidate = c__FlatGen__qualified_fn_name_in_module_c(g, _s230, name);
+		if (c__FlatGen__c_fn_symbol_exists(g, candidate)) {
+			return candidate;
+		}
+	}
 	if (g->tc->autofree_mode && !(string__eq(g->tc->cur_module, _s37) || string__eq(g->tc->cur_module, _s230))) {
 		string legacy_name = string__trim_string_left(name, _s6191);
 		if ((string__count(legacy_name, _s2) == 1) && ({u32 __Mk_13 = flat__source_type_id(string__all_before(legacy_name, _s2));
@@ -120545,7 +120563,7 @@ __Vo_c__StructDeclInfo c__FlatGen__find_struct_decl_preferred_uncached(c__FlatGe
 		void* __Mp_10 = map__get_check(&g->struct_decl_infos, &__Mk_9);
 		if (__Mp_10 != V_NULL) {
 			c__StructDeclInfo info = *(c__StructDeclInfo*)(__Mp_10);
-			if ((flat__Node__source_value_id(info.node) == short_name_id) && (string__eq(info.module, _s37) || string__eq(info.module, _s230))) {
+			if ((flat__Node__source_value_id(info.node) == short_name_id) && (string__eq(info.module, _s37) || string__eq(info.module, _s230) || string__eq(info.module, _s1302))) {
 				return (__Vo_c__StructDeclInfo){.ok = true, .value = info};
 			}
 		}
@@ -141062,8 +141080,8 @@ bool c__FlatGen__gen_interface_pointer_arg(c__FlatGen* g, i32 arg_id, types__Typ
 		types__Type expected_root = c__cgen_unalias_unwrap_all_pointers(&(types__Type[]){(*expected)}[0]);
 		if (((actual_root).typ == 20) && ((expected_root).typ == 20) && string__eq(types__TypeChecker__c_type(g->tc, &actual_root), types__TypeChecker__c_type(g->tc, &expected_root))) {
 			{
-				__v_int __discard_1684383903217808895_486858_486859 = expected_depth;
-				for (; __discard_1684383903217808895_486858_486859 < actual_depth; __discard_1684383903217808895_486858_486859++) {
+				__v_int __discard_1684383903217808895_487227_487228 = expected_depth;
+				for (; __discard_1684383903217808895_487227_487228 < actual_depth; __discard_1684383903217808895_487227_487228++) {
 					c__FlatGen__write(g, _s1107);
 				}
 			}
@@ -143042,29 +143060,29 @@ bool c__FlatGen__gen_method_value_closure(c__FlatGen* g, i32 selector_id, i32 ba
 	} else {
 		if (receiver_pointer_depth > base_pointer_depth) {
 			{
-				__v_int __discard_1684383903217808895_166931_166932 = base_pointer_depth;
-				for (; __discard_1684383903217808895_166931_166932 < receiver_pointer_depth; __discard_1684383903217808895_166931_166932++) {
+				__v_int __discard_1684383903217808895_167300_167301 = base_pointer_depth;
+				for (; __discard_1684383903217808895_167300_167301 < receiver_pointer_depth; __discard_1684383903217808895_167300_167301++) {
 					c__FlatGen__write(g, _s6464);
 				}
 			}
 			c__FlatGen__gen_expr(g, base_id);
 			{
-				__v_int __discard_1684383903217808895_167036_167037 = base_pointer_depth;
-				for (; __discard_1684383903217808895_167036_167037 < receiver_pointer_depth; __discard_1684383903217808895_167036_167037++) {
+				__v_int __discard_1684383903217808895_167405_167406 = base_pointer_depth;
+				for (; __discard_1684383903217808895_167405_167406 < receiver_pointer_depth; __discard_1684383903217808895_167405_167406++) {
 					c__FlatGen__write(g, _s15);
 				}
 			}
 		} else if (base_pointer_depth > receiver_pointer_depth) {
 			{
-				__v_int __discard_1684383903217808895_167175_167176 = receiver_pointer_depth;
-				for (; __discard_1684383903217808895_167175_167176 < base_pointer_depth; __discard_1684383903217808895_167175_167176++) {
+				__v_int __discard_1684383903217808895_167544_167545 = receiver_pointer_depth;
+				for (; __discard_1684383903217808895_167544_167545 < base_pointer_depth; __discard_1684383903217808895_167544_167545++) {
 					c__FlatGen__write(g, _s6383);
 				}
 			}
 			c__FlatGen__gen_expr(g, base_id);
 			{
-				__v_int __discard_1684383903217808895_167280_167281 = receiver_pointer_depth;
-				for (; __discard_1684383903217808895_167280_167281 < base_pointer_depth; __discard_1684383903217808895_167280_167281++) {
+				__v_int __discard_1684383903217808895_167649_167650 = receiver_pointer_depth;
+				for (; __discard_1684383903217808895_167649_167650 < base_pointer_depth; __discard_1684383903217808895_167649_167650++) {
 					c__FlatGen__write(g, _s15);
 				}
 			}
@@ -173767,8 +173785,8 @@ bool c__FlatGen__overflow_checks_active(c__FlatGen* g) {
 __Vo_types__Type c__FlatGen__owned_capture_context_type(c__FlatGen* g, i32 data_id) {
 	i32 current = data_id;
 	{
-		__v_int __discard_1684383903217808895_295318_295319 = 0;
-		for (; __discard_1684383903217808895_295318_295319 < 8; __discard_1684383903217808895_295318_295319++) {
+		__v_int __discard_1684383903217808895_295687_295688 = 0;
+		for (; __discard_1684383903217808895_295687_295688 < 8; __discard_1684383903217808895_295687_295688++) {
 			if (((__v_int)(current) < 0) || ((__v_int)(current) >= g->a->nodes.len)) {
 				return (__Vo_types__Type){.ok = false};
 			}
@@ -187976,8 +187994,8 @@ void c__FlatGen__struct_decls(c__FlatGen* g) {
 		map__delete(&remaining_cnames, &__Mk_68);
 	}
 	{
-		__v_int __discard_9374010471986700498_282855_282856 = 0;
-		for (; __discard_9374010471986700498_282855_282856 < 30; __discard_9374010471986700498_282855_282856++) {
+		__v_int __discard_9374010471986700498_282913_282914 = 0;
+		for (; __discard_9374010471986700498_282913_282914 < 30; __discard_9374010471986700498_282913_282914++) {
 			if ((remaining.data->count == 0) && (iface_remaining.data->count == 0) && (sum_remaining.data->count == 0)) {
 				break;
 			}
@@ -195638,8 +195656,8 @@ bool c__FlatGen__voidptr_value_arg_needs_address(c__FlatGen* g, i32 arg_id, flat
 string c__FlatGen__voidptr_variadic_storage_c_type(c__FlatGen* g, types__Type* actual) {
 	types__Type clean = *actual;
 	{
-		__v_int __discard_1684383903217808895_615265_615266 = 0;
-		for (; __discard_1684383903217808895_615265_615266 < 8; __discard_1684383903217808895_615265_615266++) {
+		__v_int __discard_1684383903217808895_615634_615635 = 0;
+		for (; __discard_1684383903217808895_615634_615635 < 8; __discard_1684383903217808895_615634_615635++) {
 			if ((clean).typ == 23) {
 				clean = *clean.types__Alias.AliasDataRef->base_type;
 				continue;
@@ -424193,6 +424211,7 @@ void transform__Transformer__absorb_region_into(transform__Transformer* t, __v_i
 }
 
 void transform__Transformer__absorb_scoped_batch(transform__Transformer* t, transform__Transformer* batch, void* scope, __v_int new_node_start) {
+	t->global_temp_counter = int_max(t->global_temp_counter, batch->global_temp_counter);
 	t->call_param_types_recent = V_NULL;
 	transform__Transformer__clear_fn_return_name_cache(t);
 	transform__Transformer__begin_promote_text_window(t);
@@ -424769,7 +424788,8 @@ i32 transform__Transformer__add_missing_struct_defaults(transform__Transformer* 
 			} else {
 				__Ov_10 = field.typ;
 			}
-			u32 field_type = __Ov_10;
+			u32 declared_type = __Ov_10;
+			u32 field_type = transform__Transformer__default_field_type(t, declared_type, info.module, t->cur_module);
 			map visited = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4));
 			if (transform__Transformer__struct_defaults_need_lowering(t, field_type, &visited)) {
 				u32 normalized_field_type = transform__Transformer__normalize_type_alias(t, field_type);
@@ -424818,9 +424838,14 @@ i32 transform__Transformer__add_missing_struct_defaults(transform__Transformer* 
 		array__push_many(&t->pending_stmts, prelude.data, prelude.len);
 		return id;
 	}
+	string __Iv_16 = {0};
 	if (info.module.len > 0) {
-		t->cur_module = info.module;
+		__Iv_16 = info.module;
+	} else {
+		__Iv_16 = _s230;
 	}
+	string decl_module = __Iv_16;
+	t->cur_module = decl_module;
 	Array saved_var_types = array__clone(&t->var_types);
 	map saved_fn_value_locals = map__clone(&t->fn_value_locals);
 	map saved_mut_param_values = map__clone(&t->mut_param_values);
@@ -424832,53 +424857,56 @@ i32 transform__Transformer__add_missing_struct_defaults(transform__Transformer* 
 	transform__Transformer__reset_var_types(t);
 	bool added = false;
 	{
-		__v_int __Fi_16 = 0;
-		for (; __Fi_16 < info.fields.len; __Fi_16++) {
-			transform__FieldInfo field = (*((transform__FieldInfo*)((info.fields).data) + (__Fi_16)));
-			string __Mk_17 = field.name;
-			if (!map__exists(&missing_defaults, &__Mk_17)) {
+		__v_int __Fi_17 = 0;
+		for (; __Fi_17 < info.fields.len; __Fi_17++) {
+			transform__FieldInfo field = (*((transform__FieldInfo*)((info.fields).data) + (__Fi_17)));
+			string __Mk_18 = field.name;
+			if (!map__exists(&missing_defaults, &__Mk_18)) {
 				continue;
 			}
 			t->cur_file = old_file;
-			__Vo_u32 __Oo_18 = transform__Transformer__lookup_struct_field_type(t, flat__Node__source_value_id(node), field.name);
-			u32 __Ov_19 = {0};
-			if (__Oo_18.ok) {
-				__Ov_19 = __Oo_18.value;
+			__Vo_u32 __Oo_19 = transform__Transformer__lookup_struct_field_type(t, flat__Node__source_value_id(node), field.name);
+			u32 __Ov_20 = {0};
+			if (__Oo_19.ok) {
+				__Ov_20 = __Oo_19.value;
 			} else {
-				__Ov_19 = field.typ;
+				__Ov_20 = field.typ;
 			}
-			u32 field_type_id = __Ov_19;
-			string __Mk_20 = field.name;
-			i32 __map_zero_21 = 0;
-			i32 default_id = transform__Transformer__specialize_struct_default_expr(t, resolved_node_type, *(i32*)(map__get(&missing_defaults, &__Mk_20, &__map_zero_21)));
+			u32 field_type_id = __Ov_20;
+			string __Mk_21 = field.name;
+			i32 __map_zero_22 = 0;
+			i32 default_id = transform__Transformer__specialize_struct_default_expr(t, resolved_node_type, *(i32*)(map__get(&missing_defaults, &__Mk_21, &__map_zero_22)));
 			flat__Node default_node = transform__Transformer__node_value(t, default_id);
-			__v_int __Mk_22 = default_node.pos.id;
-			void* __Mp_23 = map__get_check(&t->a->source_files, &__Mk_22);
-			if (__Mp_23 != V_NULL) {
-				token__File* source_file = *(token__File**)(__Mp_23);
-				t->cur_file = source_file->name;
+			t->cur_module = decl_module;
+			if ((field.default_expr < 0) && transform__Transformer__default_needs_scope(t, info.module, old_module)) {
+				t->cur_module = old_module;
+			} else {
+				__v_int __Mk_23 = default_node.pos.id;
+				void* __Mp_24 = map__get_check(&t->a->source_files, &__Mk_23);
+				if (__Mp_24 != V_NULL) {
+					token__File* source_file = *(token__File**)(__Mp_24);
+					t->cur_file = source_file->name;
+				}
 			}
 			if (imported_decl && !lower_defaults && !((default_node.kind == flat__NodeKind__fn_literal) || (default_node.kind == flat__NodeKind__lambda_expr))) {
 				continue;
 			}
 			u32 enum_field_type = transform__Transformer__enum_type_name_for_expected(t, field_type_id, info.module);
-			i32 __Iv_24 = {0};
-			if ((default_node.kind == flat__NodeKind__enum_val) && (enum_field_type != 0)) {
-				__Iv_24 = transform__Transformer__transform_enum_shorthand(t, default_id, default_node, enum_field_type);
+			u32 __Iv_25 = {0};
+			if (transform__Transformer__is_sum_type_name(t, field_type_id)) {
+				__Iv_25 = field_type_id;
 			} else {
-				if (transform__Transformer__is_sum_type_name(t, field_type_id)) {
-					__Iv_24 = transform__Transformer__wrap_sum_value(t, default_id, field_type_id);
-				} else {
-					__Iv_24 = transform__Transformer__transform_expr_for_type(t, default_id, field_type_id);
-				}
+				__Iv_25 = (u32)(0);
 			}
-			i32 new_val = __Iv_24;
+			u32 sum_field_type = __Iv_25;
+			i32 new_val = transform__Transformer__lower_struct_default(t, default_id, field_type_id, enum_field_type, sum_field_type, old_module);
 			transform__Transformer__drain_pending(t, &prelude);
-			i32 __Av_25 = transform__Transformer__add_unary(t, new_val, (flat__Node){.kind = flat__NodeKind__field_init, .value = field.name, .typ = field_type_id, .op = flat__Op__none});
-			_v_ap(i32, (&field_ids), (__Av_25));
-			string __Mk_26 = field.name;
-			bool __Mv_27 = true;
-			map__set(&provided, &__Mk_26, &__Mv_27);
+			u32 set_type = transform__Transformer__default_field_type(t, field_type_id, info.module, old_module);
+			i32 __Av_26 = transform__Transformer__add_unary(t, new_val, (flat__Node){.kind = flat__NodeKind__field_init, .value = field.name, .typ = set_type, .op = flat__Op__none});
+			_v_ap(i32, (&field_ids), (__Av_26));
+			string __Mk_27 = field.name;
+			bool __Mv_28 = true;
+			map__set(&provided, &__Mk_27, &__Mv_28);
 			added = true;
 		}
 	}
@@ -424901,20 +424929,20 @@ i32 transform__Transformer__add_missing_struct_defaults(transform__Transformer* 
 	}
 	__v_int start = t->a->children.len;
 	array__push_many(&t->a->children, field_ids.data, field_ids.len);
-	flat__FlatAst* __order_snapshot_28 = t->a;
-	flat__Op __Sf_29 = node.op;
-	__v_int __Sf_30 = start;
-	i32 __Sf_31 = flat__child_count(field_ids.len);
-	token__Pos __Sf_32 = node.pos;
-	string __Sf_33 = node.value;
-	u32 __Sf_34 = node.source_value;
-	u32 __Iv_35 = {0};
+	flat__FlatAst* __order_snapshot_29 = t->a;
+	flat__Op __Sf_30 = node.op;
+	__v_int __Sf_31 = start;
+	i32 __Sf_32 = flat__child_count(field_ids.len);
+	token__Pos __Sf_33 = node.pos;
+	string __Sf_34 = node.value;
+	u32 __Sf_35 = node.source_value;
+	u32 __Iv_36 = {0};
 	if (node.typ != 0) {
-		__Iv_35 = node.typ;
+		__Iv_36 = node.typ;
 	} else {
-		__Iv_35 = flat__Node__source_value_id(node);
+		__Iv_36 = flat__Node__source_value_id(node);
 	}
-	i32 final_id = flat__FlatAst__add_node(__order_snapshot_28, (flat__Node){.kind = flat__NodeKind__struct_init, .op = __Sf_29, .children_start = __Sf_30, .children_count = __Sf_31, .pos = __Sf_32, .value = __Sf_33, .source_value = __Sf_34, .typ = (__Iv_35)});
+	i32 final_id = flat__FlatAst__add_node(__order_snapshot_29, (flat__Node){.kind = flat__NodeKind__struct_init, .op = __Sf_30, .children_start = __Sf_31, .children_count = __Sf_32, .pos = __Sf_33, .value = __Sf_34, .source_value = __Sf_35, .typ = (__Iv_36)});
 	array__push_many(&t->pending_stmts, prelude.data, prelude.len);
 	return final_id;
 }
@@ -428226,6 +428254,9 @@ __Vo_u32 transform__Transformer__array_literal_checker_alias_type(transform__Tra
 	if (__Oo_0.ok) {
 		__Ov_1 = __Oo_0.value;
 	} else {
+		if (transform__is_array_type(((*(flat__Node*)array_get(t->a->nodes, id))).typ)) {
+			return (__Vo_u32){.ok = false};
+		}
 		__Ov_1 = types__TypeChecker__resolve_type(t->tc, id);
 	}
 	types__Type typ = __Ov_1;
@@ -435567,8 +435598,8 @@ i32 transform__Transformer__build_match_chain(transform__Transformer* t, i32 sub
 		body = __Iv_3;
 	}
 	{
-		__v_int __discard_11266420260042425778_1263137_1263138 = 0;
-		for (; __discard_11266420260042425778_1263137_1263138 < pushed; __discard_11266420260042425778_1263137_1263138++) {
+		__v_int __discard_11266420260042425778_1268555_1268556 = 0;
+		for (; __discard_11266420260042425778_1268555_1268556 < pushed; __discard_11266420260042425778_1268555_1268556++) {
 			transform__Transformer__pop_smartcast(t);
 		}
 	}
@@ -436604,8 +436635,8 @@ i32 transform__Transformer__build_variant_chain(transform__Transformer* t, i32 s
 	t->array_dsl_multitype_depth--;
 	t->inplace_rewrite_holds--;
 	{
-		__v_int __discard_11266420260042425778_1267025_1267026 = 0;
-		for (; __discard_11266420260042425778_1267025_1267026 < pushed; __discard_11266420260042425778_1267025_1267026++) {
+		__v_int __discard_11266420260042425778_1272443_1272444 = 0;
+		for (; __discard_11266420260042425778_1272443_1272444 < pushed; __discard_11266420260042425778_1272443_1272444++) {
 			transform__Transformer__pop_smartcast(t);
 		}
 	}
@@ -439803,6 +439834,25 @@ void transform__Transformer__check_specialized_struct_field(transform__Transform
 	}
 }
 
+u32 transform__Transformer__checked_array_literal_type(transform__Transformer* t, i32 id) {
+	if (isnil((void*)(t->tc)) || (id < 0)) {
+		return 0;
+	}
+	__Vo_types__Typeptr __Oo_0 = types__TypeChecker__expr_type_reference(t->tc, id);
+	types__Type* __Ov_1 = {0};
+	if (_likely_(__Oo_0.ok)) {
+		__Ov_1 = __Oo_0.value;
+	} else {
+		return 0;
+	}
+	types__Type* typ = __Ov_1;
+	u32 type_id = types__TypeChecker__type_name(t->tc, typ);
+	if (!transform__is_array_type(type_id) || transform__Transformer__generic_arg_is_unresolved(t, type_id)) {
+		return 0;
+	}
+	return type_id;
+}
+
 __Vo_u32 transform__Transformer__checked_global_type_name(transform__Transformer* t, string name, string mod) {
 	if (isnil((void*)(t->tc)) || isnil((void*)(t->tc->file_scope))) {
 		return (__Vo_u32){.ok = false};
@@ -440485,8 +440535,8 @@ u32 transform__Transformer__clean_array_append_lhs_type(transform__Transformer* 
 	}
 	u32 clean = trimmed;
 	{
-		__v_int __discard_9019058235052677425_111938_111939 = 0;
-		for (; __discard_9019058235052677425_111938_111939 < 16; __discard_9019058235052677425_111938_111939++) {
+		__v_int __discard_9019058235052677425_112406_112407 = 0;
+		for (; __discard_9019058235052677425_112406_112407 < 16; __discard_9019058235052677425_112406_112407++) {
 			u32 next = transform__strip_array_append_lhs_prefixes(transform__transform_trimmed_type_id(transform__Transformer__normalize_type_alias_chain(t, clean)));
 			if (next == clean) {
 				break;
@@ -441663,7 +441713,7 @@ i32 transform__Transformer__clone_generic_node(transform__Transformer* t, i32 id
 	return transform__Transformer__clone_generic_node_with_return_context(t, id, args_ids, 0);
 }
 
-i32 transform__Transformer__clone_generic_node_from(transform__Transformer* t, flat__Node node, Array args_ids, bool is_root, u32 return_context_id) {
+i32 transform__Transformer__clone_generic_node_from(transform__Transformer* t, i32 source_id, flat__Node node, Array args_ids, bool is_root, u32 return_context_id) {
 	if ((node.kind == flat__NodeKind__string_literal) && (node.children_count == 1) && ({string __Il_0 = flat__Node__value_text(node);
 	string__eq(__Il_0, _s14725) || string__eq(__Il_0, _s17897);})) {
 		__Vo_u32 __Ig_1 = transform__Transformer__generic_comptime_type_expr(t, transform__Transformer__first_child(t, &node), args_ids);
@@ -441811,8 +441861,8 @@ i32 transform__Transformer__clone_generic_node_from(transform__Transformer* t, f
 	Array argument_types_source_ids = transform__Transformer__generic_clone_call_param_types(t, node, args_ids, return_context_id);
 	__v_int scratch_start = t->generic_clone_children.len;
 	{
-		__v_int __discard_9368830737125468988_481043_481044 = 0;
-		for (; __discard_9368830737125468988_481043_481044 < node.children_count; __discard_9368830737125468988_481043_481044++) {
+		__v_int __discard_9368830737125468988_481659_481660 = 0;
+		for (; __discard_9368830737125468988_481659_481660 < node.children_count; __discard_9368830737125468988_481659_481660++) {
 			i32 __Av_22 = flat__empty_node;
 			_v_ap(i32, (&t->generic_clone_children), (__Av_22));
 		}
@@ -441844,8 +441894,8 @@ i32 transform__Transformer__clone_generic_node_from(transform__Transformer* t, f
 			u32 child_context_id = transform__Transformer__generic_clone_child_return_context(t, node, i, return_context_id, argument_types_source_ids);
 			i32 child = transform__Transformer__clone_generic_node_with_return_context(t, transform__Transformer__child(t, &node, i), args_ids, child_context_id);
 			{
-				__v_int __discard_9368830737125468988_482399_482400 = 0;
-				for (; __discard_9368830737125468988_482399_482400 < match_smartcasts; __discard_9368830737125468988_482399_482400++) {
+				__v_int __discard_9368830737125468988_483015_483016 = 0;
+				for (; __discard_9368830737125468988_483015_483016 < match_smartcasts; __discard_9368830737125468988_483015_483016++) {
 					transform__Transformer__pop_smartcast(t);
 				}
 			}
@@ -441925,7 +441975,11 @@ i32 transform__Transformer__clone_generic_node_from(transform__Transformer* t, f
 		if (flat__SourceTypeSyntax__main_fragment(flat__source_type_syntax(array_locked))) {
 			__Iv_32 = array_locked;
 		} else {
-			__Iv_32 = transform__Transformer__resolve_substituted_type_text(t, array_locked);
+			if (array_substituted == array_source) {
+				__Iv_32 = transform__Transformer__resolve_substituted_type_text(t, transform__Transformer__written_type_name(t, source_id, array_locked));
+			} else {
+				__Iv_32 = transform__Transformer__resolve_substituted_type_text(t, array_locked);
+			}
 		}
 		u32 array_value = __Iv_32;
 		int array_value_shape = flat__source_type_shape(array_value);
@@ -441979,6 +442033,9 @@ i32 transform__Transformer__clone_generic_node_from(transform__Transformer* t, f
 			}
 			cloned_typ = __Iv_36;
 		}
+	}
+	if ((node.kind == flat__NodeKind__array_literal) && (cloned_typ == 0)) {
+		cloned_typ = transform__Transformer__checked_array_literal_type(t, source_id);
 	}
 	if ((node.kind == flat__NodeKind__or_expr) && (children.len > 0)) {
 		u32 source_type = transform__Transformer__node_type(t, (*((i32*)((children).data) + (0))));
@@ -442341,7 +442398,7 @@ i32 transform__Transformer__clone_generic_node_with_return_context(transform__Tr
 	}
 	flat__Node node = __Ov_1;
 	transform__VarTypeScopeMark scope = transform__Transformer__mark_var_type_scope(t);
-	i32 clone_id = transform__Transformer__clone_generic_node_from(t, node, args_ids, false, return_context_id);
+	i32 clone_id = transform__Transformer__clone_generic_node_from(t, id, node, args_ids, false, return_context_id);
 	if (t->var_type_undo_active && transform__generic_clone_opens_scope(node.kind) && ((t->var_types.len != scope.bindings) || (t->var_type_undo_log.len != scope.undo))) {
 		transform__Transformer__restore_var_type_scope(t, scope);
 	}
@@ -442409,7 +442466,7 @@ i32 transform__Transformer__clone_generic_node_with_return_context(transform__Tr
 i32 transform__Transformer__clone_generic_root(transform__Transformer* t, flat__Node node, Array args_ids) {
 	Array outer_smartcasts = t->generic_typeof_smartcasts;
 	t->generic_typeof_smartcasts = array_new(	sizeof(transform__SmartcastContext), 0, 0);
-	i32 cloned = transform__Transformer__clone_generic_node_from(t, node, args_ids, true, 0);
+	i32 cloned = transform__Transformer__clone_generic_node_from(t, flat__empty_node, node, args_ids, true, 0);
 	t->generic_typeof_smartcasts = outer_smartcasts;
 	transform__Transformer__note_generic_result_copies(t, cloned);
 	return cloned;
@@ -444007,8 +444064,8 @@ i32 transform__Transformer__coerce_transformed_expr_to_type(transform__Transform
 				i32 current = expr;
 				u32 current_type = expr_type_id;
 				{
-					__v_int __discard_11266420260042425778_791409_791410 = actual_depth;
-					for (; __discard_11266420260042425778_791409_791410 < target_depth; __discard_11266420260042425778_791409_791410++) {
+					__v_int __discard_11266420260042425778_792226_792227 = actual_depth;
+					for (; __discard_11266420260042425778_792226_792227 < target_depth; __discard_11266420260042425778_792226_792227++) {
 						string tmp_name = transform__Transformer__new_temp(t, _s20042);
 						i32 __Av_7 = transform__Transformer__make_decl_assign_typed(t, tmp_name, current, current_type);
 						_v_ap(i32, (&t->pending_stmts), (__Av_7));
@@ -444471,6 +444528,41 @@ void transform__Transformer__collect_const_suffixes(transform__Transformer* t) {
 				transform__Transformer__add_const_suffix(t, string__substr(				key, 				i + 1, (				key).len), key);
 			}
 			i++;
+		}
+	}
+}
+
+void transform__Transformer__collect_default_type_locks(transform__Transformer* t) {
+	t->default_type_locks = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4));
+	if (isnil((void*)(t->tc))) {
+		return;
+	}
+	for (int __mi_0 = 0; __mi_0 < (	t->tc->selective_import_files).data->key_values.len; __mi_0++) {
+		if ((	t->tc->selective_import_files).data->key_values.all_deleted && (	t->tc->selective_import_files).data->key_values.all_deleted[__mi_0]) continue;
+		string file = *(string*)((	t->tc->selective_import_files).data->key_values.keys + __mi_0 * (	t->tc->selective_import_files).data->key_values.key_bytes);
+		file = string__clone(file);
+		types__FileImportInfo* info = *(types__FileImportInfo**)((	t->tc->selective_import_files).data->key_values.values + __mi_0 * (	t->tc->selective_import_files).data->key_values.value_bytes);
+		string __Mk_2 = file;
+		void* __Mp_3 = map__get_check(&t->tc->file_modules, &__Mk_2);
+		string __Mv_4 = {0};
+		if (__Mp_3 != V_NULL) {
+			__Mv_4 = *(string*)(__Mp_3);
+		} else {
+			__Mv_4 = _s37;
+		}
+		if (!transform__qualifies_names(__Mv_4)) {
+			continue;
+		}
+		for (int __mi_1 = 0; __mi_1 < (		info->selective_imports).data->key_values.len; __mi_1++) {
+			if ((		info->selective_imports).data->key_values.all_deleted && (		info->selective_imports).data->key_values.all_deleted[__mi_1]) continue;
+			u32 name_id = *(u32*)((		info->selective_imports).data->key_values.keys + __mi_1 * (		info->selective_imports).data->key_values.key_bytes);
+			Array _ = *(Array*)((		info->selective_imports).data->key_values.values + __mi_1 * (		info->selective_imports).data->key_values.value_bytes);
+			u32 __Mk_5 = name_id;
+			if (map__exists(&t->tc->structs, &__Mk_5) || transform__Transformer__program_declares_type(t, name_id)) {
+				u32 __Mk_6 = name_id;
+				u32 __Mv_7 = transform__qualified_type(transform__transform_source_type_main, name_id);
+				map__set(&t->default_type_locks, &__Mk_6, &__Mv_7);
+			}
 		}
 	}
 }
@@ -449193,6 +449285,8 @@ void transform__Transformer__collect_types(transform__Transformer* t) {
 						__Iv_9 = name_id;
 					}
 					u32 owner_type = (__Iv_9);
+					bool is_generic = !isnil((void*)(t->tc)) && ({u32 __Mk_10 = owner_type;
+					map__exists(&t->tc->struct_generic_params, &__Mk_10);});
 					Array fields = array_new(					sizeof(transform__FieldInfo), 0, 0);
 					{
 						__v_int i = 0;
@@ -449201,50 +449295,53 @@ void transform__Transformer__collect_types(transform__Transformer* t) {
 							if (f->kind != flat__NodeKind__field_decl) {
 								continue;
 							}
-							i32 __Iv_10 = {0};
+							i32 __Iv_11 = {0};
 							if (f->children_count > 0) {
-								__Iv_10 = transform__Transformer__first_child(t, f);
+								__Iv_11 = transform__Transformer__first_child(t, f);
 							} else {
-								__Iv_10 = flat__empty_node;
+								__Iv_11 = flat__empty_node;
 							}
-							i32 default_expr = __Iv_10;
-							u32 __Iv_11 = {0};
+							i32 default_expr = __Iv_11;
+							u32 __Iv_12 = {0};
 							if (f->typ != 0) {
-								__Iv_11 = f->typ;
+								__Iv_12 = f->typ;
 							} else {
-								__Iv_11 = flat__Node__source_value_id(*f);
+								__Iv_12 = flat__Node__source_value_id(*f);
 							}
-							u32 raw_field_typ = (__Iv_11);
+							u32 raw_field_typ = (__Iv_12);
 							u32 field_typ = transform__Transformer__normalize_field_type(t, raw_field_typ, owner_type);
-							transform__FieldInfo __Av_12 = (transform__FieldInfo){.name = f->value, .typ = field_typ, .raw_typ = raw_field_typ, .default_expr = default_expr, .is_embedded = transform__field_decl_is_embedded(*f)};
-							array_push(&fields, &__Av_12);
+							if (is_generic) {
+								field_typ = transform__Transformer__written_type_name_in_file(t, cur_file, transform__Transformer__child(t, &node, i), field_typ);
+							}
+							transform__FieldInfo __Av_13 = (transform__FieldInfo){.name = f->value, .typ = field_typ, .raw_typ = raw_field_typ, .default_expr = default_expr, .is_embedded = transform__field_decl_is_embedded(*f)};
+							array_push(&fields, &__Av_13);
 						}
 					}
 					transform__StructInfo info = (transform__StructInfo){.name = name_id, .module = cur_mod, .is_params = transform__comma_list_has_item(flat__source_type_name(node.typ), _s14384), .is_aligned = transform__transform_struct_decl_alignment_is_set(flat__source_type_name(node.typ)), .is_c_anon = transform__comma_list_has_item(flat__source_type_name(node.typ), _s6945), .alignment = transform__transform_struct_decl_alignment_value(flat__source_type_name(node.typ)), .fields = fields, .field_indices = transform__struct_field_indices(fields)};
 					if (transform__qualifies_names(cur_mod)) {
 						u32 qname = owner_type;
-						u32 __Mk_13 = qname;
-						transform__StructInfo __Mv_14 = info;
-						map__set(&t->structs, &__Mk_13, &__Mv_14);
-						u32 __Mk_15 = name_id;
-						if (!map__exists(&t->structs, &__Mk_15)) {
-							u32 __Mk_16 = name_id;
-							transform__StructInfo __Mv_17 = info;
-							map__set(&t->structs, &__Mk_16, &__Mv_17);
+						u32 __Mk_14 = qname;
+						transform__StructInfo __Mv_15 = info;
+						map__set(&t->structs, &__Mk_14, &__Mv_15);
+						u32 __Mk_16 = name_id;
+						if (!map__exists(&t->structs, &__Mk_16)) {
+							u32 __Mk_17 = name_id;
+							transform__StructInfo __Mv_18 = info;
+							map__set(&t->structs, &__Mk_17, &__Mv_18);
 						}
-						u32 __Mk_18 = name_id;
-						if (!map__exists(&t->qualified_types.ids, &__Mk_18)) {
+						u32 __Mk_19 = name_id;
+						if (!map__exists(&t->qualified_types.ids, &__Mk_19)) {
 							flat__SourceTypeBindings__set_id(&t->qualified_types, name_id, qname);
 						}
 					} else {
-						u32 __Mk_19 = name_id;
-						transform__StructInfo __Mv_20 = info;
-						map__set(&t->structs, &__Mk_19, &__Mv_20);
+						u32 __Mk_20 = name_id;
+						transform__StructInfo __Mv_21 = info;
+						map__set(&t->structs, &__Mk_20, &__Mv_21);
 					}
 					{
-						__v_int __Fi_21 = 0;
-						for (; __Fi_21 < fields.len; __Fi_21++) {
-							transform__FieldInfo f = (*((transform__FieldInfo*)((fields).data) + (__Fi_21)));
+						__v_int __Fi_22 = 0;
+						for (; __Fi_22 < fields.len; __Fi_22++) {
+							transform__FieldInfo f = (*((transform__FieldInfo*)((fields).data) + (__Fi_22)));
 							transform__Transformer__add_unique_field_type(t, f.name, f.typ);
 						}
 					}
@@ -449257,21 +449354,21 @@ void transform__Transformer__collect_types(transform__Transformer* t) {
 							__v_int i = 0;
 							for (; i < node.children_count; i++) {
 								flat__Node* v = flat__FlatAst__child_node(t->a, &node, i);
-								u32 __Av_22 = transform__Transformer__normalize_sum_variant_type(t, flat__Node__source_value_id(*v), cur_mod, generic_params);
-								_v_ap(u32, (&variants), (__Av_22));
+								u32 __Av_23 = transform__Transformer__normalize_sum_variant_type(t, flat__Node__source_value_id(*v), cur_mod, generic_params);
+								_v_ap(u32, (&variants), (__Av_23));
 							}
 						}
-						u32 __Iv_23 = {0};
+						u32 __Iv_24 = {0};
 						if (transform__qualifies_names(cur_mod)) {
-							__Iv_23 = transform__type_in_module(cur_mod, name_id);
+							__Iv_24 = transform__type_in_module(cur_mod, name_id);
 						} else {
-							__Iv_23 = name_id;
+							__Iv_24 = name_id;
 						}
-						u32 decl_name = __Iv_23;
+						u32 decl_name = __Iv_24;
 						if (!isnil((void*)(t->tc))) {
-							__Vo_Array __Ig_24 = flat__SourceTypeListBindings__type_ids(&t->tc->sum_types, decl_name);
-							if (__Ig_24.ok) {
-								Array checked_variants = __Ig_24.value;
+							__Vo_Array __Ig_25 = flat__SourceTypeListBindings__type_ids(&t->tc->sum_types, decl_name);
+							if (__Ig_25.ok) {
+								Array checked_variants = __Ig_25.value;
 								if (checked_variants.len > 0) {
 									variants = array__clone(&checked_variants);
 								}
@@ -449283,30 +449380,30 @@ void transform__Transformer__collect_types(transform__Transformer* t) {
 							if (!flat__SourceTypeListBindings__contains(&t->sum_types, name_id)) {
 								flat__SourceTypeListBindings__set_ids(&t->sum_types, name_id, variants);
 								{
-									__v_int __Fi_25 = 0;
-									for (; __Fi_25 < variants.len; __Fi_25++) {
-										u32 variant = (*((u32*)((variants).data) + (__Fi_25)));
+									__v_int __Fi_26 = 0;
+									for (; __Fi_26 < variants.len; __Fi_26++) {
+										u32 variant = (*((u32*)((variants).data) + (__Fi_26)));
 										transform__Transformer__add_sum_variant_parent(t, variant, name_id);
 									}
 								}
 							}
-							u32 __Mk_26 = name_id;
-							if (!map__exists(&t->qualified_types.ids, &__Mk_26)) {
+							u32 __Mk_27 = name_id;
+							if (!map__exists(&t->qualified_types.ids, &__Mk_27)) {
 								flat__SourceTypeBindings__set_id(&t->qualified_types, name_id, qname);
 							}
 							{
-								__v_int __Fi_27 = 0;
-								for (; __Fi_27 < variants.len; __Fi_27++) {
-									u32 variant = (*((u32*)((variants).data) + (__Fi_27)));
+								__v_int __Fi_28 = 0;
+								for (; __Fi_28 < variants.len; __Fi_28++) {
+									u32 variant = (*((u32*)((variants).data) + (__Fi_28)));
 									transform__Transformer__add_sum_variant_parent(t, variant, qname);
 								}
 							}
 						} else {
 							flat__SourceTypeListBindings__set_ids(&t->sum_types, name_id, variants);
 							{
-								__v_int __Fi_28 = 0;
-								for (; __Fi_28 < variants.len; __Fi_28++) {
-									u32 variant = (*((u32*)((variants).data) + (__Fi_28)));
+								__v_int __Fi_29 = 0;
+								for (; __Fi_29 < variants.len; __Fi_29++) {
+									u32 variant = (*((u32*)((variants).data) + (__Fi_29)));
 									transform__Transformer__add_sum_variant_parent(t, variant, name_id);
 								}
 							}
@@ -449324,38 +449421,38 @@ void transform__Transformer__collect_types(transform__Transformer* t) {
 								if (field_names.len == 0) {
 									explicit_first_value = f->children_count > 0;
 								}
-								string __Av_29 = flat__Node__value_text(*f);
-								array_push(&field_names, &__Av_29);
+								string __Av_30 = flat__Node__value_text(*f);
+								array_push(&field_names, &__Av_30);
 							}
 						}
 					}
 					u32 backing_type_id = flat__Node__enum_backing_type_id(&node);
-					u32 __Iv_30 = {0};
+					u32 __Iv_31 = {0};
 					if (backing_type_id != 0) {
-						__Iv_30 = transform__Transformer__normalize_type_in_module(t, backing_type_id, cur_mod);
+						__Iv_31 = transform__Transformer__normalize_type_in_module(t, backing_type_id, cur_mod);
 					} else {
-						__Iv_30 = (u32)(0);
+						__Iv_31 = (u32)(0);
 					}
-					u32 backing_storage_type = (__Iv_30);
+					u32 backing_storage_type = (__Iv_31);
 					if (transform__qualifies_names(cur_mod)) {
 						u32 qname = transform__type_in_module(cur_mod, name_id);
-						u32 __Mk_31 = qname;
-						Array __Mv_32 = field_names;
-						map__set(&t->enum_types, &__Mk_31, &__Mv_32);
+						u32 __Mk_32 = qname;
+						Array __Mv_33 = field_names;
+						map__set(&t->enum_types, &__Mk_32, &__Mv_33);
 						if (explicit_first_value) {
-							u32 __Mk_33 = qname;
-							bool __Mv_34 = true;
-							map__set(&t->enum_explicit_first_values, &__Mk_33, &__Mv_34);
+							u32 __Mk_34 = qname;
+							bool __Mv_35 = true;
+							map__set(&t->enum_explicit_first_values, &__Mk_34, &__Mv_35);
 						}
-						u32 __Mk_35 = name_id;
-						if (!map__exists(&t->enum_types, &__Mk_35)) {
-							u32 __Mk_36 = name_id;
-							Array __Mv_37 = field_names;
-							map__set(&t->enum_types, &__Mk_36, &__Mv_37);
+						u32 __Mk_36 = name_id;
+						if (!map__exists(&t->enum_types, &__Mk_36)) {
+							u32 __Mk_37 = name_id;
+							Array __Mv_38 = field_names;
+							map__set(&t->enum_types, &__Mk_37, &__Mv_38);
 							if (explicit_first_value) {
-								u32 __Mk_38 = name_id;
-								bool __Mv_39 = true;
-								map__set(&t->enum_explicit_first_values, &__Mk_38, &__Mv_39);
+								u32 __Mk_39 = name_id;
+								bool __Mv_40 = true;
+								map__set(&t->enum_explicit_first_values, &__Mk_39, &__Mv_40);
 							}
 							if (backing_storage_type != 0) {
 								flat__SourceTypeBindings__set_id(&t->enum_backing_types, name_id, backing_storage_type);
@@ -449365,13 +449462,13 @@ void transform__Transformer__collect_types(transform__Transformer* t) {
 							flat__SourceTypeBindings__set_id(&t->enum_backing_types, qname, backing_storage_type);
 						}
 					} else {
-						u32 __Mk_40 = name_id;
-						Array __Mv_41 = field_names;
-						map__set(&t->enum_types, &__Mk_40, &__Mv_41);
+						u32 __Mk_41 = name_id;
+						Array __Mv_42 = field_names;
+						map__set(&t->enum_types, &__Mk_41, &__Mv_42);
 						if (explicit_first_value) {
-							u32 __Mk_42 = name_id;
-							bool __Mv_43 = true;
-							map__set(&t->enum_explicit_first_values, &__Mk_42, &__Mv_43);
+							u32 __Mk_43 = name_id;
+							bool __Mv_44 = true;
+							map__set(&t->enum_explicit_first_values, &__Mk_43, &__Mv_44);
 						}
 						if (backing_storage_type != 0) {
 							flat__SourceTypeBindings__set_id(&t->enum_backing_types, name_id, backing_storage_type);
@@ -449390,9 +449487,9 @@ void transform__Transformer__collect_types(transform__Transformer* t) {
 							if ((typ == 0) && (f->children_count > 0)) {
 								typ = transform__Transformer__normalize_type_in_module(t, transform__Transformer__first_child_type(t, f), cur_mod);
 								if ((typ == 0) || transform__type_text_has_unresolved_generic_placeholder(typ)) {
-									__Vo_u32 __Ig_44 = transform__Transformer__checked_global_type_name(t, flat__Node__value_text(*f), cur_mod);
-									if (__Ig_44.ok) {
-										u32 checked_id = __Ig_44.value;
+									__Vo_u32 __Ig_45 = transform__Transformer__checked_global_type_name(t, flat__Node__value_text(*f), cur_mod);
+									if (__Ig_45.ok) {
+										u32 checked_id = __Ig_45.value;
 										typ = transform__Transformer__normalize_type_in_module(t, checked_id, cur_mod);
 									}
 								}
@@ -449403,25 +449500,25 @@ void transform__Transformer__collect_types(transform__Transformer* t) {
 							if (transform__qualifies_names(cur_mod)) {
 								string qname = ({ string __j0[3]; __j0[0] = cur_mod; __j0[1] = _s2; __j0[2] = flat__Node__value_text(*f); string_plus_many(3, __j0); });
 								flat__TypeTextBindings__set_id(&t->globals, qname, typ);
-								string __Mk_45 = flat__Node__value_text(*f);
-								Array __map_zero_46 = array_new(sizeof(string), 0, 0);
-								Array qualified = *(Array*)(map__get(&t->global_qualified_names, &__Mk_45, &__map_zero_46));
-								bool __Ct_47 = false;
+								string __Mk_46 = flat__Node__value_text(*f);
+								Array __map_zero_47 = array_new(sizeof(string), 0, 0);
+								Array qualified = *(Array*)(map__get(&t->global_qualified_names, &__Mk_46, &__map_zero_47));
+								bool __Ct_48 = false;
 								{
-									__v_int __Ci_48 = 0;
-									for (; __Ci_48 < qualified.len; __Ci_48++) {
-										if (string__eq((*((string*)((qualified).data) + (__Ci_48))), qname)) {
-											__Ct_47 = true;
+									__v_int __Ci_49 = 0;
+									for (; __Ci_49 < qualified.len; __Ci_49++) {
+										if (string__eq((*((string*)((qualified).data) + (__Ci_49))), qname)) {
+											__Ct_48 = true;
 											break;
 										}
 									}
 								}
-								if (!__Ct_47) {
-									string __Av_49 = qname;
-									array_push(&qualified, &__Av_49);
-									string __Mk_50 = flat__Node__value_text(*f);
-									Array __Mv_51 = qualified;
-									map__set(&t->global_qualified_names, &__Mk_50, &__Mv_51);
+								if (!__Ct_48) {
+									string __Av_50 = qname;
+									array_push(&qualified, &__Av_50);
+									string __Mk_51 = flat__Node__value_text(*f);
+									Array __Mv_52 = qualified;
+									map__set(&t->global_qualified_names, &__Mk_51, &__Mv_52);
 								}
 							}
 						}
@@ -449429,14 +449526,14 @@ void transform__Transformer__collect_types(transform__Transformer* t) {
 					t->cur_file = old_file;
 					t->cur_module = old_module;
 				} else if (__Mt_3 == flat__NodeKind__fn_decl) {
-					string __Mk_52 = flat__Node__value_text(node);
-					u8 __map_zero_53 = 0;
-					if (*(u8*)(map__get(&t->declared_fn_name_counts, &__Mk_52, &__map_zero_53)) < 2) {
-						string __Mk_54 = flat__Node__value_text(node);
-						u8 __map_zero_56 = 0;
-						u8 __Mv_55 = *(u8*)(map__get(&t->declared_fn_name_counts, &__Mk_54, &__map_zero_56));
-						__Mv_55 = (u8)(__Mv_55 + 1);
-						map__set(&t->declared_fn_name_counts, &__Mk_54, &__Mv_55);
+					string __Mk_53 = flat__Node__value_text(node);
+					u8 __map_zero_54 = 0;
+					if (*(u8*)(map__get(&t->declared_fn_name_counts, &__Mk_53, &__map_zero_54)) < 2) {
+						string __Mk_55 = flat__Node__value_text(node);
+						u8 __map_zero_57 = 0;
+						u8 __Mv_56 = *(u8*)(map__get(&t->declared_fn_name_counts, &__Mk_55, &__map_zero_57));
+						__Mv_56 = (u8)(__Mv_56 + 1);
+						map__set(&t->declared_fn_name_counts, &__Mk_55, &__Mv_56);
 					}
 					if (node.typ != 0) {
 						u32 ret_typ = transform__Transformer__normalize_type_in_module(t, node.typ, cur_mod);
@@ -449457,27 +449554,27 @@ void transform__Transformer__collect_types(transform__Transformer* t) {
 						}
 					}
 				} else if (__Mt_3 == flat__NodeKind__c_fn_decl) {
-					if ((node.typ != 0) && ({string __Il_57 = flat__Node__value_text(node);
-					!(string__eq(__Il_57, _s10738) || string__eq(__Il_57, _s5194));})) {
+					if ((node.typ != 0) && ({string __Il_58 = flat__Node__value_text(node);
+					!(string__eq(__Il_58, _s10738) || string__eq(__Il_58, _s5194));})) {
 						u32 ret_typ_id = transform__Transformer__normalize_type_in_module(t, node.typ, cur_mod);
 						string name = flat__Node__value_text(node);
-						string __Iv_58 = {0};
-						if (string__starts_with(name, _s1526)) {
-							__Iv_58 = string__substr(							name, 							2, (							name).len);
-						} else {
-							__Iv_58 = name;
-						}
-						string bare_name = __Iv_58;
 						string __Iv_59 = {0};
 						if (string__starts_with(name, _s1526)) {
-							__Iv_59 = name;
+							__Iv_59 = string__substr(							name, 							2, (							name).len);
 						} else {
-							__Iv_59 = string__plus(_s1526, name);
+							__Iv_59 = name;
 						}
-						string c_fn_name = __Iv_59;
+						string bare_name = __Iv_59;
+						string __Iv_60 = {0};
+						if (string__starts_with(name, _s1526)) {
+							__Iv_60 = name;
+						} else {
+							__Iv_60 = string__plus(_s1526, name);
+						}
+						string c_fn_name = __Iv_60;
 						flat__TypeTextBindings__set_id(&t->fn_ret_types, c_fn_name, ret_typ_id);
-						if (isnil((void*)(t->tc)) || ({string __Mk_60 = bare_name;
-						!map__exists(&t->tc->v_fn_semantic_names, &__Mk_60);})) {
+						if (isnil((void*)(t->tc)) || ({string __Mk_61 = bare_name;
+						!map__exists(&t->tc->v_fn_semantic_names, &__Mk_61);})) {
 							flat__TypeTextBindings__set_id(&t->fn_ret_types, bare_name, ret_typ_id);
 						}
 					}
@@ -453494,7 +453591,7 @@ __Vo_u32 transform__Transformer__comptime_type_expr_type(transform__Transformer*
 			return (__Vo_u32){.ok = true, .value = typ_id};
 		}
 		if ((flat__Node__value_text(node)).len > 0) {
-			return (__Vo_u32){.ok = true, .value = transform__Transformer__normalize_type_in_module(t, flat__Node__source_value_id(node), t->cur_module)};
+			return (__Vo_u32){.ok = true, .value = transform__Transformer__normalize_type_in_module(t, transform__Transformer__written_type_name(t, id, flat__Node__source_value_id(node)), t->cur_module)};
 		}
 		return (__Vo_u32){.ok = false};
 	}
@@ -454279,6 +454376,9 @@ Array transform__Transformer__concrete_sum_variants_for_candidate(transform__Tra
 	__Vo_Array __Ig_0 = flat__SourceTypeListBindings__type_ids(&t->sum_types, sum_name_id);
 	if (__Ig_0.ok) {
 		Array variants = __Ig_0.value;
+		if (!is_generic && transform__Transformer__bare_sum_name_names_local_type(t, sum_name_id)) {
+			return __new_array_noscan(0, 0, sizeof(u32));
+		}
 		if (is_generic) {
 			Array params = transform__Transformer__sum_generic_params_for_base_id(t, flat__SourceTypeSyntax__generic_app_base(syntax));
 			if ((params.len == args.len) && (params.len > 0)) {
@@ -457117,6 +457217,13 @@ Array transform__Transformer__default_declared_idents(transform__Transformer* t,
 	return __Al_8;
 }
 
+u32 transform__Transformer__default_field_type(transform__Transformer* t, u32 field_type, string module, string user_module) {
+	if (transform__Transformer__default_needs_scope(t, module, user_module)) {
+		return transform__Transformer__lock_default_type(t, field_type);
+	}
+	return field_type;
+}
+
 Array transform__Transformer__default_implicit_names(transform__Transformer* t, i32 id, flat__Node node) {
 	if (node.kind == flat__NodeKind__array_init) {
 		return new_array_from_c_array(2, 2, sizeof(string), (string[2]){_s4460, _s1630});
@@ -457134,6 +457241,10 @@ Array transform__Transformer__default_implicit_names(transform__Transformer* t, 
 		Array __Al_1 = array_new(		sizeof(string), 0, 0);
 		return __Al_1;
 	}
+}
+
+bool transform__Transformer__default_needs_scope(transform__Transformer* t, string module, string user_module) {
+	return (t->default_type_locks.data->count > 0) && !transform__qualifies_names(module) && transform__qualifies_names(user_module);
 }
 
 i32 transform__Transformer__demangle_named_variant_literal(transform__Transformer* t, i32 id) {
@@ -461139,8 +461250,8 @@ bool transform__Transformer__escape_pointer_ident_is_stack_backed(transform__Tra
 	string current = name;
 	__v_int __Il_0 = ptr_aliases.data->count + 1;
 	{
-		__v_int __discard_11266420260042425778_517874_517875 = 0;
-		for (; __discard_11266420260042425778_517874_517875 < __Il_0; __discard_11266420260042425778_517874_517875++) {
+		__v_int __discard_11266420260042425778_518478_518479 = 0;
+		for (; __discard_11266420260042425778_518478_518479 < __Il_0; __discard_11266420260042425778_518478_518479++) {
 			string __Mk_1 = current;
 			if (map__exists(&amp_ptrs, &__Mk_1)) {
 				return true;
@@ -463700,8 +463811,8 @@ bool transform__Transformer__expr_is_char_const(transform__Transformer* t, i32 i
 bool transform__Transformer__expr_is_in_option_none_branch(transform__Transformer* t, i32 id, string key) {
 	__v_int current = (__v_int)(id);
 	{
-		__v_int __discard_11266420260042425778_691916_691917 = 0;
-		for (; __discard_11266420260042425778_691916_691917 < 128; __discard_11266420260042425778_691916_691917++) {
+		__v_int __discard_11266420260042425778_692520_692521 = 0;
+		for (; __discard_11266420260042425778_692520_692521 < 128; __discard_11266420260042425778_692520_692521++) {
 			__v_int parent_id = transform__Transformer__source_parent_id(t, current);
 			if ((parent_id < 0) || (parent_id >= t->a->nodes.len)) {
 				return false;
@@ -467764,143 +467875,144 @@ transform__Transformer transform__Transformer__fork_program_view(transform__Tran
 	flat__SourceTypeBindings __Sf_4 = t->struct_short_name_index;
 	bool __Sf_5 = t->struct_short_name_index_ready;
 	map __Sf_6 = t->non_main_type_short_names;
-	bool __Sf_7 = t->non_main_type_index_ready;
-	flat__TypeTextBindings __Sf_8 = transform__fork_prepared_type_bindings(&t->unique_fields);
-	transform__FileImportNameFilter* __Sf_9 = t->file_import_name_filter;
-	map __Sf_10 = t->alias_methods;
-	map __Sf_11 = t->alias_method_candidates;
-	bool __Sf_12 = t->alias_method_candidates_ready;
-	map __Sf_13 = t->alias_receiver_fns;
-	__v_int __Sf_14 = t->alias_receiver_fns_signatures;
-	__v_int __Sf_15 = t->alias_receiver_fns_aliases;
-	flat__TypeTextBindings __Sf_16 = transform__fork_prepared_type_bindings(&t->globals);
-	map __Sf_17 = t->global_qualified_names;
-	transform__LiveMetadata* __Sf_18 = t->live_metadata;
-	bool __Sf_19 = t->live_reload_runtime;
-	flat__SourceTypeListBindings __Sf_20 = t->sum_types;
-	map __Sf_21 = t->sum_variant_parents;
-	map __Sf_22 = t->sum_variant_names;
-	flat__TypeTextBindings __Sf_23 = transform__fork_prepared_type_bindings(&t->sum_variant_fields);
-	flat__SourceTypeBindings __Sf_24 = t->qualified_types;
-	flat__TypeTextBindings __Sf_25 = transform__fork_prepared_type_bindings(&t->fn_ret_types);
-	flat__TypeTextBindings __Sf_26 = transform__fork_prepared_type_bindings(&t->fn_ret_types_by_module);
-	map __Sf_27 = t->multi_return_fn_ret_types;
-	map __Sf_28 = t->receiver_method_suffix_index;
-	map __Sf_29 = t->declared_fn_name_counts;
-	map __Sf_30 = t->variadic_suffix_index;
-	transform__ConstSelectorNameFilter* __Sf_31 = t->const_selector_filter;
-	map __Sf_32 = t->const_suffixes;
-	Array __Sf_33 = t->source_parent_ids;
-	map __Sf_34 = t->shared_local_decl_names;
-	bool __Sf_35 = t->has_shared_decls;
-	map __Sf_36 = t->shared_field_names;
-	bool __Sf_37 = t->const_array_fixed_storage_ready;
-	map __Iv_38 = {0};
+	map __Sf_7 = t->default_type_locks;
+	bool __Sf_8 = t->non_main_type_index_ready;
+	flat__TypeTextBindings __Sf_9 = transform__fork_prepared_type_bindings(&t->unique_fields);
+	transform__FileImportNameFilter* __Sf_10 = t->file_import_name_filter;
+	map __Sf_11 = t->alias_methods;
+	map __Sf_12 = t->alias_method_candidates;
+	bool __Sf_13 = t->alias_method_candidates_ready;
+	map __Sf_14 = t->alias_receiver_fns;
+	__v_int __Sf_15 = t->alias_receiver_fns_signatures;
+	__v_int __Sf_16 = t->alias_receiver_fns_aliases;
+	flat__TypeTextBindings __Sf_17 = transform__fork_prepared_type_bindings(&t->globals);
+	map __Sf_18 = t->global_qualified_names;
+	transform__LiveMetadata* __Sf_19 = t->live_metadata;
+	bool __Sf_20 = t->live_reload_runtime;
+	flat__SourceTypeListBindings __Sf_21 = t->sum_types;
+	map __Sf_22 = t->sum_variant_parents;
+	map __Sf_23 = t->sum_variant_names;
+	flat__TypeTextBindings __Sf_24 = transform__fork_prepared_type_bindings(&t->sum_variant_fields);
+	flat__SourceTypeBindings __Sf_25 = t->qualified_types;
+	flat__TypeTextBindings __Sf_26 = transform__fork_prepared_type_bindings(&t->fn_ret_types);
+	flat__TypeTextBindings __Sf_27 = transform__fork_prepared_type_bindings(&t->fn_ret_types_by_module);
+	map __Sf_28 = t->multi_return_fn_ret_types;
+	map __Sf_29 = t->receiver_method_suffix_index;
+	map __Sf_30 = t->declared_fn_name_counts;
+	map __Sf_31 = t->variadic_suffix_index;
+	transform__ConstSelectorNameFilter* __Sf_32 = t->const_selector_filter;
+	map __Sf_33 = t->const_suffixes;
+	Array __Sf_34 = t->source_parent_ids;
+	map __Sf_35 = t->shared_local_decl_names;
+	bool __Sf_36 = t->has_shared_decls;
+	map __Sf_37 = t->shared_field_names;
+	bool __Sf_38 = t->const_array_fixed_storage_ready;
+	map __Iv_39 = {0};
 	if (t->const_array_fixed_storage_ready) {
-		__Iv_38 = t->const_array_fixed_storage_cache;
+		__Iv_39 = t->const_array_fixed_storage_cache;
 	} else {
-		__Iv_38 = new_map(sizeof(string), sizeof(i8), __internal_symbol_ms());
+		__Iv_39 = new_map(sizeof(string), sizeof(i8), __internal_symbol_ms());
 	}
-	map __Sf_39 = __Iv_38;
-	transform__EnumSelectorNameFilter* __Sf_40 = t->enum_selector_filter;
-	map __Sf_41 = t->enum_types;
-	map __Sf_42 = t->enum_explicit_first_values;
-	flat__SourceTypeBindings __Sf_43 = t->enum_backing_types;
-	map __Sf_44 = t->generic_alias_names;
-	map __Sf_45 = t->generic_exact_alias_names;
-	map __Sf_46 = t->generic_concrete_type_names;
-	map __Sf_47 = t->generic_type_authority_names;
-	map __Sf_48 = t->generic_transform_concrete_type_names;
-	__v_int __Sf_49 = t->generic_transform_concrete_index_count;
-	map __Sf_50 = t->generic_main_struct_names;
-	map __Sf_51 = t->generic_enum_type_names;
-	map __Sf_52 = t->generic_checker_struct_names;
-	map __Sf_53 = t->generic_checker_struct_short_names;
-	__v_int __Sf_54 = t->generic_checker_struct_index_count;
-	map __Sf_55 = t->generic_checker_sum_names;
-	__v_int __Sf_56 = t->generic_checker_sum_index_count;
-	map __Sf_57 = t->generic_checker_interface_names;
-	__v_int __Sf_58 = t->generic_checker_interface_index_count;
-	map __Sf_59 = map__clone(&t->fn_signature_keys);
-	map __Sf_60 = map__clone(&t->source_c_name_ids);
-	map __Sf_61 = map__clone(&t->source_sum_field_name_ids);
-	transform__EncodedTypeSuffixCache* __Sf_62 = (transform__EncodedTypeSuffixCache*)memdup(&(transform__EncodedTypeSuffixCache){.entries = new_map(sizeof(u64), sizeof(u32), __internal_symbol_mi(8))}, sizeof(transform__EncodedTypeSuffixCache));
-	transform__GenericTypeNameIndexCache* __Sf_63 = (transform__GenericTypeNameIndexCache*)memdup(&(transform__GenericTypeNameIndexCache){.struct_count = -1, .struct_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .struct_short_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4))}, sizeof(transform__GenericTypeNameIndexCache));
-	map __Sf_64 = t->generic_parameter_type_names;
-	__v_int __Sf_65 = t->generic_parameter_type_index_count;
-	__v_int __Sf_66 = t->generic_enum_index_count;
-	bool __Sf_67 = t->generic_type_indexes_ready;
-	__v_int __Sf_68 = t->generic_alias_index_concrete_count;
-	__v_int __Sf_69 = t->generic_alias_index_authority_count;
-	map __Sf_70 = t->type_alias_suffixes;
-	map __Sf_71 = t->static_method_names;
-	bool __Sf_72 = t->static_method_names_ready;
-	transform__TypeAliasShortIndex* __Sf_73 = t->type_alias_short_index;
-	map __Sf_74 = t->local_decl_nodes_by_name;
-	map __Sf_75 = t->fn_decl_offsets_by_file;
-	map __Sf_76 = t->fresh_error_fns;
-	map __Sf_77 = t->if_expr_nodes_by_file;
-	map __Sf_78 = t->struct_field_decl_metas_cache;
-	map __Sf_79 = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4));
-	map __Sf_80 = t->comptime_reflected_for_roles;
-	bool __Sf_81 = t->comptime_reflected_for_ready;
-	map __Iv_82 = {0};
+	map __Sf_40 = __Iv_39;
+	transform__EnumSelectorNameFilter* __Sf_41 = t->enum_selector_filter;
+	map __Sf_42 = t->enum_types;
+	map __Sf_43 = t->enum_explicit_first_values;
+	flat__SourceTypeBindings __Sf_44 = t->enum_backing_types;
+	map __Sf_45 = t->generic_alias_names;
+	map __Sf_46 = t->generic_exact_alias_names;
+	map __Sf_47 = t->generic_concrete_type_names;
+	map __Sf_48 = t->generic_type_authority_names;
+	map __Sf_49 = t->generic_transform_concrete_type_names;
+	__v_int __Sf_50 = t->generic_transform_concrete_index_count;
+	map __Sf_51 = t->generic_main_struct_names;
+	map __Sf_52 = t->generic_enum_type_names;
+	map __Sf_53 = t->generic_checker_struct_names;
+	map __Sf_54 = t->generic_checker_struct_short_names;
+	__v_int __Sf_55 = t->generic_checker_struct_index_count;
+	map __Sf_56 = t->generic_checker_sum_names;
+	__v_int __Sf_57 = t->generic_checker_sum_index_count;
+	map __Sf_58 = t->generic_checker_interface_names;
+	__v_int __Sf_59 = t->generic_checker_interface_index_count;
+	map __Sf_60 = map__clone(&t->fn_signature_keys);
+	map __Sf_61 = map__clone(&t->source_c_name_ids);
+	map __Sf_62 = map__clone(&t->source_sum_field_name_ids);
+	transform__EncodedTypeSuffixCache* __Sf_63 = (transform__EncodedTypeSuffixCache*)memdup(&(transform__EncodedTypeSuffixCache){.entries = new_map(sizeof(u64), sizeof(u32), __internal_symbol_mi(8))}, sizeof(transform__EncodedTypeSuffixCache));
+	transform__GenericTypeNameIndexCache* __Sf_64 = (transform__GenericTypeNameIndexCache*)memdup(&(transform__GenericTypeNameIndexCache){.struct_count = -1, .struct_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .struct_short_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4))}, sizeof(transform__GenericTypeNameIndexCache));
+	map __Sf_65 = t->generic_parameter_type_names;
+	__v_int __Sf_66 = t->generic_parameter_type_index_count;
+	__v_int __Sf_67 = t->generic_enum_index_count;
+	bool __Sf_68 = t->generic_type_indexes_ready;
+	__v_int __Sf_69 = t->generic_alias_index_concrete_count;
+	__v_int __Sf_70 = t->generic_alias_index_authority_count;
+	map __Sf_71 = t->type_alias_suffixes;
+	map __Sf_72 = t->static_method_names;
+	bool __Sf_73 = t->static_method_names_ready;
+	transform__TypeAliasShortIndex* __Sf_74 = t->type_alias_short_index;
+	map __Sf_75 = t->local_decl_nodes_by_name;
+	map __Sf_76 = t->fn_decl_offsets_by_file;
+	map __Sf_77 = t->fresh_error_fns;
+	map __Sf_78 = t->if_expr_nodes_by_file;
+	map __Sf_79 = t->struct_field_decl_metas_cache;
+	map __Sf_80 = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4));
+	map __Sf_81 = t->comptime_reflected_for_roles;
+	bool __Sf_82 = t->comptime_reflected_for_ready;
+	map __Iv_83 = {0};
 	if (t->call_param_types_decl_shared) {
-		__Iv_82 = t->call_param_types_decl_cache;
+		__Iv_83 = t->call_param_types_decl_cache;
 	} else {
-		__Iv_82 = map__clone(&t->call_param_types_decl_cache);
+		__Iv_83 = map__clone(&t->call_param_types_decl_cache);
 	}
-	map __Sf_83 = __Iv_82;
-	bool __Sf_84 = t->call_param_types_decl_shared;
-	map __Iv_85 = {0};
+	map __Sf_84 = __Iv_83;
+	bool __Sf_85 = t->call_param_types_decl_shared;
+	map __Iv_86 = {0};
 	if (t->call_param_types_decl_shared) {
-		__Iv_85 = t->call_param_types_decl_index;
+		__Iv_86 = t->call_param_types_decl_index;
 	} else {
-		__Iv_85 = map__clone(&t->call_param_types_decl_index);
+		__Iv_86 = map__clone(&t->call_param_types_decl_index);
 	}
-	map __Sf_86 = __Iv_85;
-	bool __Sf_87 = t->call_param_types_index_ready;
-	bool __Sf_88 = t->call_param_types_prepared;
-	map __Sf_89 = t->fixed_array_borrow_params;
-	map __Sf_90 = t->iface_header_borrow_params;
-	map __Sf_91 = t->call_provenance_borrow_params;
-	map __Sf_92 = t->comptime_reflected_params;
-	map __Sf_93 = map__clone(&t->used_struct_operator_fns);
-	transform__SpecializationArgsBindings __Iv_94 = {0};
+	map __Sf_87 = __Iv_86;
+	bool __Sf_88 = t->call_param_types_index_ready;
+	bool __Sf_89 = t->call_param_types_prepared;
+	map __Sf_90 = t->fixed_array_borrow_params;
+	map __Sf_91 = t->iface_header_borrow_params;
+	map __Sf_92 = t->call_provenance_borrow_params;
+	map __Sf_93 = t->comptime_reflected_params;
+	map __Sf_94 = map__clone(&t->used_struct_operator_fns);
+	transform__SpecializationArgsBindings __Iv_95 = {0};
 	if (!copy_generic_state) {
-		__Iv_94 = (transform__SpecializationArgsBindings){.names = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .types = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .type_text_buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8)), .order = array_new(sizeof(transform__SpecializationArgsKey), 0, 0)};
+		__Iv_95 = (transform__SpecializationArgsBindings){.names = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .types = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .type_text_buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8)), .order = array_new(sizeof(transform__SpecializationArgsKey), 0, 0)};
 	} else {
 		if (t->skip_generics) {
-			__Iv_94 = t->generic_specialization_args;
+			__Iv_95 = t->generic_specialization_args;
 		} else {
-			__Iv_94 = transform__SpecializationArgsBindings__clone(&t->generic_specialization_args);
+			__Iv_95 = transform__SpecializationArgsBindings__clone(&t->generic_specialization_args);
 		}
 	}
-	transform__SpecializationArgsBindings __Sf_95 = __Iv_94;
-	transform__SpecializationArgsBindings* __Iv_96 = {0};
+	transform__SpecializationArgsBindings __Sf_96 = __Iv_95;
+	transform__SpecializationArgsBindings* __Iv_97 = {0};
 	if (copy_generic_state) {
-		__Iv_96 = V_NULL;
+		__Iv_97 = V_NULL;
 	} else {
-		__Iv_96 = &t->generic_specialization_args;
+		__Iv_97 = &t->generic_specialization_args;
 	}
-	transform__SpecializationArgsBindings* __Sf_97 = __Iv_96;
-	Array __Sf_98 = t->interface_boxed_skip_nodes;
-	map __Iv_99 = {0};
+	transform__SpecializationArgsBindings* __Sf_98 = __Iv_97;
+	Array __Sf_99 = t->interface_boxed_skip_nodes;
+	map __Iv_100 = {0};
 	if (t->skip_generics && t->interface_boxed_types_frozen) {
-		__Iv_99 = t->interface_boxed_types;
+		__Iv_100 = t->interface_boxed_types;
 	} else {
-		__Iv_99 = map__clone(&t->interface_boxed_types);
+		__Iv_100 = map__clone(&t->interface_boxed_types);
 	}
-	map __Sf_100 = __Iv_99;
-	bool __Sf_101 = t->interface_boxed_types_done;
-	bool __Sf_102 = t->interface_boxed_types_frozen;
-	map __Iv_103 = {0};
+	map __Sf_101 = __Iv_100;
+	bool __Sf_102 = t->interface_boxed_types_done;
+	bool __Sf_103 = t->interface_boxed_types_frozen;
+	map __Iv_104 = {0};
 	if (t->interface_type_pattern_names_ready) {
-		__Iv_103 = t->interface_type_pattern_names;
+		__Iv_104 = t->interface_type_pattern_names;
 	} else {
-		__Iv_103 = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4));
+		__Iv_104 = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4));
 	}
-	return (transform__Transformer){.a = __Sf_0, .tc = __Sf_1, .structs = __Sf_2, .embedded_fields = __Sf_3, .struct_short_name_index = __Sf_4, .struct_short_name_index_ready = __Sf_5, .non_main_type_short_names = __Sf_6, .non_main_type_index_ready = __Sf_7, .unique_fields = __Sf_8, .file_import_name_filter = __Sf_9, .alias_methods = __Sf_10, .alias_method_candidates = __Sf_11, .alias_method_candidates_ready = __Sf_12, .alias_receiver_fns = __Sf_13, .alias_receiver_fns_signatures = __Sf_14, .alias_receiver_fns_aliases = __Sf_15, .globals = __Sf_16, .global_qualified_names = __Sf_17, .live_metadata = __Sf_18, .live_reload_runtime = __Sf_19, .sum_types = __Sf_20, .sum_variant_parents = __Sf_21, .sum_variant_names = __Sf_22, .sum_variant_fields = __Sf_23, .qualified_types = __Sf_24, .fn_ret_types = __Sf_25, .fn_ret_types_by_module = __Sf_26, .multi_return_fn_ret_types = __Sf_27, .receiver_method_suffix_index = __Sf_28, .declared_fn_name_counts = __Sf_29, .variadic_suffix_index = __Sf_30, .const_selector_filter = __Sf_31, .const_suffixes = __Sf_32, .source_parent_ids = __Sf_33, .shared_local_decl_names = __Sf_34, .has_shared_decls = __Sf_35, .shared_field_names = __Sf_36, .const_array_fixed_storage_ready = __Sf_37, .const_array_fixed_storage_cache = __Sf_39, .enum_selector_filter = __Sf_40, .enum_types = __Sf_41, .enum_explicit_first_values = __Sf_42, .enum_backing_types = __Sf_43, .generic_alias_names = __Sf_44, .generic_exact_alias_names = __Sf_45, .generic_concrete_type_names = __Sf_46, .generic_type_authority_names = __Sf_47, .generic_transform_concrete_type_names = __Sf_48, .generic_transform_concrete_index_count = __Sf_49, .generic_main_struct_names = __Sf_50, .generic_enum_type_names = __Sf_51, .generic_checker_struct_names = __Sf_52, .generic_checker_struct_short_names = __Sf_53, .generic_checker_struct_index_count = __Sf_54, .generic_checker_sum_names = __Sf_55, .generic_checker_sum_index_count = __Sf_56, .generic_checker_interface_names = __Sf_57, .generic_checker_interface_index_count = __Sf_58, .fn_signature_keys = __Sf_59, .source_c_name_ids = __Sf_60, .source_sum_field_name_ids = __Sf_61, .encoded_type_suffix_cache = __Sf_62, .generic_type_name_index_cache = __Sf_63, .generic_parameter_type_names = __Sf_64, .generic_parameter_type_index_count = __Sf_65, .generic_enum_index_count = __Sf_66, .generic_type_indexes_ready = __Sf_67, .generic_alias_index_concrete_count = __Sf_68, .generic_alias_index_authority_count = __Sf_69, .type_alias_suffixes = __Sf_70, .static_method_names = __Sf_71, .static_method_names_ready = __Sf_72, .type_alias_short_index = __Sf_73, .local_decl_nodes_by_name = __Sf_74, .fn_decl_offsets_by_file = __Sf_75, .fresh_error_fns = __Sf_76, .if_expr_nodes_by_file = __Sf_77, .struct_field_decl_metas_cache = __Sf_78, .comptime_field_metas_cache = __Sf_79, .comptime_reflected_for_roles = __Sf_80, .comptime_reflected_for_ready = __Sf_81, .call_param_types_decl_cache = __Sf_83, .call_param_types_decl_shared = __Sf_84, .call_param_types_decl_index = __Sf_86, .call_param_types_index_ready = __Sf_87, .call_param_types_prepared = __Sf_88, .fixed_array_borrow_params = __Sf_89, .iface_header_borrow_params = __Sf_90, .call_provenance_borrow_params = __Sf_91, .comptime_reflected_params = __Sf_92, .used_struct_operator_fns = __Sf_93, .generic_specialization_args = __Sf_95, .generic_specialization_args_parent = __Sf_97, .interface_var_concrete_types = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .interface_boxed_skip_nodes = __Sf_98, .interface_boxed_types = __Sf_100, .interface_boxed_types_done = __Sf_101, .interface_boxed_types_frozen = __Sf_102, .interface_type_pattern_names = __Iv_103, .interface_type_pattern_names_ready = t->interface_type_pattern_names_ready, .interface_impl_indexes = t->interface_impl_indexes, .interface_impl_spec_count = t->interface_impl_spec_count, .ierror_none_type_id = t->ierror_none_type_id, .sum_eq_types = map__clone(&t->sum_eq_types), .sum_eq_synthesized = map__clone(&t->sum_eq_synthesized), .auto_str_types = map__clone(&t->auto_str_types), .auto_str_synthesized = map__clone(&t->auto_str_synthesized), .auto_str_helper_module = t->auto_str_helper_module, .auto_str_synthesis_type = t->auto_str_synthesis_type, .default_clone_types = map__clone(&t->default_clone_types), .default_clone_synthesized = map__clone(&t->default_clone_synthesized), .used_fns = map__clone(&used_fns), .mut_param_values = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .pointer_value_lvalues = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .pointer_value_rvalues = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .fixed_array_value_rvalues = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .orm_initialized_fields = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .sql_tracking_disabled = t->sql_tracking_disabled, .sql_query_data_aliases = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .invalidated_smartcasts = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .smartcast_invalidation_event_ids = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .smartcast_reestablishment_event_ids = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .escaping_amp_ptrs = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .escaping_amp_sources = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .escape_decl_depths = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .escaping_fixed_array_view_sources = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .outer_scope_stored_sources = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .heaped_amp_locals = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .local_closure_cleanup_decls = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .local_closure_cleanup_values = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .local_closure_cleanup_assigns = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .local_closure_field_cleanups = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .exclusive_closure_return_fns = t->exclusive_closure_return_fns, .exclusive_closure_returns_done = t->exclusive_closure_returns_done, .owned_capture_closure_return_fns = t->owned_capture_closure_return_fns, .mut_fixed_array_capture_sources = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .generic_fn_specs_in_progress = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .generic_fn_spec_nodes = (transform__GenericFnSpecNodeMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .meta_retained_specializations = t->meta_retained_specializations, .specialization_decl_nodes_by_name = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .pending_generic_fn_spec_keys = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .generic_receiver_methods_by_name = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .generic_call_spec_cache = new_map(sizeof(__v_int), sizeof(transform__GenericCallSpec), __internal_symbol_mi(w)), .generic_call_spec_settled = V_NULL, .generic_call_spec_misses = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .monomorph_error_seen = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .skip_generics = t->skip_generics, .no_checked_numeric_infix = t->no_checked_numeric_infix, .building_v = t->building_v, .max_generic_instances = t->max_generic_instances, .generic_instantiation_limit_reported = t->generic_instantiation_limit_reported, .memo_node_types = t->memo_node_types, .stringify_depth_cap = t->stringify_depth_cap, .struct_autostr_recurse_types = t->struct_autostr_recurse_types, .has_spawn_expr = t->has_spawn_expr, .base_write_intercept = t->base_write_intercept, .defer_oor_writes = t->defer_oor_writes, .shared_base_nodes = t->shared_base_nodes, .shared_base_children = t->shared_base_children, .scoped_base_nodes = t->scoped_base_nodes, .scope_parallel_workers = t->scope_parallel_workers, .fast_escape_precheck = t->fast_escape_precheck, .ordinary_escape_precheck = t->ordinary_escape_precheck, .inplace_child_rewrites = t->inplace_child_rewrites, .inplace_fn_child_rewrites = t->inplace_fn_child_rewrites, .inplace_assign_rewrites = t->inplace_assign_rewrites, .inplace_simple_rewrites = t->inplace_simple_rewrites, .inplace_lvalue_rewrites = t->inplace_lvalue_rewrites, .inplace_block_expr_rewrites = t->inplace_block_expr_rewrites, .inplace_decl_assign_rewrites = t->inplace_decl_assign_rewrites, .inplace_scalar_prefixes = t->inplace_scalar_prefixes, .lean_struct_init_fields = t->lean_struct_init_fields, .inplace_struct_fields = t->inplace_struct_fields, .memo_call_param_type_names = t->memo_call_param_type_names, .memo_semantic_type_names = t->memo_semantic_type_names, .prefix_param_scan = t->prefix_param_scan, .preserve_inplace_expr_types = t->preserve_inplace_expr_types, .retain_worker_results = t->retain_worker_results, .stage_scope = t->stage_scope, .scoped_monomorphize = t->scoped_monomorphize, .node_context_read_only = t->node_context_read_only, .signature_maps_shared = true, .signature_maps_changed = false, .signature_keys_borrowed = true, .struct_maps_shared = true, .enum_unqualified_index = V_NULL, .var_type_texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .var_type_cache = V_NULL, .expected_expr_node = -1, .map_entry_lvalue_node = -1, .map_address_node = -1, .inplace_assoc_node_id = -1, .self_update_assoc_node_id = -1, .shared_map_reads_stmt = -1, .alias_cache = V_NULL, .sum_cache = V_NULL, .module_type_cache = V_NULL, .enum_selector_cache = V_NULL, .struct_guess_cache = V_NULL, .generic_unresolved_cache = V_NULL, .spec_args_misses = V_NULL, .generic_spec_decode_cache = V_NULL, .struct_field_type_cache = V_NULL, .variant_short_name_cache = V_NULL, .selector_type_cache = V_NULL, .resolved_call_return_cache = V_NULL, .fn_return_name_cache = V_NULL, .variant_match_cache = V_NULL, .alias_target_cache = V_NULL, .noreturn_names = V_NULL, .resolved_call_decl_cache = V_NULL, .call_qualified_name_cache = V_NULL, .interface_type_cache = V_NULL, .alias_equivalent_names_cache = V_NULL, .enum_expected_cache = V_NULL, .type_alias_name_cache = V_NULL, .raw_return_alias_cache = V_NULL, .interface_box_param_cache = V_NULL, .alias_receiver_method_cache = V_NULL, .receiver_method_cache = V_NULL, .promote_text_cache = V_NULL, .used_fn_name_cache = V_NULL, .call_variadic_cache = V_NULL, .str_alias_cache = V_NULL, .qname_scratch = V_NULL, .file_import_cache = V_NULL, .cur_fn_decl_idx = -1, .comptime_index_parent = V_NULL, .comptime_attribute_schema_state = V_NULL, .call_param_types_recent = V_NULL, .borrow_param_mentions = V_NULL, .used_fns_parent = V_NULL, .used_fns_root = V_NULL, .used_names = V_NULL, .used_fns_helper_snapshot = V_NULL, .late_scan_gate = V_NULL, .append_elem_interface_cache = V_NULL, .generic_decl_name_tails_count = -1, .specialization_node_start = -1, .specialization_profile = V_NULL, .source_work = V_NULL, .generic_spec_scan_node = -1, .node_module_map_nodes = -1, .call_scoped_iface_arg = flat__empty_node, .box_type_text_cache = V_NULL, .box_scan_parents = V_NULL, .item_range_lo = -1, .item_range_hi = -1, .node_type_memo = V_NULL, .generated_str_results = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .call_borrowed_fields = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .fn_ret_types_log = array_new(sizeof(string), 0, 0), .tc_signature_names_log = array_new(sizeof(string), 0, 0), .generated_capture_contexts = array_new(sizeof(string), 0, 0), .listed_borrow_candidates = array_new(sizeof(transform__BorrowCandidate), 0, 0), .listed_borrow_decl_items = array_new(sizeof(transform__BorrowDeclItem), 0, 0), .unresolved_borrow_decls = array_new(sizeof(transform__BorrowDeclItem), 0, 0), .cur_file = _s37, .cur_module = _s37, .cur_fn_name = _s37, .fn_literal_owner = _s37, .cur_fn_source_file = _s37, .cur_fn_source_module = _s37, .cur_fn_variadic_param = _s37, .var_types = array_new(sizeof(transform__VarTypeBinding), 0, 0), .comptime_scalar_locals = new_map(sizeof(string), sizeof(transform__ComptimeStringScalar), __internal_symbol_ms()), .comptime_array_locals = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .cur_stmt_list = __new_array_noscan(0, 0, sizeof(i32)), .var_type_indices = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .refined_node_types = new_map(sizeof(__v_int), sizeof(u32), __internal_symbol_mi(w)), .fn_value_locals = new_map(sizeof(string), sizeof(string), __internal_symbol_ms()), .fixed_array_param_values = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .mut_value_ident_nodes = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .ordering_snapshot_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .assert_drops = __new_array_noscan(0, 0, sizeof(i32)), .addr_lvalue_pointer_locals = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .sql_array_it_name = _s37, .bound_method_arrays = new_map(sizeof(string), sizeof(transform__BoundMethodArrayInfo), __internal_symbol_ms()), .pending_stmts = __new_array_noscan(0, 0, sizeof(i32)), .partial_field_copies = array_new(sizeof(transform__PartialFieldCopy), 0, 0), .smartcast_stack = array_new(sizeof(transform__SmartcastContext), 0, 0), .generic_typeof_smartcasts = array_new(sizeof(transform__SmartcastContext), 0, 0), .monomorph_errors = array_new(sizeof(string), 0, 0), .discarded_aggregate_spawns = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .map_lookup_defaults = new_map(sizeof(string), sizeof(transform__MapLookupDefault), __internal_symbol_ms()), .fn_entry_decls = __new_array_noscan(0, 0, sizeof(i32)), .inplace_assoc_target = _s37, .shared_map_read_locks = new_map(sizeof(__v_int), sizeof(i32), __internal_symbol_mi(w)), .shared_map_read_ids = __new_array_noscan(0, 0, sizeof(__v_int)), .err_drop_stmts = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .comptime_method_metas_cache = new_map(sizeof(u64), sizeof(map), __internal_symbol_mi(8)), .comptime_method_decls = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .comptime_raw_attribute_nodes = new_map(sizeof(__v_int), sizeof(__v_int), __internal_symbol_mi(w)), .comptime_method_index_module = _s37, .comptime_method_index_file = _s37, .comptime_decl_first_by_name = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .comptime_decl_first_by_local = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .comptime_decl_modules = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .comptime_index_parent_module = _s37, .comptime_index_parent_file = _s37, .comptime_method_line_offsets = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .packed_variadic_tail_types = new_map(sizeof(__v_int), sizeof(u32), __internal_symbol_mi(w)), .call_param_types_decl_misses = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .definite_retain_cache = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .frame_address_uses = (transform__FrameAddressUses){.body_ids = __new_array_noscan(0, 0, sizeof(i32)), .other = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms())}, .sum_eq_helper_module = _s37, .default_clone_expansion_stack = __new_array_noscan(0, 0, sizeof(u32)), .interface_boxed_types_late = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .interface_boxed_impl_processed = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .alias_receiver_added_names = array_new(sizeof(string), 0, 0), .static_method_added_names = array_new(sizeof(string), 0, 0), .var_type_undo_log = array_new(sizeof(transform__VarTypeUndo), 0, 0), .late_scan_tail_memo = array_new(sizeof(transform__LateScanTailMemo), 0, 0), .generic_decl_name_tails = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .generic_static_method_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .active_generic_params = array_new(sizeof(string), 0, 0), .cloning_comptime_for_vars = array_new(sizeof(string), 0, 0), .ignored_comptime_for_nodes = __new_array_noscan(0, 0, sizeof(bool)), .ignored_comptime_for_log = __new_array_noscan(0, 0, sizeof(__v_int)), .escape_fixed_array_nominal_cache = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .escaping_interface_box_locals = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .active_specialization_args = (flat__TypeTextList){.ids = __new_array_noscan(0, 0, sizeof(u32))}, .active_specialization_main_types = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .specialization_main_type_closures = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8)), .generic_specialization_args_log = array_new(sizeof(transform__SpecializationArgsKey), 0, 0), .library_bodies = (transform__LibraryBodies){.keep_all = _s37, .receivers = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .methods = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .harmless = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .program_specs = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .request_file = _s37}, .monomorph_cache_specs = (transform__GenericFnSpecCacheSpecMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .monomorph_signature_types = array_new(sizeof(transform__MonomorphSignatureType), 0, 0), .monomorph_signature_spec_keys = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .generic_clone_children = __new_array_noscan(0, 0, sizeof(i32)), .node_context_stack = __new_array_noscan(0, 0, sizeof(i32)), .pending_generic_fn_specs = array_new(sizeof(transform__PendingGenericFnSpec), 0, 0), .generic_fn_decls_cache = new_map(sizeof(string), sizeof(transform__GenericFnDecl), __internal_symbol_ms()), .generic_fn_call_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .generic_struct_specs_cache = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .generic_sum_specs_cache = new_map(sizeof(u32), sizeof(transform__GenericSpecContext), __internal_symbol_mi(4)), .parallel_monomorph_scan_nodes = __new_array_noscan(0, 0, sizeof(__v_int)), .fn_scan_costs = __new_array_noscan(0, 0, sizeof(i32)), .fn_escape_scan_flags = __new_array_noscan(0, 0, sizeof(u8)), .literal_fn_decls = __new_array_noscan(0, 0, sizeof(__v_int)), .parallel_monomorph_struct_specs = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .parallel_monomorph_sum_specs = new_map(sizeof(u32), sizeof(transform__GenericSpecContext), __internal_symbol_mi(4)), .stringify_stack = __new_array_noscan(0, 0, sizeof(u32)), .str_expansion_memo = new_map(sizeof(u64), sizeof(__v_int), __internal_symbol_mi(8)), .handed_back_items = array_new(sizeof(transform__FnWorkItem), 0, 0), .node_module_map_cache = __new_array_noscan(0, 0, sizeof(u16)), .node_file_map_cache = __new_array_noscan(0, 0, sizeof(u16)), .node_context_texts = array_new(sizeof(string), 0, 0), .node_context_text_ids = new_map(sizeof(string), sizeof(u16), __internal_symbol_ms()), .appended_decls = __new_array_noscan(0, 0, sizeof(__v_int)), .used_fns_log = array_new(sizeof(string), 0, 0), .transformed_fns = __new_array_noscan(0, 0, sizeof(bool)), .lowered_fn_bodies = __new_array_noscan(0, 0, sizeof(bool)), .match_lowered_fns = __new_array_noscan(0, 0, sizeof(bool)), .mono_pass_state = (transform__MonomorphPassState){.ignored_nodes = __new_array_noscan(0, 0, sizeof(bool)), .emitted = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .generic_call_sites = array_new(sizeof(transform__GenericCallSite), 0, 0), .recorded_call_sites = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .generic_refresh_call_parents = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .generic_refresh_alias_calls = __new_array_noscan(0, 0, sizeof(__v_int))}, .match_holders = __new_array_noscan(0, 0, sizeof(bool)), .ignored_state = (transform__IgnoredNodesState){.nodes = __new_array_noscan(0, 0, sizeof(bool)), .scan_module = _s37, .by_spelling = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms())}, .deferred_base_writes = array_new(sizeof(transform__DeferredBaseWrite), 0, 0), .inplace_child_log = __new_array_noscan(0, 0, sizeof(transform__InplaceChildRewrite)), .prescan_scopes = array_new(sizeof(void*), 0, 0), .scoped_owned_base_nodes = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .scoped_owned_base_log = __new_array_noscan(0, 0, sizeof(i32)), .clone_base_write_log = __new_array_noscan(0, 0, sizeof(i32)), .scoped_promoted_texts = new_map(sizeof(string), sizeof(string), __internal_symbol_ms()), .retained_worker_regions = array_new(sizeof(transform__ScopedTransformRegion), 0, 0), .monomorph_worker_scopes = array_new(sizeof(void*), 0, 0), .alloc_warnings = array_new(sizeof(transform__AllocWarning), 0, 0), .unevaluated_comptime_ifs = __new_array_noscan(0, 0, sizeof(transform__UnevaluatedComptimeIf)), .mut_optional_call_writebacks = __new_array_noscan(0, 0, sizeof(i32)), .grow_owned_decls = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .grow_owned_returns = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w))};
+	return (transform__Transformer){.a = __Sf_0, .tc = __Sf_1, .structs = __Sf_2, .embedded_fields = __Sf_3, .struct_short_name_index = __Sf_4, .struct_short_name_index_ready = __Sf_5, .non_main_type_short_names = __Sf_6, .default_type_locks = __Sf_7, .non_main_type_index_ready = __Sf_8, .unique_fields = __Sf_9, .file_import_name_filter = __Sf_10, .alias_methods = __Sf_11, .alias_method_candidates = __Sf_12, .alias_method_candidates_ready = __Sf_13, .alias_receiver_fns = __Sf_14, .alias_receiver_fns_signatures = __Sf_15, .alias_receiver_fns_aliases = __Sf_16, .globals = __Sf_17, .global_qualified_names = __Sf_18, .live_metadata = __Sf_19, .live_reload_runtime = __Sf_20, .sum_types = __Sf_21, .sum_variant_parents = __Sf_22, .sum_variant_names = __Sf_23, .sum_variant_fields = __Sf_24, .qualified_types = __Sf_25, .fn_ret_types = __Sf_26, .fn_ret_types_by_module = __Sf_27, .multi_return_fn_ret_types = __Sf_28, .receiver_method_suffix_index = __Sf_29, .declared_fn_name_counts = __Sf_30, .variadic_suffix_index = __Sf_31, .const_selector_filter = __Sf_32, .const_suffixes = __Sf_33, .source_parent_ids = __Sf_34, .shared_local_decl_names = __Sf_35, .has_shared_decls = __Sf_36, .shared_field_names = __Sf_37, .const_array_fixed_storage_ready = __Sf_38, .const_array_fixed_storage_cache = __Sf_40, .enum_selector_filter = __Sf_41, .enum_types = __Sf_42, .enum_explicit_first_values = __Sf_43, .enum_backing_types = __Sf_44, .generic_alias_names = __Sf_45, .generic_exact_alias_names = __Sf_46, .generic_concrete_type_names = __Sf_47, .generic_type_authority_names = __Sf_48, .generic_transform_concrete_type_names = __Sf_49, .generic_transform_concrete_index_count = __Sf_50, .generic_main_struct_names = __Sf_51, .generic_enum_type_names = __Sf_52, .generic_checker_struct_names = __Sf_53, .generic_checker_struct_short_names = __Sf_54, .generic_checker_struct_index_count = __Sf_55, .generic_checker_sum_names = __Sf_56, .generic_checker_sum_index_count = __Sf_57, .generic_checker_interface_names = __Sf_58, .generic_checker_interface_index_count = __Sf_59, .fn_signature_keys = __Sf_60, .source_c_name_ids = __Sf_61, .source_sum_field_name_ids = __Sf_62, .encoded_type_suffix_cache = __Sf_63, .generic_type_name_index_cache = __Sf_64, .generic_parameter_type_names = __Sf_65, .generic_parameter_type_index_count = __Sf_66, .generic_enum_index_count = __Sf_67, .generic_type_indexes_ready = __Sf_68, .generic_alias_index_concrete_count = __Sf_69, .generic_alias_index_authority_count = __Sf_70, .type_alias_suffixes = __Sf_71, .static_method_names = __Sf_72, .static_method_names_ready = __Sf_73, .type_alias_short_index = __Sf_74, .local_decl_nodes_by_name = __Sf_75, .fn_decl_offsets_by_file = __Sf_76, .fresh_error_fns = __Sf_77, .if_expr_nodes_by_file = __Sf_78, .struct_field_decl_metas_cache = __Sf_79, .comptime_field_metas_cache = __Sf_80, .comptime_reflected_for_roles = __Sf_81, .comptime_reflected_for_ready = __Sf_82, .call_param_types_decl_cache = __Sf_84, .call_param_types_decl_shared = __Sf_85, .call_param_types_decl_index = __Sf_87, .call_param_types_index_ready = __Sf_88, .call_param_types_prepared = __Sf_89, .fixed_array_borrow_params = __Sf_90, .iface_header_borrow_params = __Sf_91, .call_provenance_borrow_params = __Sf_92, .comptime_reflected_params = __Sf_93, .used_struct_operator_fns = __Sf_94, .generic_specialization_args = __Sf_96, .generic_specialization_args_parent = __Sf_98, .interface_var_concrete_types = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .interface_boxed_skip_nodes = __Sf_99, .interface_boxed_types = __Sf_101, .interface_boxed_types_done = __Sf_102, .interface_boxed_types_frozen = __Sf_103, .interface_type_pattern_names = __Iv_104, .interface_type_pattern_names_ready = t->interface_type_pattern_names_ready, .interface_impl_indexes = t->interface_impl_indexes, .interface_impl_spec_count = t->interface_impl_spec_count, .ierror_none_type_id = t->ierror_none_type_id, .sum_eq_types = map__clone(&t->sum_eq_types), .sum_eq_synthesized = map__clone(&t->sum_eq_synthesized), .auto_str_types = map__clone(&t->auto_str_types), .auto_str_synthesized = map__clone(&t->auto_str_synthesized), .auto_str_helper_module = t->auto_str_helper_module, .auto_str_synthesis_type = t->auto_str_synthesis_type, .default_clone_types = map__clone(&t->default_clone_types), .default_clone_synthesized = map__clone(&t->default_clone_synthesized), .used_fns = map__clone(&used_fns), .mut_param_values = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .pointer_value_lvalues = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .pointer_value_rvalues = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .fixed_array_value_rvalues = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .orm_initialized_fields = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .sql_tracking_disabled = t->sql_tracking_disabled, .sql_query_data_aliases = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .invalidated_smartcasts = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .smartcast_invalidation_event_ids = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .smartcast_reestablishment_event_ids = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .escaping_amp_ptrs = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .escaping_amp_sources = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .escape_decl_depths = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .escaping_fixed_array_view_sources = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .outer_scope_stored_sources = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .heaped_amp_locals = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .local_closure_cleanup_decls = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .local_closure_cleanup_values = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .local_closure_cleanup_assigns = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .local_closure_field_cleanups = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .exclusive_closure_return_fns = t->exclusive_closure_return_fns, .exclusive_closure_returns_done = t->exclusive_closure_returns_done, .owned_capture_closure_return_fns = t->owned_capture_closure_return_fns, .mut_fixed_array_capture_sources = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .generic_fn_specs_in_progress = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .generic_fn_spec_nodes = (transform__GenericFnSpecNodeMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .meta_retained_specializations = t->meta_retained_specializations, .specialization_decl_nodes_by_name = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .pending_generic_fn_spec_keys = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .generic_receiver_methods_by_name = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .generic_call_spec_cache = new_map(sizeof(__v_int), sizeof(transform__GenericCallSpec), __internal_symbol_mi(w)), .generic_call_spec_settled = V_NULL, .generic_call_spec_misses = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .monomorph_error_seen = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .skip_generics = t->skip_generics, .no_checked_numeric_infix = t->no_checked_numeric_infix, .building_v = t->building_v, .max_generic_instances = t->max_generic_instances, .generic_instantiation_limit_reported = t->generic_instantiation_limit_reported, .memo_node_types = t->memo_node_types, .stringify_depth_cap = t->stringify_depth_cap, .struct_autostr_recurse_types = t->struct_autostr_recurse_types, .has_spawn_expr = t->has_spawn_expr, .base_write_intercept = t->base_write_intercept, .defer_oor_writes = t->defer_oor_writes, .shared_base_nodes = t->shared_base_nodes, .shared_base_children = t->shared_base_children, .scoped_base_nodes = t->scoped_base_nodes, .scope_parallel_workers = t->scope_parallel_workers, .fast_escape_precheck = t->fast_escape_precheck, .ordinary_escape_precheck = t->ordinary_escape_precheck, .inplace_child_rewrites = t->inplace_child_rewrites, .inplace_fn_child_rewrites = t->inplace_fn_child_rewrites, .inplace_assign_rewrites = t->inplace_assign_rewrites, .inplace_simple_rewrites = t->inplace_simple_rewrites, .inplace_lvalue_rewrites = t->inplace_lvalue_rewrites, .inplace_block_expr_rewrites = t->inplace_block_expr_rewrites, .inplace_decl_assign_rewrites = t->inplace_decl_assign_rewrites, .inplace_scalar_prefixes = t->inplace_scalar_prefixes, .lean_struct_init_fields = t->lean_struct_init_fields, .inplace_struct_fields = t->inplace_struct_fields, .memo_call_param_type_names = t->memo_call_param_type_names, .memo_semantic_type_names = t->memo_semantic_type_names, .prefix_param_scan = t->prefix_param_scan, .preserve_inplace_expr_types = t->preserve_inplace_expr_types, .retain_worker_results = t->retain_worker_results, .stage_scope = t->stage_scope, .scoped_monomorphize = t->scoped_monomorphize, .node_context_read_only = t->node_context_read_only, .signature_maps_shared = true, .signature_maps_changed = false, .signature_keys_borrowed = true, .struct_maps_shared = true, .enum_unqualified_index = V_NULL, .var_type_texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .var_type_cache = V_NULL, .expected_expr_node = -1, .map_entry_lvalue_node = -1, .map_address_node = -1, .inplace_assoc_node_id = -1, .self_update_assoc_node_id = -1, .shared_map_reads_stmt = -1, .alias_cache = V_NULL, .sum_cache = V_NULL, .module_type_cache = V_NULL, .enum_selector_cache = V_NULL, .struct_guess_cache = V_NULL, .generic_unresolved_cache = V_NULL, .spec_args_misses = V_NULL, .generic_spec_decode_cache = V_NULL, .struct_field_type_cache = V_NULL, .variant_short_name_cache = V_NULL, .selector_type_cache = V_NULL, .resolved_call_return_cache = V_NULL, .fn_return_name_cache = V_NULL, .variant_match_cache = V_NULL, .alias_target_cache = V_NULL, .noreturn_names = V_NULL, .resolved_call_decl_cache = V_NULL, .call_qualified_name_cache = V_NULL, .interface_type_cache = V_NULL, .alias_equivalent_names_cache = V_NULL, .enum_expected_cache = V_NULL, .type_alias_name_cache = V_NULL, .raw_return_alias_cache = V_NULL, .interface_box_param_cache = V_NULL, .alias_receiver_method_cache = V_NULL, .receiver_method_cache = V_NULL, .promote_text_cache = V_NULL, .used_fn_name_cache = V_NULL, .call_variadic_cache = V_NULL, .str_alias_cache = V_NULL, .qname_scratch = V_NULL, .file_import_cache = V_NULL, .cur_fn_decl_idx = -1, .comptime_index_parent = V_NULL, .comptime_attribute_schema_state = V_NULL, .call_param_types_recent = V_NULL, .borrow_param_mentions = V_NULL, .used_fns_parent = V_NULL, .used_fns_root = V_NULL, .used_names = V_NULL, .used_fns_helper_snapshot = V_NULL, .late_scan_gate = V_NULL, .append_elem_interface_cache = V_NULL, .generic_decl_name_tails_count = -1, .specialization_node_start = -1, .specialization_profile = V_NULL, .source_work = V_NULL, .generic_spec_scan_node = -1, .node_module_map_nodes = -1, .call_scoped_iface_arg = flat__empty_node, .box_type_text_cache = V_NULL, .box_scan_parents = V_NULL, .item_range_lo = -1, .item_range_hi = -1, .node_type_memo = V_NULL, .generated_str_results = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .call_borrowed_fields = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .fn_ret_types_log = array_new(sizeof(string), 0, 0), .tc_signature_names_log = array_new(sizeof(string), 0, 0), .generated_capture_contexts = array_new(sizeof(string), 0, 0), .listed_borrow_candidates = array_new(sizeof(transform__BorrowCandidate), 0, 0), .listed_borrow_decl_items = array_new(sizeof(transform__BorrowDeclItem), 0, 0), .unresolved_borrow_decls = array_new(sizeof(transform__BorrowDeclItem), 0, 0), .cur_file = _s37, .cur_module = _s37, .cur_fn_name = _s37, .fn_literal_owner = _s37, .cur_fn_source_file = _s37, .cur_fn_source_module = _s37, .cur_fn_variadic_param = _s37, .var_types = array_new(sizeof(transform__VarTypeBinding), 0, 0), .comptime_scalar_locals = new_map(sizeof(string), sizeof(transform__ComptimeStringScalar), __internal_symbol_ms()), .comptime_array_locals = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .cur_stmt_list = __new_array_noscan(0, 0, sizeof(i32)), .var_type_indices = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .refined_node_types = new_map(sizeof(__v_int), sizeof(u32), __internal_symbol_mi(w)), .fn_value_locals = new_map(sizeof(string), sizeof(string), __internal_symbol_ms()), .fixed_array_param_values = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .mut_value_ident_nodes = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .ordering_snapshot_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .assert_drops = __new_array_noscan(0, 0, sizeof(i32)), .addr_lvalue_pointer_locals = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .sql_array_it_name = _s37, .bound_method_arrays = new_map(sizeof(string), sizeof(transform__BoundMethodArrayInfo), __internal_symbol_ms()), .pending_stmts = __new_array_noscan(0, 0, sizeof(i32)), .partial_field_copies = array_new(sizeof(transform__PartialFieldCopy), 0, 0), .smartcast_stack = array_new(sizeof(transform__SmartcastContext), 0, 0), .generic_typeof_smartcasts = array_new(sizeof(transform__SmartcastContext), 0, 0), .monomorph_errors = array_new(sizeof(string), 0, 0), .discarded_aggregate_spawns = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .map_lookup_defaults = new_map(sizeof(string), sizeof(transform__MapLookupDefault), __internal_symbol_ms()), .fn_entry_decls = __new_array_noscan(0, 0, sizeof(i32)), .inplace_assoc_target = _s37, .shared_map_read_locks = new_map(sizeof(__v_int), sizeof(i32), __internal_symbol_mi(w)), .shared_map_read_ids = __new_array_noscan(0, 0, sizeof(__v_int)), .err_drop_stmts = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .comptime_method_metas_cache = new_map(sizeof(u64), sizeof(map), __internal_symbol_mi(8)), .comptime_method_decls = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .comptime_raw_attribute_nodes = new_map(sizeof(__v_int), sizeof(__v_int), __internal_symbol_mi(w)), .comptime_method_index_module = _s37, .comptime_method_index_file = _s37, .comptime_decl_first_by_name = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .comptime_decl_first_by_local = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .comptime_decl_modules = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .comptime_index_parent_module = _s37, .comptime_index_parent_file = _s37, .comptime_method_line_offsets = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .packed_variadic_tail_types = new_map(sizeof(__v_int), sizeof(u32), __internal_symbol_mi(w)), .call_param_types_decl_misses = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .definite_retain_cache = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .frame_address_uses = (transform__FrameAddressUses){.body_ids = __new_array_noscan(0, 0, sizeof(i32)), .other = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms())}, .sum_eq_helper_module = _s37, .default_clone_expansion_stack = __new_array_noscan(0, 0, sizeof(u32)), .interface_boxed_types_late = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .interface_boxed_impl_processed = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .alias_receiver_added_names = array_new(sizeof(string), 0, 0), .static_method_added_names = array_new(sizeof(string), 0, 0), .var_type_undo_log = array_new(sizeof(transform__VarTypeUndo), 0, 0), .late_scan_tail_memo = array_new(sizeof(transform__LateScanTailMemo), 0, 0), .generic_decl_name_tails = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .generic_static_method_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .active_generic_params = array_new(sizeof(string), 0, 0), .cloning_comptime_for_vars = array_new(sizeof(string), 0, 0), .ignored_comptime_for_nodes = __new_array_noscan(0, 0, sizeof(bool)), .ignored_comptime_for_log = __new_array_noscan(0, 0, sizeof(__v_int)), .escape_fixed_array_nominal_cache = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .escaping_interface_box_locals = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .active_specialization_args = (flat__TypeTextList){.ids = __new_array_noscan(0, 0, sizeof(u32))}, .active_specialization_main_types = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .specialization_main_type_closures = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8)), .generic_specialization_args_log = array_new(sizeof(transform__SpecializationArgsKey), 0, 0), .library_bodies = (transform__LibraryBodies){.keep_all = _s37, .receivers = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .methods = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .harmless = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .program_specs = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .request_file = _s37}, .monomorph_cache_specs = (transform__GenericFnSpecCacheSpecMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .monomorph_signature_types = array_new(sizeof(transform__MonomorphSignatureType), 0, 0), .monomorph_signature_spec_keys = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .generic_clone_children = __new_array_noscan(0, 0, sizeof(i32)), .node_context_stack = __new_array_noscan(0, 0, sizeof(i32)), .pending_generic_fn_specs = array_new(sizeof(transform__PendingGenericFnSpec), 0, 0), .generic_fn_decls_cache = new_map(sizeof(string), sizeof(transform__GenericFnDecl), __internal_symbol_ms()), .generic_fn_call_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .generic_struct_specs_cache = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .generic_sum_specs_cache = new_map(sizeof(u32), sizeof(transform__GenericSpecContext), __internal_symbol_mi(4)), .parallel_monomorph_scan_nodes = __new_array_noscan(0, 0, sizeof(__v_int)), .fn_scan_costs = __new_array_noscan(0, 0, sizeof(i32)), .fn_escape_scan_flags = __new_array_noscan(0, 0, sizeof(u8)), .literal_fn_decls = __new_array_noscan(0, 0, sizeof(__v_int)), .parallel_monomorph_struct_specs = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .parallel_monomorph_sum_specs = new_map(sizeof(u32), sizeof(transform__GenericSpecContext), __internal_symbol_mi(4)), .stringify_stack = __new_array_noscan(0, 0, sizeof(u32)), .str_expansion_memo = new_map(sizeof(u64), sizeof(__v_int), __internal_symbol_mi(8)), .handed_back_items = array_new(sizeof(transform__FnWorkItem), 0, 0), .node_module_map_cache = __new_array_noscan(0, 0, sizeof(u16)), .node_file_map_cache = __new_array_noscan(0, 0, sizeof(u16)), .node_context_texts = array_new(sizeof(string), 0, 0), .node_context_text_ids = new_map(sizeof(string), sizeof(u16), __internal_symbol_ms()), .appended_decls = __new_array_noscan(0, 0, sizeof(__v_int)), .used_fns_log = array_new(sizeof(string), 0, 0), .transformed_fns = __new_array_noscan(0, 0, sizeof(bool)), .lowered_fn_bodies = __new_array_noscan(0, 0, sizeof(bool)), .match_lowered_fns = __new_array_noscan(0, 0, sizeof(bool)), .mono_pass_state = (transform__MonomorphPassState){.ignored_nodes = __new_array_noscan(0, 0, sizeof(bool)), .emitted = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .generic_call_sites = array_new(sizeof(transform__GenericCallSite), 0, 0), .recorded_call_sites = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .generic_refresh_call_parents = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .generic_refresh_alias_calls = __new_array_noscan(0, 0, sizeof(__v_int))}, .match_holders = __new_array_noscan(0, 0, sizeof(bool)), .ignored_state = (transform__IgnoredNodesState){.nodes = __new_array_noscan(0, 0, sizeof(bool)), .scan_module = _s37, .by_spelling = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms())}, .deferred_base_writes = array_new(sizeof(transform__DeferredBaseWrite), 0, 0), .inplace_child_log = __new_array_noscan(0, 0, sizeof(transform__InplaceChildRewrite)), .prescan_scopes = array_new(sizeof(void*), 0, 0), .scoped_owned_base_nodes = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .scoped_owned_base_log = __new_array_noscan(0, 0, sizeof(i32)), .clone_base_write_log = __new_array_noscan(0, 0, sizeof(i32)), .scoped_promoted_texts = new_map(sizeof(string), sizeof(string), __internal_symbol_ms()), .retained_worker_regions = array_new(sizeof(transform__ScopedTransformRegion), 0, 0), .monomorph_worker_scopes = array_new(sizeof(void*), 0, 0), .alloc_warnings = array_new(sizeof(transform__AllocWarning), 0, 0), .unevaluated_comptime_ifs = __new_array_noscan(0, 0, sizeof(transform__UnevaluatedComptimeIf)), .mut_optional_call_writebacks = __new_array_noscan(0, 0, sizeof(i32)), .grow_owned_decls = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .grow_owned_returns = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w))};
 }
 
 transform__Transformer* transform__Transformer__fork_scan_worker(transform__Transformer* t, types__TypeChecker* wtc) {
@@ -467977,6 +468089,7 @@ void* transform__Transformer__fork_shared_pieces(transform__Transformer* t, Arra
 			types__TypeChecker* wtc = types__TypeChecker__fork_for_parallel_transform(t->tc, view);
 			transform__Transformer* ww = transform__Transformer__fork_worker_accumulator(t, view, wtc);
 			ww->defer_oor_writes = false;
+			ww->global_temp_counter = (*(__v_int*)array_get(a->node_starts, idx));
 			((*(transform__SharedChunkArgs*)array_get(*pieces, idx))).worker = (void*)(ww);
 			sync__Channel__push(a->queue, &(__v_int[]){idx});
 		}
@@ -468095,6 +468208,7 @@ transform__Transformer* transform__Transformer__fork_worker_with_caches(transfor
 	w->scoped_base_log_active = false;
 	w->scoped_promoted_texts = new_map(sizeof(string), sizeof(string), __internal_symbol_ms());
 	w->transformed_fns = __new_array_noscan(0, 0, sizeof(bool));
+	w->global_temp_counter = t->global_temp_counter;
 	w->temp_counter = 0;
 	w->cur_file = _s37;
 	w->cur_module = _s37;
@@ -476866,6 +476980,12 @@ u32 transform__Transformer__infer_decl_type(transform__Transformer* t, flat__Nod
 				return target_id;
 			}
 		}
+		if (rhs->kind == flat__NodeKind__map_init) {
+			u32 written = transform__Transformer__written_type_name(t, rhs_id, flat__Node__source_value_id(*rhs));
+			if (written != flat__Node__source_value_id(*rhs)) {
+				return written;
+			}
+		}
 	}
 	if (!isnil((void*)(t->tc)) && (node->children_count > 0)) {
 		__Vo_types__Typeptr __Ig_8 = types__TypeChecker__expr_type_reference(t->tc, transform__Transformer__first_child(t, node));
@@ -484060,6 +484180,26 @@ __Vo_i32 transform__Transformer__lift_lambda_expr_for_fn_param(transform__Transf
 	return (__Vo_i32){.ok = true};
 }
 
+i32 transform__Transformer__lift_struct_default(transform__Transformer* t, i32 id, flat__Node node, u32 field_type) {
+	string old_tc_file = t->tc->cur_file;
+	string old_tc_module = t->tc->cur_module;
+	t->tc->cur_file = t->cur_file;
+	t->tc->cur_module = t->cur_module;
+	Array old_params = array__clone(&t->active_generic_params);
+	transform__Transformer__clear_node_type_memo(t);
+	t->active_generic_params = array_new(	sizeof(string), 0, 0);
+	i32 value = transform__Transformer__clone_generic_node(t, id, __new_array_noscan(0, 0, sizeof(u32)));
+	u32 return_type = transform__Transformer__unshared_type_id(t, field_type);
+	i32 body = transform__Transformer__add_unary(t, value, (flat__Node){.kind = flat__NodeKind__return_stmt, .pos = node.pos, .value = _s37, .op = flat__Op__none});
+	i32 literal = transform__Transformer__add_unary(t, body, (flat__Node){.kind = flat__NodeKind__fn_literal, .typ = return_type, .pos = node.pos, .value = _s37, .op = flat__Op__none});
+	string name = (flat__FlatAst__node(t->a, transform__Transformer__lift_fn_literal(t, literal, transform__Transformer__node_value(t, literal))))->value;
+	transform__Transformer__clear_node_type_memo(t);
+	t->active_generic_params = old_params;
+	t->tc->cur_file = old_tc_file;
+	t->tc->cur_module = old_tc_module;
+	return transform__Transformer__make_call_typed(t, name, __new_array_noscan(0, 0, sizeof(i32)), transform__Transformer__lock_default_type(t, return_type));
+}
+
 u32 transform__Transformer__lifted_mut_optional_param_slot_type(transform__Transformer* t, flat__Node param, u32 value_type) {
 	if (!param.is_mut || (param.op == flat__Op__amp) || (value_type == param.typ) || !transform__has_shape(value_type, 16384)) {
 		return param.typ;
@@ -484180,8 +484320,8 @@ __Vo_transform__LocalBindingFlags transform__Transformer__local_binding_flags_be
 	__v_int cursor = (__v_int)(before);
 	bool found_fn_scope = false;
 	{
-		__v_int __discard_11266420260042425778_891016_891017 = 0;
-		for (; __discard_11266420260042425778_891016_891017 < t->a->nodes.len; __discard_11266420260042425778_891016_891017++) {
+		__v_int __discard_11266420260042425778_891833_891834 = 0;
+		for (; __discard_11266420260042425778_891833_891834 < t->a->nodes.len; __discard_11266420260042425778_891833_891834++) {
 			__v_int parent_id = transform__Transformer__source_parent_id(t, cursor);
 			if (parent_id < 0) {
 				break;
@@ -485610,87 +485750,98 @@ u32 transform__Transformer__lock_colliding_main_generic_type_text(transform__Tra
 	if ((shape & 1) != 0) {
 		return clean;
 	}
+	if (t->locking_default_types) {
+		u32 __Mk_14 = clean;
+		void* __Mp_15 = map__get_check(&t->default_type_locks, &__Mk_14);
+		u32 __Mv_16 = {0};
+		if (__Mp_15 != V_NULL) {
+			__Mv_16 = *(u32*)(__Mp_15);
+		} else {
+			__Mv_16 = clean;
+		}
+		return __Mv_16;
+	}
 	u32 main_name = transform__qualified_type(transform__generic_main_module_id, clean);
-	int __Il_12 = flat__source_type_query(clean);
-	if (((__Il_12 & 128) != 0) && transform__Transformer__module_declares_generic_param(t, module_name, clean)) {
-		u32 __Mk_13 = clean;
-		void* __Mp_14 = map__get_check(&t->structs, &__Mk_13);
-		if (__Mp_14 != V_NULL) {
-			transform__StructInfo info = *(transform__StructInfo*)(__Mp_14);
+	int __Il_17 = flat__source_type_query(clean);
+	if (((__Il_17 & 128) != 0) && transform__Transformer__module_declares_generic_param(t, module_name, clean)) {
+		u32 __Mk_18 = clean;
+		void* __Mp_19 = map__get_check(&t->structs, &__Mk_18);
+		if (__Mp_19 != V_NULL) {
+			transform__StructInfo info = *(transform__StructInfo*)(__Mp_19);
 			if (string__eq(info.module, _s37) || string__eq(info.module, _s230)) {
 				return main_name;
 			}
 		}
 	}
 	u32 qualified = transform__type_in_module(module_name, clean);
-	u32 __Mk_15 = clean;
-	bool __map_zero_16 = false;
-	if (*(bool*)(map__get(&t->active_specialization_main_types, &__Mk_15, &__map_zero_16))) {
+	u32 __Mk_20 = clean;
+	bool __map_zero_21 = false;
+	if (*(bool*)(map__get(&t->active_specialization_main_types, &__Mk_20, &__map_zero_21))) {
 		bool alias_target_needs_lock = false;
 		if (!isnil((void*)(t->tc))) {
-			__Vo_u32 __Ig_17 = flat__SourceTypeBindings__type_id(&t->tc->type_aliases, clean);
-			if (__Ig_17.ok) {
-				u32 target = __Ig_17.value;
+			__Vo_u32 __Ig_22 = flat__SourceTypeBindings__type_id(&t->tc->type_aliases, clean);
+			if (__Ig_22.ok) {
+				u32 target = __Ig_22.value;
 				alias_target_needs_lock = (target != clean) && (transform__Transformer__lock_colliding_main_generic_type_text(t, target, module_name) != target);
 			}
 		}
-		u32 __Mk_18 = qualified;
-		if (map__exists(&t->structs, &__Mk_18) || flat__SourceTypeListBindings__contains(&t->sum_types, qualified) || ({u32 __Mk_19 = qualified;
-		map__exists(&t->enum_types, &__Mk_19);}) || (!isnil((void*)(t->tc)) && ({u32 __Mk_20 = qualified;
-		(map__exists(&t->tc->struct_generic_params, &__Mk_20) || ({u32 __Mk_21 = qualified;
-		map__exists(&t->tc->sum_generic_params, &__Mk_21);}));})) || transform__Transformer__type_short_name_has_non_main_owner(t, clean) || alias_target_needs_lock) {
+		u32 __Mk_23 = qualified;
+		if (map__exists(&t->structs, &__Mk_23) || flat__SourceTypeListBindings__contains(&t->sum_types, qualified) || ({u32 __Mk_24 = qualified;
+		map__exists(&t->enum_types, &__Mk_24);}) || (!isnil((void*)(t->tc)) && ({u32 __Mk_25 = qualified;
+		(map__exists(&t->tc->struct_generic_params, &__Mk_25) || ({u32 __Mk_26 = qualified;
+		map__exists(&t->tc->sum_generic_params, &__Mk_26);}));})) || transform__Transformer__type_short_name_has_non_main_owner(t, clean) || alias_target_needs_lock) {
 			return main_name;
 		}
 	}
 	if (transform__Transformer__main_alias_needs_lock_id(t, clean, module_name)) {
 		return main_name;
 	}
-	u32 __Mk_22 = clean;
-	if (!(map__exists(&t->structs, &__Mk_22) || flat__SourceTypeListBindings__contains(&t->sum_types, clean) || ({u32 __Mk_23 = clean;
-	map__exists(&t->enum_types, &__Mk_23);}))) {
+	u32 __Mk_27 = clean;
+	if (!(map__exists(&t->structs, &__Mk_27) || flat__SourceTypeListBindings__contains(&t->sum_types, clean) || ({u32 __Mk_28 = clean;
+	map__exists(&t->enum_types, &__Mk_28);}))) {
 		return clean;
 	}
-	u32 __Mk_24 = clean;
-	void* __Mp_25 = map__get_check(&t->structs, &__Mk_24);
-	if (__Mp_25 != V_NULL) {
-		transform__StructInfo info = *(transform__StructInfo*)(__Mp_25);
+	u32 __Mk_29 = clean;
+	void* __Mp_30 = map__get_check(&t->structs, &__Mk_29);
+	if (__Mp_30 != V_NULL) {
+		transform__StructInfo info = *(transform__StructInfo*)(__Mp_30);
 		if (string__eq(info.module, _s37) || string__eq(info.module, _s230)) {
-			if (!isnil((void*)(t->tc)) && ({u32 __Mk_26 = clean;
-			map__exists(&t->tc->struct_generic_params, &__Mk_26);}) && ({u32 __Mk_27 = qualified;
-			map__exists(&t->tc->struct_generic_params, &__Mk_27);})) {
+			if (!isnil((void*)(t->tc)) && ({u32 __Mk_31 = clean;
+			map__exists(&t->tc->struct_generic_params, &__Mk_31);}) && ({u32 __Mk_32 = qualified;
+			map__exists(&t->tc->struct_generic_params, &__Mk_32);})) {
 				return clean;
 			}
-			u32 __Mk_28 = qualified;
-			if (map__exists(&t->structs, &__Mk_28) || flat__SourceTypeListBindings__contains(&t->sum_types, qualified) || ({u32 __Mk_29 = qualified;
-			map__exists(&t->enum_types, &__Mk_29);}) || transform__Transformer__type_short_name_has_non_main_owner(t, clean)) {
+			u32 __Mk_33 = qualified;
+			if (map__exists(&t->structs, &__Mk_33) || flat__SourceTypeListBindings__contains(&t->sum_types, qualified) || ({u32 __Mk_34 = qualified;
+			map__exists(&t->enum_types, &__Mk_34);}) || transform__Transformer__type_short_name_has_non_main_owner(t, clean)) {
 				return main_name;
 			}
 			return clean;
 		}
 	}
-	if (!isnil((void*)(t->tc)) && ({u32 __Mk_30 = clean;
-	map__exists(&t->structs, &__Mk_30);})) {
-		u32 __Mk_33 = clean;
-		void* __Mp_34 = map__get_check(&t->tc->struct_modules, &__Mk_33);
-		string __Mv_35 = {0};
-		if (__Mp_34 != V_NULL) {
-			__Mv_35 = *(string*)(__Mp_34);
+	if (!isnil((void*)(t->tc)) && ({u32 __Mk_35 = clean;
+	map__exists(&t->structs, &__Mk_35);})) {
+		u32 __Mk_38 = clean;
+		void* __Mp_39 = map__get_check(&t->tc->struct_modules, &__Mk_38);
+		string __Mv_40 = {0};
+		if (__Mp_39 != V_NULL) {
+			__Mv_40 = *(string*)(__Mp_39);
 		} else {
-			__Mv_35 = _s37;
+			__Mv_40 = _s37;
 		}
-		string decl_module = __Mv_35;
+		string decl_module = __Mv_40;
 		if (!(string__eq(decl_module, _s37) || string__eq(decl_module, _s230))) {
 			return clean;
 		}
-		if ((decl_module.len == 0) && ({u32 __Mk_36 = clean;
-		map__exists(&t->tc->struct_generic_params, &__Mk_36);}) && ({u32 __Mk_37 = qualified;
-		map__exists(&t->tc->struct_generic_params, &__Mk_37);})) {
+		if ((decl_module.len == 0) && ({u32 __Mk_41 = clean;
+		map__exists(&t->tc->struct_generic_params, &__Mk_41);}) && ({u32 __Mk_42 = qualified;
+		map__exists(&t->tc->struct_generic_params, &__Mk_42);})) {
 			return clean;
 		}
 	}
-	u32 __Mk_38 = qualified;
-	if (map__exists(&t->structs, &__Mk_38) || flat__SourceTypeListBindings__contains(&t->sum_types, qualified) || ({u32 __Mk_39 = qualified;
-	map__exists(&t->enum_types, &__Mk_39);})) {
+	u32 __Mk_43 = qualified;
+	if (map__exists(&t->structs, &__Mk_43) || flat__SourceTypeListBindings__contains(&t->sum_types, qualified) || ({u32 __Mk_44 = qualified;
+	map__exists(&t->enum_types, &__Mk_44);})) {
 		return main_name;
 	}
 	return clean;
@@ -485812,6 +485963,16 @@ u32 transform__Transformer__lock_colliding_main_substitution_type_text(transform
 		return flat__source_type_composition(flat__SourceTypeComposition__generic, parts);
 	}
 	return transform__Transformer__lock_colliding_main_generic_type_text(t, concrete, module_name);
+}
+
+u32 transform__Transformer__lock_default_type(transform__Transformer* t, u32 type_id) {
+	if (type_id == 0) {
+		return 0;
+	}
+	t->locking_default_types = true;
+	u32 locked = transform__Transformer__lock_colliding_main_generic_type_text(t, type_id, _s1302);
+	t->locking_default_types = false;
+	return locked;
 }
 
 multi_return_Array_bool transform__Transformer__logical_call_arg_ids(transform__Transformer* t, flat__Node node) {
@@ -486949,17 +487110,19 @@ i32 transform__Transformer__lower_array_init_to_runtime(transform__Transformer* 
 	if (transform__Transformer__is_fixed_array_type(t, clean_value_id) && !transform__is_array_type(node.typ)) {
 		return id;
 	}
-	u32 __Iv_0 = {0};
+	transform__Transformer* __order_snapshot_0 = t;
+	i32 __order_snapshot_1 = id;
+	u32 __Iv_2 = {0};
 	if (transform__is_array_type(node.typ)) {
-		__Iv_0 = transform__raw_base(node.typ);
+		__Iv_2 = transform__raw_base(node.typ);
 	} else {
 		if (!((elem_value_shape & 2048) != 0) && ((clean_value_shape & 2048) != 0)) {
-			__Iv_0 = transform__raw_base(clean_value_id);
+			__Iv_2 = transform__raw_base(clean_value_id);
 		} else {
-			__Iv_0 = elem_value_id;
+			__Iv_2 = elem_value_id;
 		}
 	}
-	u32 elem_type = (__Iv_0);
+	u32 elem_type = transform__Transformer__written_type_name(__order_snapshot_0, __order_snapshot_1, (__Iv_2));
 	i32 len_expr = transform__Transformer__make_int_literal(t, 0);
 	i32 cap_expr = transform__Transformer__make_int_literal(t, 0);
 	i32 init_expr = flat__empty_node;
@@ -487014,14 +487177,14 @@ i32 transform__Transformer__lower_array_init_to_runtime(transform__Transformer* 
 		} else if ((clean_elem_shape & 4096) != 0) {
 			init_expr = transform__Transformer__zero_value_for_type(t, clean_elem_type_id);
 		} else {
-			__Vo_i32 __Ig_1 = transform__Transformer__make_struct_runtime_default_value(t, clean_elem_type_id);
-			if (__Ig_1.ok) {
-				i32 default_value = __Ig_1.value;
+			__Vo_i32 __Ig_3 = transform__Transformer__make_struct_runtime_default_value(t, clean_elem_type_id);
+			if (__Ig_3.ok) {
+				i32 default_value = __Ig_3.value;
 				init_expr = default_value;
 			} else {
-				__Vo_i32 __Ig_2 = transform__Transformer__enum_nonzero_default_value(t, clean_elem_type_id);
-				if (__Ig_2.ok) {
-					i32 default_value = __Ig_2.value;
+				__Vo_i32 __Ig_4 = transform__Transformer__enum_nonzero_default_value(t, clean_elem_type_id);
+				if (__Ig_4.ok) {
+					i32 default_value = __Ig_4.value;
 					init_expr = default_value;
 				} else {
 					return new_call;
@@ -487035,8 +487198,8 @@ i32 transform__Transformer__lower_array_init_to_runtime(transform__Transformer* 
 	}
 	string tmp_name = transform__Transformer__new_temp(t, _s19168);
 	string idx_name = transform__Transformer__new_temp(t, _s19169);
-	i32 __Av_3 = transform__Transformer__make_decl_assign_typed(t, tmp_name, new_call, transform__array_of(elem_type));
-	_v_ap(i32, (&t->pending_stmts), (__Av_3));
+	i32 __Av_5 = transform__Transformer__make_decl_assign_typed(t, tmp_name, new_call, transform__array_of(elem_type));
+	_v_ap(i32, (&t->pending_stmts), (__Av_5));
 	i32 init_idx = transform__Transformer__make_decl_assign_typed(t, idx_name, transform__Transformer__make_int_literal(t, 0), flat__source_type_int);
 	i32 cond = transform__Transformer__make_infix(t, flat__Op__lt, transform__Transformer__make_ident(t, idx_name), transform__Transformer__make_named_selector(t, tmp_name, _s4100, flat__source_type_int));
 	i32 post = transform__Transformer__make_increment(t, idx_name);
@@ -487058,18 +487221,18 @@ i32 transform__Transformer__lower_array_init_to_runtime(transform__Transformer* 
 	if (((clean_elem_type_shape & 2048) != 0) && !transform__Transformer__array_init_has_independent_row(t, init_expr_id, init_expr)) {
 		if (!transform__Transformer__expr_can_take_address(t, assign_value)) {
 			string value_name = transform__Transformer__new_temp(t, _s19170);
-			i32 __Av_4 = transform__Transformer__make_decl_assign_typed(t, value_name, assign_value, clean_elem_type);
-			_v_ap(i32, (&loop_body), (__Av_4));
+			i32 __Av_6 = transform__Transformer__make_decl_assign_typed(t, value_name, assign_value, clean_elem_type);
+			_v_ap(i32, (&loop_body), (__Av_6));
 			assign_value = transform__Transformer__make_ident(t, value_name);
 		}
 		assign_value = transform__Transformer__make_array_clone_value(t, assign_value, clean_elem_type);
 	}
-	i32 __Av_5 = transform__Transformer__make_assign(t, elem_lhs, assign_value);
-	_v_ap(i32, (&loop_body), (__Av_5));
+	i32 __Av_7 = transform__Transformer__make_assign(t, elem_lhs, assign_value);
+	_v_ap(i32, (&loop_body), (__Av_7));
 	i32 for_id = transform__Transformer__make_for_stmt(t, init_idx, cond, post, loop_body, node);
 	flat__Node__set_skip_ownership_drops(&(*(flat__Node*)array_get(t->a->nodes, for_id)), true);
-	i32 __Av_6 = for_id;
-	_v_ap(i32, (&t->pending_stmts), (__Av_6));
+	i32 __Av_8 = for_id;
+	_v_ap(i32, (&t->pending_stmts), (__Av_8));
 	i32 result = transform__Transformer__make_ident(t, tmp_name);
 	transform__Transformer__annotate(t, result, transform__array_of(elem_type));
 	return result;
@@ -492701,6 +492864,23 @@ __Vo_i32 transform__Transformer__lower_string_count_call(transform__Transformer*
 	return (__Vo_i32){.ok = true};
 }
 
+i32 transform__Transformer__lower_struct_default(transform__Transformer* t, i32 id, u32 field_type, u32 enum_type, u32 sum_type, string user_module) {
+	flat__Node node = transform__Transformer__node_value(t, id);
+	if (transform__Transformer__default_needs_scope(t, t->cur_module, user_module)) {
+		bool is_literal = (node.kind == flat__NodeKind__int_literal) || (node.kind == flat__NodeKind__float_literal) || (node.kind == flat__NodeKind__bool_literal) || (node.kind == flat__NodeKind__char_literal) || (node.kind == flat__NodeKind__string_literal);
+		if (!is_literal || !types__is_builtin_type_name_id(field_type)) {
+			return transform__Transformer__lift_struct_default(t, id, node, field_type);
+		}
+	}
+	if ((node.kind == flat__NodeKind__enum_val) && (enum_type != 0)) {
+		return transform__Transformer__transform_enum_shorthand(t, id, node, enum_type);
+	}
+	if (sum_type != 0) {
+		return transform__Transformer__wrap_sum_value(t, id, sum_type);
+	}
+	return transform__Transformer__transform_expr_for_type(t, id, field_type);
+}
+
 __Vo_i32 transform__Transformer__lower_struct_str(transform__Transformer* t, i32 expr, u32 struct_type_id) {
 	__Vo_transform__StructInfo __Oo_0 = transform__Transformer__lookup_struct_info(t, struct_type_id);
 	transform__StructInfo __Ov_1 = {0};
@@ -494553,8 +494733,8 @@ __Vo_i32 transform__Transformer__make_fixed_array_elementwise_eq_expr_with_seen(
 i32 transform__Transformer__make_fixed_array_empty_literal(transform__Transformer* t, u32 fixed_type_id, __v_int len, u32 elem_type_id) {
 	Array values = __new_array_noscan(0, len, sizeof(i32));
 	{
-		__v_int __discard_9019058235052677425_53141_53142 = 0;
-		for (; __discard_9019058235052677425_53141_53142 < len; __discard_9019058235052677425_53141_53142++) {
+		__v_int __discard_9019058235052677425_53596_53597 = 0;
+		for (; __discard_9019058235052677425_53596_53597 < len; __discard_9019058235052677425_53596_53597++) {
 			i32 __Av_0 = transform__Transformer__fixed_array_empty_elem_value(t, elem_type_id);
 			_v_ap(i32, (&values), (__Av_0));
 		}
@@ -496855,23 +497035,28 @@ __Vo_i32 transform__Transformer__make_struct_runtime_default_value_guarded(trans
 	bool needs_literal = false;
 	string old_module = t->cur_module;
 	string old_file = t->cur_file;
+	string __Iv_7 = {0};
 	if (info.module.len > 0) {
-		t->cur_module = info.module;
+		__Iv_7 = info.module;
+	} else {
+		__Iv_7 = _s230;
 	}
+	t->cur_module = __Iv_7;
 	__Vo_i32 _t2;
 	{
-		__v_int __Fi_7 = 0;
-		for (; __Fi_7 < info.fields.len; __Fi_7++) {
-			transform__FieldInfo field = (*((transform__FieldInfo*)((info.fields).data) + (__Fi_7)));
+		__v_int __Fi_8 = 0;
+		for (; __Fi_8 < info.fields.len; __Fi_8++) {
+			transform__FieldInfo field = (*((transform__FieldInfo*)((info.fields).data) + (__Fi_8)));
 			t->cur_file = old_file;
-			__Vo_u32 __Oo_8 = transform__Transformer__lookup_struct_field_type(t, struct_type_id, field.name);
-			u32 __Ov_9 = {0};
-			if (__Oo_8.ok) {
-				__Ov_9 = __Oo_8.value;
+			__Vo_u32 __Oo_9 = transform__Transformer__lookup_struct_field_type(t, struct_type_id, field.name);
+			u32 __Ov_10 = {0};
+			if (__Oo_9.ok) {
+				__Ov_10 = __Oo_9.value;
 			} else {
-				__Ov_9 = ((u32)((field.typ != 0 ? field.typ : field.raw_typ)));
+				__Ov_10 = ((u32)((field.typ != 0 ? field.typ : field.raw_typ)));
 			}
-			u32 field_type = __Ov_9;
+			u32 declared_type = __Ov_10;
+			u32 field_type = transform__Transformer__default_field_type(t, declared_type, info.module, old_module);
 			int field_type_shape = flat__source_type_shape(field_type);
 			u32 clean_type = transform__Transformer__normalize_type_alias(t, field_type);
 			int clean_type_shape = flat__source_type_shape(clean_type);
@@ -496884,42 +497069,40 @@ __Vo_i32 transform__Transformer__make_struct_runtime_default_value_guarded(trans
 			if (field.default_expr >= 0) {
 				i32 default_id = transform__Transformer__specialize_struct_default_expr(t, normalized_type, field.default_expr);
 				flat__Node default_node = transform__Transformer__node_value(t, default_id);
-				__v_int __Mk_10 = default_node.pos.id;
-				void* __Mp_11 = map__get_check(&t->a->source_files, &__Mk_10);
-				if (__Mp_11 != V_NULL) {
-					token__File* source_file = *(token__File**)(__Mp_11);
+				__v_int __Mk_11 = default_node.pos.id;
+				void* __Mp_12 = map__get_check(&t->a->source_files, &__Mk_11);
+				if (__Mp_12 != V_NULL) {
+					token__File* source_file = *(token__File**)(__Mp_12);
 					t->cur_file = source_file->name;
 				}
-				u32 enum_field_type = transform__Transformer__enum_type_name_for_expected(t, field_type, info.module);
-				u32 sum_field_type = transform__Transformer__struct_field_sum_type(t, field_type, info.module);
-				i32 __Iv_12 = {0};
-				if ((default_node.kind == flat__NodeKind__enum_val) && (enum_field_type != 0)) {
-					__Iv_12 = transform__Transformer__transform_enum_shorthand(t, default_id, default_node, enum_field_type);
-				} else {
-					if (sum_field_type != 0) {
-						__Iv_12 = transform__Transformer__wrap_sum_value(t, default_id, sum_field_type);
-					} else {
-						__Iv_12 = transform__Transformer__transform_expr_for_type(t, default_id, field_type);
-					}
-				}
-				value = __Iv_12;
+				u32 enum_field_type = transform__Transformer__enum_type_name_for_expected(t, declared_type, info.module);
+				u32 sum_field_type = transform__Transformer__struct_field_sum_type(t, declared_type, info.module);
+				value = transform__Transformer__lower_struct_default(t, default_id, declared_type, enum_field_type, sum_field_type, old_module);
 			} else if (((clean_type_shape & 4096) != 0) || ((clean_type_shape & 2048) != 0)) {
 				value = transform__Transformer__zero_value_for_type(t, clean_type);
 			} else if (transform__Transformer__fixed_array_needs_runtime_default(t, clean_type) || transform__Transformer__type_has_enum_default(t, clean_type)) {
 				needs_literal = true;
 				continue;
 			} else {
-				__Vo_i32 __Ig_13 = transform__Transformer__make_struct_runtime_default_value_guarded(t, clean_type, visited);
-				if (__Ig_13.ok) {
-					i32 nested = __Ig_13.value;
-					value = nested;
+				string decl_module = t->cur_module;
+				if (transform__Transformer__default_needs_scope(t, info.module, old_module)) {
+					t->cur_module = old_module;
 				}
+				__Vo_i32 __Oo_13 = transform__Transformer__make_struct_runtime_default_value_guarded(t, clean_type, visited);
+				i32 __Ov_14 = {0};
+				if (__Oo_13.ok) {
+					__Ov_14 = __Oo_13.value;
+				} else {
+					__Ov_14 = flat__empty_node;
+				}
+				value = __Ov_14;
+				t->cur_module = decl_module;
 			}
 			if (value < 0) {
 				continue;
 			}
-			i32 __Av_14 = transform__Transformer__add_unary(t, value, (flat__Node){.kind = flat__NodeKind__field_init, .value = field.name, .typ = field_type, .op = flat__Op__none});
-			_v_ap(i32, (&field_ids), (__Av_14));
+			i32 __Av_15 = transform__Transformer__add_unary(t, value, (flat__Node){.kind = flat__NodeKind__field_init, .value = field.name, .typ = field_type, .op = flat__Op__none});
+			_v_ap(i32, (&field_ids), (__Av_15));
 		}
 	}
 	if ((field_ids.len == 0) && !needs_literal) {
@@ -500010,7 +500193,7 @@ __Vo_i32 transform__Transformer__match_branch_multi_return_expr(transform__Trans
 	} else {
 		return (__Vo_i32){.ok = false};
 	}
-	Array __discard_11266420260042425778_870620_870621 = __Ov_1;
+	Array __discard_11266420260042425778_871437_871438 = __Ov_1;
 	return (__Vo_i32){.ok = true, .value = expr_id};
 	return (__Vo_i32){.ok = true};
 }
@@ -500466,8 +500649,8 @@ Array transform__Transformer__match_holding_fns(transform__Transformer* t) {
 			__v_int cursor = idx;
 			__v_int __Il_1 = (__v_int)(((__v_uint)(			1)) << (16));
 			{
-				__v_int __discard_11266420260042425778_1257670_1257671 = 0;
-				for (; __discard_11266420260042425778_1257670_1257671 < __Il_1; __discard_11266420260042425778_1257670_1257671++) {
+				__v_int __discard_11266420260042425778_1263088_1263089 = 0;
+				for (; __discard_11266420260042425778_1263088_1263089 < __Il_1; __discard_11266420260042425778_1263088_1263089++) {
 					cursor = (__v_int)((*((i32*)((t->source_parent_ids).data) + (cursor))));
 					if ((cursor < 0) || (cursor >= covered)) {
 						break;
@@ -501440,24 +501623,28 @@ i32 transform__Transformer__materialize_promoted_struct_default(transform__Trans
 	transform__StructInfo info = __Ov_1;
 	string old_module = t->cur_module;
 	string old_file = t->cur_file;
+	string __Iv_2 = {0};
 	if (info.module.len > 0) {
-		t->cur_module = info.module;
+		__Iv_2 = info.module;
+	} else {
+		__Iv_2 = _s230;
 	}
-	__v_int __Mk_2 = (transform__Transformer__node_value(t, default_id)).pos.id;
-	void* __Mp_3 = map__get_check(&t->a->source_files, &__Mk_2);
-	if (__Mp_3 != V_NULL) {
-		token__File* source_file = *(token__File**)(__Mp_3);
+	t->cur_module = __Iv_2;
+	__v_int __Mk_3 = (transform__Transformer__node_value(t, default_id)).pos.id;
+	void* __Mp_4 = map__get_check(&t->a->source_files, &__Mk_3);
+	if (__Mp_4 != V_NULL) {
+		token__File* source_file = *(token__File**)(__Mp_4);
 		t->cur_file = source_file->name;
 		if (!isnil((void*)(t->tc))) {
-			string __Mk_6 = t->cur_file;
-			void* __Mp_7 = map__get_check(&t->tc->file_modules, &__Mk_6);
-			string __Mv_8 = {0};
-			if (__Mp_7 != V_NULL) {
-				__Mv_8 = *(string*)(__Mp_7);
+			string __Mk_7 = t->cur_file;
+			void* __Mp_8 = map__get_check(&t->tc->file_modules, &__Mk_7);
+			string __Mv_9 = {0};
+			if (__Mp_8 != V_NULL) {
+				__Mv_9 = *(string*)(__Mp_8);
 			} else {
-				__Mv_8 = t->cur_module;
+				__Mv_9 = t->cur_module;
 			}
-			t->cur_module = __Mv_8;
+			t->cur_module = __Mv_9;
 		}
 	}
 	i32 decl_value = transform__Transformer__clone_promoted_default_in_decl_scope(t, default_id, t->cur_module, t->cur_file);
@@ -501465,8 +501652,8 @@ i32 transform__Transformer__materialize_promoted_struct_default(transform__Trans
 	t->cur_module = old_module;
 	t->cur_file = old_file;
 	string tmp_name = transform__Transformer__new_temp(t, _s19912);
-	i32 __Av_9 = transform__Transformer__make_decl_assign_typed(t, tmp_name, default_value, struct_type_id);
-	_v_ap(i32, (&t->pending_stmts), (__Av_9));
+	i32 __Av_10 = transform__Transformer__make_decl_assign_typed(t, tmp_name, default_value, struct_type_id);
+	_v_ap(i32, (&t->pending_stmts), (__Av_10));
 	{
 		__v_int i = 0;
 		for (; i < init.children_count; i++) {
@@ -501474,32 +501661,32 @@ i32 transform__Transformer__materialize_promoted_struct_default(transform__Trans
 			if (!transform__is_field_init(field)) {
 				continue;
 			}
-			string __Iv_10 = {0};
+			string __Iv_11 = {0};
 			if (field->value.len > 0) {
-				__Iv_10 = field->value;
+				__Iv_11 = field->value;
 			} else {
 				if (i < info.fields.len) {
-					__Iv_10 = ((*(transform__FieldInfo*)array_get(info.fields, i))).name;
+					__Iv_11 = ((*(transform__FieldInfo*)array_get(info.fields, i))).name;
 				} else {
-					__Iv_10 = _s37;
+					__Iv_11 = _s37;
 				}
 			}
-			string field_name = __Iv_10;
+			string field_name = __Iv_11;
 			if (field_name.len == 0) {
 				continue;
 			}
-			__Vo_u32 __Oo_11 = transform__Transformer__lookup_struct_field_type(t, struct_type_id, field_name);
-			u32 __Ov_12 = {0};
-			if (__Oo_11.ok) {
-				__Ov_12 = __Oo_11.value;
+			__Vo_u32 __Oo_12 = transform__Transformer__lookup_struct_field_type(t, struct_type_id, field_name);
+			u32 __Ov_13 = {0};
+			if (__Oo_12.ok) {
+				__Ov_13 = __Oo_12.value;
 			} else {
-				__Ov_12 = field->typ;
+				__Ov_13 = field->typ;
 			}
-			u32 field_type = __Ov_12;
+			u32 field_type = __Ov_13;
 			i32 value = transform__Transformer__first_child(t, field);
 			i32 selector = transform__Transformer__make_named_selector(t, tmp_name, field_name, field_type);
-			i32 __Av_13 = transform__Transformer__make_assign(t, selector, value);
-			_v_ap(i32, (&t->pending_stmts), (__Av_13));
+			i32 __Av_14 = transform__Transformer__make_assign(t, selector, value);
+			_v_ap(i32, (&t->pending_stmts), (__Av_14));
 		}
 	}
 	return transform__Transformer__make_ident_typed(t, tmp_name, struct_type_id);
@@ -501882,32 +502069,36 @@ transform__PromotedStructDefaultMerge transform__Transformer__merge_promoted_str
 	Array missing_defaults = __new_array_noscan(0, 0, sizeof(i32));
 	string old_module = t->cur_module;
 	string old_file = t->cur_file;
+	string __Iv_5 = {0};
 	if (info.module.len > 0) {
-		t->cur_module = info.module;
+		__Iv_5 = info.module;
+	} else {
+		__Iv_5 = _s230;
 	}
+	t->cur_module = __Iv_5;
 	{
 		__v_int i = 0;
 		for (; i < default_init.children_count; i++) {
 			i32 field_id = transform__Transformer__child(t, &default_init, i);
 			flat__Node field = transform__Transformer__node_value(t, field_id);
-			string __Iv_5 = {0};
+			string __Iv_6 = {0};
 			if (field.value.len > 0) {
-				__Iv_5 = field.value;
+				__Iv_6 = field.value;
 			} else {
 				if (i < info.fields.len) {
-					__Iv_5 = ((*(transform__FieldInfo*)array_get(info.fields, i))).name;
+					__Iv_6 = ((*(transform__FieldInfo*)array_get(info.fields, i))).name;
 				} else {
-					__Iv_5 = _s37;
+					__Iv_6 = _s37;
 				}
 			}
-			string field_name = __Iv_5;
+			string field_name = __Iv_6;
 			if (field_name.len == 0) {
 				continue;
 			}
-			string __Mk_6 = field_name;
-			void* __Mp_7 = map__get_check(&provided, &__Mk_6);
-			if (__Mp_7 != V_NULL) {
-				i32 provided_id = *(i32*)(__Mp_7);
+			string __Mk_7 = field_name;
+			void* __Mp_8 = map__get_check(&provided, &__Mk_7);
+			if (__Mp_8 != V_NULL) {
+				i32 provided_id = *(i32*)(__Mp_8);
 				flat__Node provided_field = transform__Transformer__node_value(t, provided_id);
 				if (transform__is_field_init(&field) && transform__is_field_init(&provided_field)) {
 					i32 default_value_id = transform__Transformer__first_child(t, &field);
@@ -501915,77 +502106,77 @@ transform__PromotedStructDefaultMerge transform__Transformer__merge_promoted_str
 					flat__Node default_value = transform__Transformer__node_value(t, default_value_id);
 					flat__Node provided_value = transform__Transformer__node_value(t, provided_value_id);
 					if ((default_value.kind == flat__NodeKind__struct_init) && (provided_value.kind == flat__NodeKind__struct_init)) {
-						__Vo_u32 __Oo_8 = transform__Transformer__lookup_struct_field_type(t, struct_type_id, field_name);
-						u32 __Ov_9 = {0};
-						if (__Oo_8.ok) {
-							__Ov_9 = __Oo_8.value;
+						__Vo_u32 __Oo_9 = transform__Transformer__lookup_struct_field_type(t, struct_type_id, field_name);
+						u32 __Ov_10 = {0};
+						if (__Oo_9.ok) {
+							__Ov_10 = __Oo_9.value;
 						} else {
-							__Ov_9 = field.typ;
+							__Ov_10 = field.typ;
 						}
-						u32 field_type = __Ov_9;
+						u32 field_type = __Ov_10;
 						u32 child_type = transform__Transformer__trim_pointer_type(t, transform__Transformer__normalize_type_alias(t, field_type));
 						transform__PromotedStructDefaultMerge merged_child = transform__Transformer__merge_promoted_struct_default(t, provided_value_id, default_value_id, child_type);
 						__v_int child_start = t->a->children.len;
-						i32 __Av_10 = merged_child.init;
-						_v_ap(i32, (&t->a->children), (__Av_10));
-						string __Mk_11 = field_name;
-						flat__FlatAst* __order_snapshot_13 = t->a;
-						flat__Op __Sf_14 = provided_field.op;
-						__v_int __Sf_15 = child_start;
-						token__Pos __Sf_16 = provided_field.pos;
-						string __Sf_17 = field_name;
-						i32 __Mv_12 = flat__FlatAst__add_node(__order_snapshot_13, (flat__Node){.kind = flat__NodeKind__field_init, .op = __Sf_14, .children_start = __Sf_15, .children_count = 1, .pos = __Sf_16, .value = __Sf_17, .typ = ((u32)((provided_field.typ != 0 ? provided_field.typ : field_type)))});
-						map__set(&merged_provided, &__Mk_11, &__Mv_12);
+						i32 __Av_11 = merged_child.init;
+						_v_ap(i32, (&t->a->children), (__Av_11));
+						string __Mk_12 = field_name;
+						flat__FlatAst* __order_snapshot_14 = t->a;
+						flat__Op __Sf_15 = provided_field.op;
+						__v_int __Sf_16 = child_start;
+						token__Pos __Sf_17 = provided_field.pos;
+						string __Sf_18 = field_name;
+						i32 __Mv_13 = flat__FlatAst__add_node(__order_snapshot_14, (flat__Node){.kind = flat__NodeKind__field_init, .op = __Sf_15, .children_start = __Sf_16, .children_count = 1, .pos = __Sf_17, .value = __Sf_18, .typ = ((u32)((provided_field.typ != 0 ? provided_field.typ : field_type)))});
+						map__set(&merged_provided, &__Mk_12, &__Mv_13);
 					}
 				}
 				continue;
 			}
 			i32 missing_id = field_id;
 			if (transform__is_field_init(&field)) {
-				__Vo_u32 __Oo_18 = transform__Transformer__lookup_struct_field_type(t, struct_type_id, field_name);
-				u32 __Ov_19 = {0};
-				if (__Oo_18.ok) {
-					__Ov_19 = __Oo_18.value;
+				__Vo_u32 __Oo_19 = transform__Transformer__lookup_struct_field_type(t, struct_type_id, field_name);
+				u32 __Ov_20 = {0};
+				if (__Oo_19.ok) {
+					__Ov_20 = __Oo_19.value;
 				} else {
-					__Ov_19 = field.typ;
+					__Ov_20 = field.typ;
 				}
-				u32 field_type_id = __Ov_19;
+				u32 field_type_id = __Ov_20;
 				i32 default_value_id = transform__Transformer__first_child(t, &field);
-				__v_int __Mk_20 = field.pos.id;
-				void* __Mp_21 = map__get_check(&t->a->source_files, &__Mk_20);
-				if (__Mp_21 != V_NULL) {
-					token__File* source_file = *(token__File**)(__Mp_21);
+				__v_int __Mk_21 = field.pos.id;
+				void* __Mp_22 = map__get_check(&t->a->source_files, &__Mk_21);
+				if (__Mp_22 != V_NULL) {
+					token__File* source_file = *(token__File**)(__Mp_22);
 					t->cur_file = source_file->name;
 				}
 				i32 decl_value_id = transform__Transformer__clone_promoted_default_in_decl_scope(t, default_value_id, info.module, t->cur_file);
 				flat__Node default_value = transform__Transformer__node_value(t, decl_value_id);
 				u32 enum_field_type = transform__Transformer__enum_type_name_for_expected(t, field_type_id, info.module);
-				i32 __Iv_22 = {0};
+				i32 __Iv_23 = {0};
 				if ((default_value.kind == flat__NodeKind__enum_val) && (enum_field_type != 0)) {
-					__Iv_22 = transform__Transformer__transform_enum_shorthand(t, decl_value_id, default_value, enum_field_type);
+					__Iv_23 = transform__Transformer__transform_enum_shorthand(t, decl_value_id, default_value, enum_field_type);
 				} else {
 					if (transform__Transformer__is_sum_type_name(t, field_type_id)) {
-						__Iv_22 = transform__Transformer__wrap_sum_value(t, decl_value_id, field_type_id);
+						__Iv_23 = transform__Transformer__wrap_sum_value(t, decl_value_id, field_type_id);
 					} else {
-						__Iv_22 = transform__Transformer__transform_expr_for_type(t, decl_value_id, field_type_id);
+						__Iv_23 = transform__Transformer__transform_expr_for_type(t, decl_value_id, field_type_id);
 					}
 				}
-				i32 new_value = __Iv_22;
+				i32 new_value = __Iv_23;
 				__v_int field_start = t->a->children.len;
-				i32 __Av_23 = new_value;
-				_v_ap(i32, (&t->a->children), (__Av_23));
-				flat__FlatAst* __order_snapshot_24 = t->a;
-				flat__Op __Sf_25 = field.op;
-				__v_int __Sf_26 = field_start;
-				token__Pos __Sf_27 = field.pos;
-				string __Sf_28 = field_name;
-				missing_id = flat__FlatAst__add_node(__order_snapshot_24, (flat__Node){.kind = flat__NodeKind__field_init, .op = __Sf_25, .children_start = __Sf_26, .children_count = 1, .pos = __Sf_27, .value = __Sf_28, .typ = ((u32)((field.typ != 0 ? field.typ : field_type_id)))});
+				i32 __Av_24 = new_value;
+				_v_ap(i32, (&t->a->children), (__Av_24));
+				flat__FlatAst* __order_snapshot_25 = t->a;
+				flat__Op __Sf_26 = field.op;
+				__v_int __Sf_27 = field_start;
+				token__Pos __Sf_28 = field.pos;
+				string __Sf_29 = field_name;
+				missing_id = flat__FlatAst__add_node(__order_snapshot_25, (flat__Node){.kind = flat__NodeKind__field_init, .op = __Sf_26, .children_start = __Sf_27, .children_count = 1, .pos = __Sf_28, .value = __Sf_29, .typ = ((u32)((field.typ != 0 ? field.typ : field_type_id)))});
 			}
-			i32 __Av_29 = missing_id;
-			_v_ap(i32, (&missing_defaults), (__Av_29));
-			string __Mk_30 = field_name;
-			i32 __Mv_31 = missing_id;
-			map__set(&provided, &__Mk_30, &__Mv_31);
+			i32 __Av_30 = missing_id;
+			_v_ap(i32, (&missing_defaults), (__Av_30));
+			string __Mk_31 = field_name;
+			i32 __Mv_32 = missing_id;
+			map__set(&provided, &__Mk_31, &__Mv_32);
 		}
 	}
 	t->cur_module = old_module;
@@ -502000,27 +502191,27 @@ transform__PromotedStructDefaultMerge transform__Transformer__merge_promoted_str
 		for (; i < init.children_count; i++) {
 			i32 field_id = transform__Transformer__child(t, &init, i);
 			flat__Node field = transform__Transformer__node_value(t, field_id);
-			string __Iv_32 = {0};
+			string __Iv_33 = {0};
 			if (field.value.len > 0) {
-				__Iv_32 = field.value;
+				__Iv_33 = field.value;
 			} else {
 				if (i < info.fields.len) {
-					__Iv_32 = ((*(transform__FieldInfo*)array_get(info.fields, i))).name;
+					__Iv_33 = ((*(transform__FieldInfo*)array_get(info.fields, i))).name;
 				} else {
-					__Iv_32 = _s37;
+					__Iv_33 = _s37;
 				}
 			}
-			string field_name = __Iv_32;
-			string __Mk_35 = field_name;
-			void* __Mp_36 = map__get_check(&merged_provided, &__Mk_35);
-			i32 __Mv_37 = {0};
-			if (__Mp_36 != V_NULL) {
-				__Mv_37 = *(i32*)(__Mp_36);
+			string field_name = __Iv_33;
+			string __Mk_36 = field_name;
+			void* __Mp_37 = map__get_check(&merged_provided, &__Mk_36);
+			i32 __Mv_38 = {0};
+			if (__Mp_37 != V_NULL) {
+				__Mv_38 = *(i32*)(__Mp_37);
 			} else {
-				__Mv_37 = field_id;
+				__Mv_38 = field_id;
 			}
-			i32 __Av_38 = (__Mv_37);
-			_v_ap(i32, (&t->a->children), (__Av_38));
+			i32 __Av_39 = (__Mv_38);
+			_v_ap(i32, (&t->a->children), (__Av_39));
 		}
 	}
 	return (transform__PromotedStructDefaultMerge){.init = transform__Transformer__rebuild_expr(t, init, flat__NodeKind__struct_init, init.typ, start, missing_defaults.len + init.children_count)};
@@ -504081,7 +504272,7 @@ __Vo_i32 transform__Transformer__multi_if_branch_multi_return_expr(transform__Tr
 	} else {
 		return (__Vo_i32){.ok = false};
 	}
-	Array __discard_11266420260042425778_876353_876354 = __Ov_1;
+	Array __discard_11266420260042425778_877170_877171 = __Ov_1;
 	return (__Vo_i32){.ok = true, .value = expr_id};
 	return (__Vo_i32){.ok = true};
 }
@@ -508503,8 +508694,8 @@ __Vo_i32 transform__Transformer__owned_reference_for_type(transform__Transformer
 	i32 value = transform__Transformer__transform_expr_for_type(t, id, source);
 	u32 storage_type = source;
 	{
-		__v_int __discard_9019058235052677425_35197_35198 = source_depth;
-		for (; __discard_9019058235052677425_35197_35198 < target_depth; __discard_9019058235052677425_35197_35198++) {
+		__v_int __discard_9019058235052677425_35377_35378 = source_depth;
+		for (; __discard_9019058235052677425_35377_35378 < target_depth; __discard_9019058235052677425_35377_35378++) {
 			value = transform__Transformer__heap_value(t, value, storage_type);
 			storage_type = transform__pointer_to(storage_type);
 		}
@@ -510106,6 +510297,7 @@ void transform__Transformer__prepare(transform__Transformer* t) {
 	transform__Transformer__prepare_runtime_type_indexes(t);
 	transform__Transformer__rebuild_struct_short_name_index(t);
 	transform__Transformer__rebuild_non_main_type_short_names(t);
+	transform__Transformer__collect_default_type_locks(t);
 	if (!t->defer_pre_scan_indexes) {
 		transform__Transformer__collect_multi_return_fn_ret_types(t);
 	}
@@ -510993,11 +511185,11 @@ void transform__Transformer__prepare_with_pre_scans(transform__Transformer* t) {
 		transform__Transformer__prepare(t);
 		return;
 	}
-	transform__Transformer* w = (transform__Transformer*)memdup(&(transform__Transformer){.a = t->a, .tc = t->tc, .skip_generics = t->skip_generics, .building_v = t->building_v, .scope_parallel_workers = t->scope_parallel_workers, .const_suffixes = new_map(sizeof(string), sizeof(string), __internal_symbol_ms()), .const_array_fixed_storage_cache = new_map(sizeof(string), sizeof(i8), __internal_symbol_ms()), .const_selector_filter = V_NULL, .enum_selector_filter = V_NULL, .enum_unqualified_index = V_NULL, .var_type_texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .var_type_cache = V_NULL, .expected_expr_node = -1, .map_entry_lvalue_node = -1, .map_address_node = -1, .inplace_assoc_node_id = -1, .self_update_assoc_node_id = -1, .shared_map_reads_stmt = -1, .alias_cache = V_NULL, .sum_cache = V_NULL, .module_type_cache = V_NULL, .enum_selector_cache = V_NULL, .struct_guess_cache = V_NULL, .generic_unresolved_cache = V_NULL, .spec_args_misses = V_NULL, .generic_spec_decode_cache = V_NULL, .struct_field_type_cache = V_NULL, .variant_short_name_cache = V_NULL, .selector_type_cache = V_NULL, .resolved_call_return_cache = V_NULL, .fn_return_name_cache = V_NULL, .variant_match_cache = V_NULL, .alias_target_cache = V_NULL, .noreturn_names = V_NULL, .resolved_call_decl_cache = V_NULL, .call_qualified_name_cache = V_NULL, .interface_type_cache = V_NULL, .alias_equivalent_names_cache = V_NULL, .enum_expected_cache = V_NULL, .type_alias_name_cache = V_NULL, .raw_return_alias_cache = V_NULL, .interface_box_param_cache = V_NULL, .alias_receiver_method_cache = V_NULL, .receiver_method_cache = V_NULL, .promote_text_cache = V_NULL, .used_fn_name_cache = V_NULL, .call_variadic_cache = V_NULL, .str_alias_cache = V_NULL, .qname_scratch = V_NULL, .file_import_cache = V_NULL, .file_import_name_filter = V_NULL, .generic_type_name_index_cache = (transform__GenericTypeNameIndexCache*)memdup(&(transform__GenericTypeNameIndexCache){.struct_count = -1, .struct_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .struct_short_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4))}, sizeof(transform__GenericTypeNameIndexCache)), .encoded_type_suffix_cache = V_NULL, .type_alias_short_index = V_NULL, .cur_fn_decl_idx = -1, .comptime_index_parent = V_NULL, .comptime_attribute_schema_state = V_NULL, .call_param_types_recent = V_NULL, .borrow_param_mentions = V_NULL, .used_fns_parent = V_NULL, .used_fns_root = V_NULL, .used_names = V_NULL, .used_fns_helper_snapshot = V_NULL, .alias_receiver_fns_signatures = -1, .late_scan_gate = V_NULL, .append_elem_interface_cache = V_NULL, .generic_decl_name_tails_count = -1, .specialization_node_start = -1, .generic_specialization_args_parent = V_NULL, .specialization_profile = V_NULL, .source_work = V_NULL, .generic_call_spec_settled = V_NULL, .stringify_depth_cap = transform__max_stringify_nesting_depth, .generic_spec_scan_node = -1, .node_module_map_nodes = -1, .call_scoped_iface_arg = flat__empty_node, .box_type_text_cache = V_NULL, .box_scan_parents = V_NULL, .shared_base_nodes = -1, .shared_base_children = -1, .item_range_lo = -1, .item_range_hi = -1, .node_type_memo = V_NULL, .scoped_base_nodes = -1, .max_generic_instances = 4096, .live_metadata = V_NULL, .generated_str_results = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .call_borrowed_fields = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .structs = new_map(sizeof(u32), sizeof(transform__StructInfo), __internal_symbol_mi(4)), .embedded_fields = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .struct_short_name_index = (flat__SourceTypeBindings){.ids = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4))}, .non_main_type_short_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .unique_fields = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .alias_methods = new_map(sizeof(u32), sizeof(map), __internal_symbol_mi(4)), .alias_method_candidates = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .globals = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .global_qualified_names = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .sum_types = (flat__SourceTypeListBindings){.ids = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4))}, .sum_variant_parents = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .sum_variant_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .sum_variant_fields = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .qualified_types = (flat__SourceTypeBindings){.ids = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4))}, .fn_ret_types = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .fn_ret_types_by_module = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .fn_ret_types_log = array_new(sizeof(string), 0, 0), .tc_signature_names_log = array_new(sizeof(string), 0, 0), .generated_capture_contexts = array_new(sizeof(string), 0, 0), .multi_return_fn_ret_types = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .receiver_method_suffix_index = new_map(sizeof(string), sizeof(string), __internal_symbol_ms()), .declared_fn_name_counts = new_map(sizeof(string), sizeof(u8), __internal_symbol_ms()), .variadic_suffix_index = new_map(sizeof(string), sizeof(i8), __internal_symbol_ms()), .source_parent_ids = __new_array_noscan(0, 0, sizeof(i32)), .shared_local_decl_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .shared_field_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .listed_borrow_candidates = array_new(sizeof(transform__BorrowCandidate), 0, 0), .listed_borrow_decl_items = array_new(sizeof(transform__BorrowDeclItem), 0, 0), .unresolved_borrow_decls = array_new(sizeof(transform__BorrowDeclItem), 0, 0), .enum_types = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .enum_explicit_first_values = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .enum_backing_types = (flat__SourceTypeBindings){.ids = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4))}, .cur_file = _s37, .cur_module = _s37, .cur_fn_name = _s37, .fn_literal_owner = _s37, .cur_fn_source_file = _s37, .cur_fn_source_module = _s37, .cur_fn_variadic_param = _s37, .var_types = array_new(sizeof(transform__VarTypeBinding), 0, 0), .comptime_scalar_locals = new_map(sizeof(string), sizeof(transform__ComptimeStringScalar), __internal_symbol_ms()), .comptime_array_locals = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .cur_stmt_list = __new_array_noscan(0, 0, sizeof(i32)), .var_type_indices = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .refined_node_types = new_map(sizeof(__v_int), sizeof(u32), __internal_symbol_mi(w)), .fn_value_locals = new_map(sizeof(string), sizeof(string), __internal_symbol_ms()), .mut_param_values = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .fixed_array_param_values = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .mut_value_ident_nodes = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .ordering_snapshot_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .assert_drops = __new_array_noscan(0, 0, sizeof(i32)), .pointer_value_lvalues = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .pointer_value_rvalues = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .fixed_array_value_rvalues = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .addr_lvalue_pointer_locals = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .orm_initialized_fields = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .sql_query_data_aliases = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .sql_array_it_name = _s37, .bound_method_arrays = new_map(sizeof(string), sizeof(transform__BoundMethodArrayInfo), __internal_symbol_ms()), .pending_stmts = __new_array_noscan(0, 0, sizeof(i32)), .partial_field_copies = array_new(sizeof(transform__PartialFieldCopy), 0, 0), .smartcast_stack = array_new(sizeof(transform__SmartcastContext), 0, 0), .generic_typeof_smartcasts = array_new(sizeof(transform__SmartcastContext), 0, 0), .invalidated_smartcasts = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .smartcast_invalidation_event_ids = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .smartcast_reestablishment_event_ids = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .monomorph_errors = array_new(sizeof(string), 0, 0), .monomorph_error_seen = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .discarded_aggregate_spawns = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .map_lookup_defaults = new_map(sizeof(string), sizeof(transform__MapLookupDefault), __internal_symbol_ms()), .fn_entry_decls = __new_array_noscan(0, 0, sizeof(i32)), .inplace_assoc_target = _s37, .shared_map_read_locks = new_map(sizeof(__v_int), sizeof(i32), __internal_symbol_mi(w)), .shared_map_read_ids = __new_array_noscan(0, 0, sizeof(__v_int)), .generic_alias_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_exact_alias_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_concrete_type_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_type_authority_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_transform_concrete_type_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_main_struct_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_enum_type_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_checker_struct_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_checker_struct_short_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_checker_sum_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_checker_interface_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .fn_signature_keys = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .source_c_name_ids = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .source_sum_field_name_ids = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .generic_parameter_type_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .type_alias_suffixes = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .static_method_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .local_decl_nodes_by_name = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .fn_decl_offsets_by_file = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .err_drop_stmts = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .fresh_error_fns = new_map(sizeof(i32), sizeof(map), __internal_symbol_mi(4)), .if_expr_nodes_by_file = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .struct_field_decl_metas_cache = new_map(sizeof(u32), sizeof(map), __internal_symbol_mi(4)), .comptime_field_metas_cache = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .comptime_method_metas_cache = new_map(sizeof(u64), sizeof(map), __internal_symbol_mi(8)), .comptime_method_decls = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .comptime_raw_attribute_nodes = new_map(sizeof(__v_int), sizeof(__v_int), __internal_symbol_mi(w)), .comptime_method_index_module = _s37, .comptime_method_index_file = _s37, .comptime_decl_first_by_name = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .comptime_decl_first_by_local = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .comptime_decl_modules = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .comptime_index_parent_module = _s37, .comptime_index_parent_file = _s37, .comptime_method_line_offsets = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .comptime_reflected_for_roles = new_map(sizeof(string), sizeof(u8), __internal_symbol_ms()), .call_param_types_decl_cache = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .packed_variadic_tail_types = new_map(sizeof(__v_int), sizeof(u32), __internal_symbol_mi(w)), .call_param_types_decl_misses = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .call_param_types_decl_index = new_map(sizeof(string), sizeof(transform__FnParamDeclRef), __internal_symbol_ms()), .fixed_array_borrow_params = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .iface_header_borrow_params = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .call_provenance_borrow_params = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .definite_retain_cache = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .frame_address_uses = (transform__FrameAddressUses){.body_ids = __new_array_noscan(0, 0, sizeof(i32)), .other = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms())}, .used_fns = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .comptime_reflected_params = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .sum_eq_types = new_map(sizeof(string), sizeof(transform__SumEqRequest), __internal_symbol_ms()), .sum_eq_synthesized = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .sum_eq_helper_module = _s37, .auto_str_types = new_map(sizeof(u32), sizeof(transform__AutoStrRequest), __internal_symbol_mi(4)), .auto_str_synthesized = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .auto_str_helper_module = _s37, .default_clone_types = new_map(sizeof(u64), sizeof(transform__DefaultCloneRequest), __internal_symbol_mi(8)), .default_clone_synthesized = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .default_clone_expansion_stack = __new_array_noscan(0, 0, sizeof(u32)), .interface_boxed_types = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .interface_boxed_skip_nodes = __new_array_noscan(0, 0, sizeof(bool)), .interface_boxed_types_late = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .interface_boxed_impl_processed = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .interface_type_pattern_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .interface_impl_indexes = new_map(sizeof(u32), sizeof(types__InterfaceImplIndex*), __internal_symbol_mi(4)), .interface_var_concrete_types = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .alias_receiver_fns = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .alias_receiver_added_names = array_new(sizeof(string), 0, 0), .static_method_added_names = array_new(sizeof(string), 0, 0), .var_type_undo_log = array_new(sizeof(transform__VarTypeUndo), 0, 0), .late_scan_tail_memo = array_new(sizeof(transform__LateScanTailMemo), 0, 0), .generic_decl_name_tails = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .generic_static_method_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .used_struct_operator_fns = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .active_generic_params = array_new(sizeof(string), 0, 0), .cloning_comptime_for_vars = array_new(sizeof(string), 0, 0), .ignored_comptime_for_nodes = __new_array_noscan(0, 0, sizeof(bool)), .ignored_comptime_for_log = __new_array_noscan(0, 0, sizeof(__v_int)), .escaping_amp_ptrs = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .escaping_amp_sources = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .escape_decl_depths = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .escaping_fixed_array_view_sources = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .outer_scope_stored_sources = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .escape_fixed_array_nominal_cache = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .heaped_amp_locals = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .escaping_interface_box_locals = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .local_closure_cleanup_decls = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .local_closure_cleanup_values = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .local_closure_cleanup_assigns = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .local_closure_field_cleanups = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .exclusive_closure_return_fns = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .owned_capture_closure_return_fns = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .mut_fixed_array_capture_sources = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .active_specialization_args = (flat__TypeTextList){.ids = __new_array_noscan(0, 0, sizeof(u32))}, .active_specialization_main_types = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .specialization_main_type_closures = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8)), .generic_specialization_args = (transform__SpecializationArgsBindings){.names = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .types = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .type_text_buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8)), .order = array_new(sizeof(transform__SpecializationArgsKey), 0, 0)}, .generic_specialization_args_log = array_new(sizeof(transform__SpecializationArgsKey), 0, 0), .generic_fn_specs_in_progress = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .library_bodies = (transform__LibraryBodies){.keep_all = _s37, .receivers = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .methods = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .harmless = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .program_specs = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .request_file = _s37}, .generic_fn_spec_nodes = (transform__GenericFnSpecNodeMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .meta_retained_specializations = new_map(sizeof(string), sizeof(i32), __internal_symbol_ms()), .monomorph_cache_specs = (transform__GenericFnSpecCacheSpecMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .monomorph_signature_types = array_new(sizeof(transform__MonomorphSignatureType), 0, 0), .monomorph_signature_spec_keys = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .generic_clone_children = __new_array_noscan(0, 0, sizeof(i32)), .node_context_stack = __new_array_noscan(0, 0, sizeof(i32)), .specialization_decl_nodes_by_name = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .pending_generic_fn_specs = array_new(sizeof(transform__PendingGenericFnSpec), 0, 0), .pending_generic_fn_spec_keys = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .generic_fn_decls_cache = new_map(sizeof(string), sizeof(transform__GenericFnDecl), __internal_symbol_ms()), .generic_receiver_methods_by_name = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .generic_fn_call_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .generic_struct_specs_cache = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .generic_sum_specs_cache = new_map(sizeof(u32), sizeof(transform__GenericSpecContext), __internal_symbol_mi(4)), .parallel_monomorph_scan_nodes = __new_array_noscan(0, 0, sizeof(__v_int)), .fn_scan_costs = __new_array_noscan(0, 0, sizeof(i32)), .fn_escape_scan_flags = __new_array_noscan(0, 0, sizeof(u8)), .literal_fn_decls = __new_array_noscan(0, 0, sizeof(__v_int)), .parallel_monomorph_struct_specs = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .parallel_monomorph_sum_specs = new_map(sizeof(u32), sizeof(transform__GenericSpecContext), __internal_symbol_mi(4)), .generic_call_spec_cache = new_map(sizeof(__v_int), sizeof(transform__GenericCallSpec), __internal_symbol_mi(w)), .generic_call_spec_misses = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .stringify_stack = __new_array_noscan(0, 0, sizeof(u32)), .struct_autostr_recurse_types = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .str_expansion_memo = new_map(sizeof(u64), sizeof(__v_int), __internal_symbol_mi(8)), .handed_back_items = array_new(sizeof(transform__FnWorkItem), 0, 0), .node_module_map_cache = __new_array_noscan(0, 0, sizeof(u16)), .node_file_map_cache = __new_array_noscan(0, 0, sizeof(u16)), .node_context_texts = array_new(sizeof(string), 0, 0), .node_context_text_ids = new_map(sizeof(string), sizeof(u16), __internal_symbol_ms()), .appended_decls = __new_array_noscan(0, 0, sizeof(__v_int)), .used_fns_log = array_new(sizeof(string), 0, 0), .transformed_fns = __new_array_noscan(0, 0, sizeof(bool)), .lowered_fn_bodies = __new_array_noscan(0, 0, sizeof(bool)), .match_lowered_fns = __new_array_noscan(0, 0, sizeof(bool)), .mono_pass_state = (transform__MonomorphPassState){.ignored_nodes = __new_array_noscan(0, 0, sizeof(bool)), .emitted = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .generic_call_sites = array_new(sizeof(transform__GenericCallSite), 0, 0), .recorded_call_sites = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .generic_refresh_call_parents = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .generic_refresh_alias_calls = __new_array_noscan(0, 0, sizeof(__v_int))}, .match_holders = __new_array_noscan(0, 0, sizeof(bool)), .ignored_state = (transform__IgnoredNodesState){.nodes = __new_array_noscan(0, 0, sizeof(bool)), .scan_module = _s37, .by_spelling = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms())}, .deferred_base_writes = array_new(sizeof(transform__DeferredBaseWrite), 0, 0), .inplace_child_log = __new_array_noscan(0, 0, sizeof(transform__InplaceChildRewrite)), .prescan_scopes = array_new(sizeof(void*), 0, 0), .scoped_owned_base_nodes = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .scoped_owned_base_log = __new_array_noscan(0, 0, sizeof(i32)), .clone_base_write_log = __new_array_noscan(0, 0, sizeof(i32)), .scoped_promoted_texts = new_map(sizeof(string), sizeof(string), __internal_symbol_ms()), .retained_worker_regions = array_new(sizeof(transform__ScopedTransformRegion), 0, 0), .monomorph_worker_scopes = array_new(sizeof(void*), 0, 0), .alloc_warnings = array_new(sizeof(transform__AllocWarning), 0, 0), .unevaluated_comptime_ifs = __new_array_noscan(0, 0, sizeof(transform__UnevaluatedComptimeIf)), .mut_optional_call_writebacks = __new_array_noscan(0, 0, sizeof(i32)), .grow_owned_decls = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .grow_owned_returns = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w))}, sizeof(transform__Transformer));
+	transform__Transformer* w = (transform__Transformer*)memdup(&(transform__Transformer){.a = t->a, .tc = t->tc, .skip_generics = t->skip_generics, .building_v = t->building_v, .scope_parallel_workers = t->scope_parallel_workers, .const_suffixes = new_map(sizeof(string), sizeof(string), __internal_symbol_ms()), .const_array_fixed_storage_cache = new_map(sizeof(string), sizeof(i8), __internal_symbol_ms()), .const_selector_filter = V_NULL, .enum_selector_filter = V_NULL, .enum_unqualified_index = V_NULL, .var_type_texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .var_type_cache = V_NULL, .expected_expr_node = -1, .map_entry_lvalue_node = -1, .map_address_node = -1, .inplace_assoc_node_id = -1, .self_update_assoc_node_id = -1, .shared_map_reads_stmt = -1, .alias_cache = V_NULL, .sum_cache = V_NULL, .module_type_cache = V_NULL, .enum_selector_cache = V_NULL, .struct_guess_cache = V_NULL, .generic_unresolved_cache = V_NULL, .spec_args_misses = V_NULL, .generic_spec_decode_cache = V_NULL, .struct_field_type_cache = V_NULL, .variant_short_name_cache = V_NULL, .selector_type_cache = V_NULL, .resolved_call_return_cache = V_NULL, .fn_return_name_cache = V_NULL, .variant_match_cache = V_NULL, .alias_target_cache = V_NULL, .noreturn_names = V_NULL, .resolved_call_decl_cache = V_NULL, .call_qualified_name_cache = V_NULL, .interface_type_cache = V_NULL, .alias_equivalent_names_cache = V_NULL, .enum_expected_cache = V_NULL, .type_alias_name_cache = V_NULL, .raw_return_alias_cache = V_NULL, .interface_box_param_cache = V_NULL, .alias_receiver_method_cache = V_NULL, .receiver_method_cache = V_NULL, .promote_text_cache = V_NULL, .used_fn_name_cache = V_NULL, .call_variadic_cache = V_NULL, .str_alias_cache = V_NULL, .qname_scratch = V_NULL, .file_import_cache = V_NULL, .file_import_name_filter = V_NULL, .generic_type_name_index_cache = (transform__GenericTypeNameIndexCache*)memdup(&(transform__GenericTypeNameIndexCache){.struct_count = -1, .struct_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .struct_short_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4))}, sizeof(transform__GenericTypeNameIndexCache)), .encoded_type_suffix_cache = V_NULL, .type_alias_short_index = V_NULL, .cur_fn_decl_idx = -1, .comptime_index_parent = V_NULL, .comptime_attribute_schema_state = V_NULL, .call_param_types_recent = V_NULL, .borrow_param_mentions = V_NULL, .used_fns_parent = V_NULL, .used_fns_root = V_NULL, .used_names = V_NULL, .used_fns_helper_snapshot = V_NULL, .alias_receiver_fns_signatures = -1, .late_scan_gate = V_NULL, .append_elem_interface_cache = V_NULL, .generic_decl_name_tails_count = -1, .specialization_node_start = -1, .generic_specialization_args_parent = V_NULL, .specialization_profile = V_NULL, .source_work = V_NULL, .generic_call_spec_settled = V_NULL, .stringify_depth_cap = transform__max_stringify_nesting_depth, .generic_spec_scan_node = -1, .node_module_map_nodes = -1, .call_scoped_iface_arg = flat__empty_node, .box_type_text_cache = V_NULL, .box_scan_parents = V_NULL, .shared_base_nodes = -1, .shared_base_children = -1, .item_range_lo = -1, .item_range_hi = -1, .node_type_memo = V_NULL, .scoped_base_nodes = -1, .max_generic_instances = 4096, .live_metadata = V_NULL, .generated_str_results = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .call_borrowed_fields = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .structs = new_map(sizeof(u32), sizeof(transform__StructInfo), __internal_symbol_mi(4)), .embedded_fields = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .struct_short_name_index = (flat__SourceTypeBindings){.ids = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4))}, .non_main_type_short_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .default_type_locks = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .unique_fields = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .alias_methods = new_map(sizeof(u32), sizeof(map), __internal_symbol_mi(4)), .alias_method_candidates = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .globals = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .global_qualified_names = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .sum_types = (flat__SourceTypeListBindings){.ids = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4))}, .sum_variant_parents = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .sum_variant_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .sum_variant_fields = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .qualified_types = (flat__SourceTypeBindings){.ids = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4))}, .fn_ret_types = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .fn_ret_types_by_module = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .fn_ret_types_log = array_new(sizeof(string), 0, 0), .tc_signature_names_log = array_new(sizeof(string), 0, 0), .generated_capture_contexts = array_new(sizeof(string), 0, 0), .multi_return_fn_ret_types = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .receiver_method_suffix_index = new_map(sizeof(string), sizeof(string), __internal_symbol_ms()), .declared_fn_name_counts = new_map(sizeof(string), sizeof(u8), __internal_symbol_ms()), .variadic_suffix_index = new_map(sizeof(string), sizeof(i8), __internal_symbol_ms()), .source_parent_ids = __new_array_noscan(0, 0, sizeof(i32)), .shared_local_decl_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .shared_field_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .listed_borrow_candidates = array_new(sizeof(transform__BorrowCandidate), 0, 0), .listed_borrow_decl_items = array_new(sizeof(transform__BorrowDeclItem), 0, 0), .unresolved_borrow_decls = array_new(sizeof(transform__BorrowDeclItem), 0, 0), .enum_types = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .enum_explicit_first_values = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .enum_backing_types = (flat__SourceTypeBindings){.ids = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4))}, .cur_file = _s37, .cur_module = _s37, .cur_fn_name = _s37, .fn_literal_owner = _s37, .cur_fn_source_file = _s37, .cur_fn_source_module = _s37, .cur_fn_variadic_param = _s37, .var_types = array_new(sizeof(transform__VarTypeBinding), 0, 0), .comptime_scalar_locals = new_map(sizeof(string), sizeof(transform__ComptimeStringScalar), __internal_symbol_ms()), .comptime_array_locals = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .cur_stmt_list = __new_array_noscan(0, 0, sizeof(i32)), .var_type_indices = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .refined_node_types = new_map(sizeof(__v_int), sizeof(u32), __internal_symbol_mi(w)), .fn_value_locals = new_map(sizeof(string), sizeof(string), __internal_symbol_ms()), .mut_param_values = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .fixed_array_param_values = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .mut_value_ident_nodes = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .ordering_snapshot_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .assert_drops = __new_array_noscan(0, 0, sizeof(i32)), .pointer_value_lvalues = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .pointer_value_rvalues = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .fixed_array_value_rvalues = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .addr_lvalue_pointer_locals = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .orm_initialized_fields = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .sql_query_data_aliases = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .sql_array_it_name = _s37, .bound_method_arrays = new_map(sizeof(string), sizeof(transform__BoundMethodArrayInfo), __internal_symbol_ms()), .pending_stmts = __new_array_noscan(0, 0, sizeof(i32)), .partial_field_copies = array_new(sizeof(transform__PartialFieldCopy), 0, 0), .smartcast_stack = array_new(sizeof(transform__SmartcastContext), 0, 0), .generic_typeof_smartcasts = array_new(sizeof(transform__SmartcastContext), 0, 0), .invalidated_smartcasts = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .smartcast_invalidation_event_ids = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .smartcast_reestablishment_event_ids = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .monomorph_errors = array_new(sizeof(string), 0, 0), .monomorph_error_seen = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .discarded_aggregate_spawns = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .map_lookup_defaults = new_map(sizeof(string), sizeof(transform__MapLookupDefault), __internal_symbol_ms()), .fn_entry_decls = __new_array_noscan(0, 0, sizeof(i32)), .inplace_assoc_target = _s37, .shared_map_read_locks = new_map(sizeof(__v_int), sizeof(i32), __internal_symbol_mi(w)), .shared_map_read_ids = __new_array_noscan(0, 0, sizeof(__v_int)), .generic_alias_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_exact_alias_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_concrete_type_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_type_authority_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_transform_concrete_type_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_main_struct_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_enum_type_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_checker_struct_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_checker_struct_short_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_checker_sum_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_checker_interface_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .fn_signature_keys = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .source_c_name_ids = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .source_sum_field_name_ids = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .generic_parameter_type_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .type_alias_suffixes = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .static_method_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .local_decl_nodes_by_name = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .fn_decl_offsets_by_file = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .err_drop_stmts = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .fresh_error_fns = new_map(sizeof(i32), sizeof(map), __internal_symbol_mi(4)), .if_expr_nodes_by_file = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .struct_field_decl_metas_cache = new_map(sizeof(u32), sizeof(map), __internal_symbol_mi(4)), .comptime_field_metas_cache = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .comptime_method_metas_cache = new_map(sizeof(u64), sizeof(map), __internal_symbol_mi(8)), .comptime_method_decls = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .comptime_raw_attribute_nodes = new_map(sizeof(__v_int), sizeof(__v_int), __internal_symbol_mi(w)), .comptime_method_index_module = _s37, .comptime_method_index_file = _s37, .comptime_decl_first_by_name = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .comptime_decl_first_by_local = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .comptime_decl_modules = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .comptime_index_parent_module = _s37, .comptime_index_parent_file = _s37, .comptime_method_line_offsets = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .comptime_reflected_for_roles = new_map(sizeof(string), sizeof(u8), __internal_symbol_ms()), .call_param_types_decl_cache = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .packed_variadic_tail_types = new_map(sizeof(__v_int), sizeof(u32), __internal_symbol_mi(w)), .call_param_types_decl_misses = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .call_param_types_decl_index = new_map(sizeof(string), sizeof(transform__FnParamDeclRef), __internal_symbol_ms()), .fixed_array_borrow_params = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .iface_header_borrow_params = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .call_provenance_borrow_params = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .definite_retain_cache = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .frame_address_uses = (transform__FrameAddressUses){.body_ids = __new_array_noscan(0, 0, sizeof(i32)), .other = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms())}, .used_fns = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .comptime_reflected_params = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .sum_eq_types = new_map(sizeof(string), sizeof(transform__SumEqRequest), __internal_symbol_ms()), .sum_eq_synthesized = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .sum_eq_helper_module = _s37, .auto_str_types = new_map(sizeof(u32), sizeof(transform__AutoStrRequest), __internal_symbol_mi(4)), .auto_str_synthesized = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .auto_str_helper_module = _s37, .default_clone_types = new_map(sizeof(u64), sizeof(transform__DefaultCloneRequest), __internal_symbol_mi(8)), .default_clone_synthesized = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .default_clone_expansion_stack = __new_array_noscan(0, 0, sizeof(u32)), .interface_boxed_types = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .interface_boxed_skip_nodes = __new_array_noscan(0, 0, sizeof(bool)), .interface_boxed_types_late = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .interface_boxed_impl_processed = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .interface_type_pattern_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .interface_impl_indexes = new_map(sizeof(u32), sizeof(types__InterfaceImplIndex*), __internal_symbol_mi(4)), .interface_var_concrete_types = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .alias_receiver_fns = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .alias_receiver_added_names = array_new(sizeof(string), 0, 0), .static_method_added_names = array_new(sizeof(string), 0, 0), .var_type_undo_log = array_new(sizeof(transform__VarTypeUndo), 0, 0), .late_scan_tail_memo = array_new(sizeof(transform__LateScanTailMemo), 0, 0), .generic_decl_name_tails = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .generic_static_method_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .used_struct_operator_fns = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .active_generic_params = array_new(sizeof(string), 0, 0), .cloning_comptime_for_vars = array_new(sizeof(string), 0, 0), .ignored_comptime_for_nodes = __new_array_noscan(0, 0, sizeof(bool)), .ignored_comptime_for_log = __new_array_noscan(0, 0, sizeof(__v_int)), .escaping_amp_ptrs = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .escaping_amp_sources = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .escape_decl_depths = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .escaping_fixed_array_view_sources = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .outer_scope_stored_sources = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .escape_fixed_array_nominal_cache = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .heaped_amp_locals = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .escaping_interface_box_locals = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .local_closure_cleanup_decls = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .local_closure_cleanup_values = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .local_closure_cleanup_assigns = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .local_closure_field_cleanups = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .exclusive_closure_return_fns = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .owned_capture_closure_return_fns = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .mut_fixed_array_capture_sources = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .active_specialization_args = (flat__TypeTextList){.ids = __new_array_noscan(0, 0, sizeof(u32))}, .active_specialization_main_types = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .specialization_main_type_closures = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8)), .generic_specialization_args = (transform__SpecializationArgsBindings){.names = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .types = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .type_text_buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8)), .order = array_new(sizeof(transform__SpecializationArgsKey), 0, 0)}, .generic_specialization_args_log = array_new(sizeof(transform__SpecializationArgsKey), 0, 0), .generic_fn_specs_in_progress = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .library_bodies = (transform__LibraryBodies){.keep_all = _s37, .receivers = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .methods = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .harmless = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .program_specs = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .request_file = _s37}, .generic_fn_spec_nodes = (transform__GenericFnSpecNodeMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .meta_retained_specializations = new_map(sizeof(string), sizeof(i32), __internal_symbol_ms()), .monomorph_cache_specs = (transform__GenericFnSpecCacheSpecMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .monomorph_signature_types = array_new(sizeof(transform__MonomorphSignatureType), 0, 0), .monomorph_signature_spec_keys = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .generic_clone_children = __new_array_noscan(0, 0, sizeof(i32)), .node_context_stack = __new_array_noscan(0, 0, sizeof(i32)), .specialization_decl_nodes_by_name = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .pending_generic_fn_specs = array_new(sizeof(transform__PendingGenericFnSpec), 0, 0), .pending_generic_fn_spec_keys = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .generic_fn_decls_cache = new_map(sizeof(string), sizeof(transform__GenericFnDecl), __internal_symbol_ms()), .generic_receiver_methods_by_name = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .generic_fn_call_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .generic_struct_specs_cache = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .generic_sum_specs_cache = new_map(sizeof(u32), sizeof(transform__GenericSpecContext), __internal_symbol_mi(4)), .parallel_monomorph_scan_nodes = __new_array_noscan(0, 0, sizeof(__v_int)), .fn_scan_costs = __new_array_noscan(0, 0, sizeof(i32)), .fn_escape_scan_flags = __new_array_noscan(0, 0, sizeof(u8)), .literal_fn_decls = __new_array_noscan(0, 0, sizeof(__v_int)), .parallel_monomorph_struct_specs = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .parallel_monomorph_sum_specs = new_map(sizeof(u32), sizeof(transform__GenericSpecContext), __internal_symbol_mi(4)), .generic_call_spec_cache = new_map(sizeof(__v_int), sizeof(transform__GenericCallSpec), __internal_symbol_mi(w)), .generic_call_spec_misses = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .stringify_stack = __new_array_noscan(0, 0, sizeof(u32)), .struct_autostr_recurse_types = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .str_expansion_memo = new_map(sizeof(u64), sizeof(__v_int), __internal_symbol_mi(8)), .handed_back_items = array_new(sizeof(transform__FnWorkItem), 0, 0), .node_module_map_cache = __new_array_noscan(0, 0, sizeof(u16)), .node_file_map_cache = __new_array_noscan(0, 0, sizeof(u16)), .node_context_texts = array_new(sizeof(string), 0, 0), .node_context_text_ids = new_map(sizeof(string), sizeof(u16), __internal_symbol_ms()), .appended_decls = __new_array_noscan(0, 0, sizeof(__v_int)), .used_fns_log = array_new(sizeof(string), 0, 0), .transformed_fns = __new_array_noscan(0, 0, sizeof(bool)), .lowered_fn_bodies = __new_array_noscan(0, 0, sizeof(bool)), .match_lowered_fns = __new_array_noscan(0, 0, sizeof(bool)), .mono_pass_state = (transform__MonomorphPassState){.ignored_nodes = __new_array_noscan(0, 0, sizeof(bool)), .emitted = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .generic_call_sites = array_new(sizeof(transform__GenericCallSite), 0, 0), .recorded_call_sites = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .generic_refresh_call_parents = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .generic_refresh_alias_calls = __new_array_noscan(0, 0, sizeof(__v_int))}, .match_holders = __new_array_noscan(0, 0, sizeof(bool)), .ignored_state = (transform__IgnoredNodesState){.nodes = __new_array_noscan(0, 0, sizeof(bool)), .scan_module = _s37, .by_spelling = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms())}, .deferred_base_writes = array_new(sizeof(transform__DeferredBaseWrite), 0, 0), .inplace_child_log = __new_array_noscan(0, 0, sizeof(transform__InplaceChildRewrite)), .prescan_scopes = array_new(sizeof(void*), 0, 0), .scoped_owned_base_nodes = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .scoped_owned_base_log = __new_array_noscan(0, 0, sizeof(i32)), .clone_base_write_log = __new_array_noscan(0, 0, sizeof(i32)), .scoped_promoted_texts = new_map(sizeof(string), sizeof(string), __internal_symbol_ms()), .retained_worker_regions = array_new(sizeof(transform__ScopedTransformRegion), 0, 0), .monomorph_worker_scopes = array_new(sizeof(void*), 0, 0), .alloc_warnings = array_new(sizeof(transform__AllocWarning), 0, 0), .unevaluated_comptime_ifs = __new_array_noscan(0, 0, sizeof(transform__UnevaluatedComptimeIf)), .mut_optional_call_writebacks = __new_array_noscan(0, 0, sizeof(i32)), .grow_owned_decls = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .grow_owned_returns = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w))}, sizeof(transform__Transformer));
 	__v_thread scan_thread = ({ transform__transform_const_fixed_scan_thread_thread_args* _sa0 = (transform__transform_const_fixed_scan_thread_thread_args*)__v_thread_alloc(sizeof(transform__transform_const_fixed_scan_thread_thread_args)); _sa0->a0 = (void*)(w); __v_thread_spawn(transform__transform_const_fixed_scan_thread_args_thread_wrapper, (void*)_sa0, __v_thread_free); });
 	if (string__eq(os__getenv(_s20143), _s37)) {
 		types__TypeChecker* param_tc = types__TypeChecker__fork_for_parallel_transform(t->tc, t->a);
-		transform__Transformer* param_w = (transform__Transformer*)memdup(&(transform__Transformer){.a = t->a, .tc = param_tc, .prefix_param_scan = t->prefix_param_scan, .retain_prescan_scopes = t->retain_prescan_scopes, .lists_borrow_decl_items = true, .call_param_types_decl_cache = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .call_param_types_decl_index = new_map(sizeof(string), sizeof(transform__FnParamDeclRef), __internal_symbol_ms()), .const_selector_filter = V_NULL, .enum_selector_filter = V_NULL, .enum_unqualified_index = V_NULL, .var_type_texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .var_type_cache = V_NULL, .expected_expr_node = -1, .map_entry_lvalue_node = -1, .map_address_node = -1, .inplace_assoc_node_id = -1, .self_update_assoc_node_id = -1, .shared_map_reads_stmt = -1, .alias_cache = V_NULL, .sum_cache = V_NULL, .module_type_cache = V_NULL, .enum_selector_cache = V_NULL, .struct_guess_cache = V_NULL, .generic_unresolved_cache = V_NULL, .spec_args_misses = V_NULL, .generic_spec_decode_cache = V_NULL, .struct_field_type_cache = V_NULL, .variant_short_name_cache = V_NULL, .selector_type_cache = V_NULL, .resolved_call_return_cache = V_NULL, .fn_return_name_cache = V_NULL, .variant_match_cache = V_NULL, .alias_target_cache = V_NULL, .noreturn_names = V_NULL, .resolved_call_decl_cache = V_NULL, .call_qualified_name_cache = V_NULL, .interface_type_cache = V_NULL, .alias_equivalent_names_cache = V_NULL, .enum_expected_cache = V_NULL, .type_alias_name_cache = V_NULL, .raw_return_alias_cache = V_NULL, .interface_box_param_cache = V_NULL, .alias_receiver_method_cache = V_NULL, .receiver_method_cache = V_NULL, .promote_text_cache = V_NULL, .used_fn_name_cache = V_NULL, .call_variadic_cache = V_NULL, .str_alias_cache = V_NULL, .qname_scratch = V_NULL, .file_import_cache = V_NULL, .file_import_name_filter = V_NULL, .generic_type_name_index_cache = (transform__GenericTypeNameIndexCache*)memdup(&(transform__GenericTypeNameIndexCache){.struct_count = -1, .struct_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .struct_short_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4))}, sizeof(transform__GenericTypeNameIndexCache)), .encoded_type_suffix_cache = V_NULL, .type_alias_short_index = V_NULL, .cur_fn_decl_idx = -1, .comptime_index_parent = V_NULL, .comptime_attribute_schema_state = V_NULL, .call_param_types_recent = V_NULL, .borrow_param_mentions = V_NULL, .used_fns_parent = V_NULL, .used_fns_root = V_NULL, .used_names = V_NULL, .used_fns_helper_snapshot = V_NULL, .alias_receiver_fns_signatures = -1, .late_scan_gate = V_NULL, .append_elem_interface_cache = V_NULL, .generic_decl_name_tails_count = -1, .specialization_node_start = -1, .generic_specialization_args_parent = V_NULL, .specialization_profile = V_NULL, .source_work = V_NULL, .generic_call_spec_settled = V_NULL, .stringify_depth_cap = transform__max_stringify_nesting_depth, .generic_spec_scan_node = -1, .node_module_map_nodes = -1, .call_scoped_iface_arg = flat__empty_node, .box_type_text_cache = V_NULL, .box_scan_parents = V_NULL, .shared_base_nodes = -1, .shared_base_children = -1, .item_range_lo = -1, .item_range_hi = -1, .node_type_memo = V_NULL, .scoped_base_nodes = -1, .max_generic_instances = 4096, .live_metadata = V_NULL, .generated_str_results = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .call_borrowed_fields = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .structs = new_map(sizeof(u32), sizeof(transform__StructInfo), __internal_symbol_mi(4)), .embedded_fields = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .struct_short_name_index = (flat__SourceTypeBindings){.ids = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4))}, .non_main_type_short_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .unique_fields = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .alias_methods = new_map(sizeof(u32), sizeof(map), __internal_symbol_mi(4)), .alias_method_candidates = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .globals = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .global_qualified_names = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .sum_types = (flat__SourceTypeListBindings){.ids = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4))}, .sum_variant_parents = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .sum_variant_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .sum_variant_fields = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .qualified_types = (flat__SourceTypeBindings){.ids = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4))}, .fn_ret_types = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .fn_ret_types_by_module = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .fn_ret_types_log = array_new(sizeof(string), 0, 0), .tc_signature_names_log = array_new(sizeof(string), 0, 0), .generated_capture_contexts = array_new(sizeof(string), 0, 0), .multi_return_fn_ret_types = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .receiver_method_suffix_index = new_map(sizeof(string), sizeof(string), __internal_symbol_ms()), .declared_fn_name_counts = new_map(sizeof(string), sizeof(u8), __internal_symbol_ms()), .variadic_suffix_index = new_map(sizeof(string), sizeof(i8), __internal_symbol_ms()), .const_suffixes = new_map(sizeof(string), sizeof(string), __internal_symbol_ms()), .source_parent_ids = __new_array_noscan(0, 0, sizeof(i32)), .shared_local_decl_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .shared_field_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .listed_borrow_candidates = array_new(sizeof(transform__BorrowCandidate), 0, 0), .listed_borrow_decl_items = array_new(sizeof(transform__BorrowDeclItem), 0, 0), .unresolved_borrow_decls = array_new(sizeof(transform__BorrowDeclItem), 0, 0), .const_array_fixed_storage_cache = new_map(sizeof(string), sizeof(i8), __internal_symbol_ms()), .enum_types = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .enum_explicit_first_values = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .enum_backing_types = (flat__SourceTypeBindings){.ids = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4))}, .cur_file = _s37, .cur_module = _s37, .cur_fn_name = _s37, .fn_literal_owner = _s37, .cur_fn_source_file = _s37, .cur_fn_source_module = _s37, .cur_fn_variadic_param = _s37, .var_types = array_new(sizeof(transform__VarTypeBinding), 0, 0), .comptime_scalar_locals = new_map(sizeof(string), sizeof(transform__ComptimeStringScalar), __internal_symbol_ms()), .comptime_array_locals = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .cur_stmt_list = __new_array_noscan(0, 0, sizeof(i32)), .var_type_indices = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .refined_node_types = new_map(sizeof(__v_int), sizeof(u32), __internal_symbol_mi(w)), .fn_value_locals = new_map(sizeof(string), sizeof(string), __internal_symbol_ms()), .mut_param_values = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .fixed_array_param_values = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .mut_value_ident_nodes = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .ordering_snapshot_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .assert_drops = __new_array_noscan(0, 0, sizeof(i32)), .pointer_value_lvalues = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .pointer_value_rvalues = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .fixed_array_value_rvalues = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .addr_lvalue_pointer_locals = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .orm_initialized_fields = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .sql_query_data_aliases = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .sql_array_it_name = _s37, .bound_method_arrays = new_map(sizeof(string), sizeof(transform__BoundMethodArrayInfo), __internal_symbol_ms()), .pending_stmts = __new_array_noscan(0, 0, sizeof(i32)), .partial_field_copies = array_new(sizeof(transform__PartialFieldCopy), 0, 0), .smartcast_stack = array_new(sizeof(transform__SmartcastContext), 0, 0), .generic_typeof_smartcasts = array_new(sizeof(transform__SmartcastContext), 0, 0), .invalidated_smartcasts = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .smartcast_invalidation_event_ids = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .smartcast_reestablishment_event_ids = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .monomorph_errors = array_new(sizeof(string), 0, 0), .monomorph_error_seen = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .discarded_aggregate_spawns = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .map_lookup_defaults = new_map(sizeof(string), sizeof(transform__MapLookupDefault), __internal_symbol_ms()), .fn_entry_decls = __new_array_noscan(0, 0, sizeof(i32)), .inplace_assoc_target = _s37, .shared_map_read_locks = new_map(sizeof(__v_int), sizeof(i32), __internal_symbol_mi(w)), .shared_map_read_ids = __new_array_noscan(0, 0, sizeof(__v_int)), .generic_alias_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_exact_alias_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_concrete_type_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_type_authority_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_transform_concrete_type_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_main_struct_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_enum_type_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_checker_struct_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_checker_struct_short_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_checker_sum_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_checker_interface_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .fn_signature_keys = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .source_c_name_ids = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .source_sum_field_name_ids = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .generic_parameter_type_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .type_alias_suffixes = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .static_method_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .local_decl_nodes_by_name = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .fn_decl_offsets_by_file = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .err_drop_stmts = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .fresh_error_fns = new_map(sizeof(i32), sizeof(map), __internal_symbol_mi(4)), .if_expr_nodes_by_file = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .struct_field_decl_metas_cache = new_map(sizeof(u32), sizeof(map), __internal_symbol_mi(4)), .comptime_field_metas_cache = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .comptime_method_metas_cache = new_map(sizeof(u64), sizeof(map), __internal_symbol_mi(8)), .comptime_method_decls = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .comptime_raw_attribute_nodes = new_map(sizeof(__v_int), sizeof(__v_int), __internal_symbol_mi(w)), .comptime_method_index_module = _s37, .comptime_method_index_file = _s37, .comptime_decl_first_by_name = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .comptime_decl_first_by_local = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .comptime_decl_modules = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .comptime_index_parent_module = _s37, .comptime_index_parent_file = _s37, .comptime_method_line_offsets = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .comptime_reflected_for_roles = new_map(sizeof(string), sizeof(u8), __internal_symbol_ms()), .packed_variadic_tail_types = new_map(sizeof(__v_int), sizeof(u32), __internal_symbol_mi(w)), .call_param_types_decl_misses = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .fixed_array_borrow_params = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .iface_header_borrow_params = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .call_provenance_borrow_params = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .definite_retain_cache = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .frame_address_uses = (transform__FrameAddressUses){.body_ids = __new_array_noscan(0, 0, sizeof(i32)), .other = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms())}, .used_fns = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .comptime_reflected_params = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .sum_eq_types = new_map(sizeof(string), sizeof(transform__SumEqRequest), __internal_symbol_ms()), .sum_eq_synthesized = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .sum_eq_helper_module = _s37, .auto_str_types = new_map(sizeof(u32), sizeof(transform__AutoStrRequest), __internal_symbol_mi(4)), .auto_str_synthesized = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .auto_str_helper_module = _s37, .default_clone_types = new_map(sizeof(u64), sizeof(transform__DefaultCloneRequest), __internal_symbol_mi(8)), .default_clone_synthesized = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .default_clone_expansion_stack = __new_array_noscan(0, 0, sizeof(u32)), .interface_boxed_types = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .interface_boxed_skip_nodes = __new_array_noscan(0, 0, sizeof(bool)), .interface_boxed_types_late = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .interface_boxed_impl_processed = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .interface_type_pattern_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .interface_impl_indexes = new_map(sizeof(u32), sizeof(types__InterfaceImplIndex*), __internal_symbol_mi(4)), .interface_var_concrete_types = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .alias_receiver_fns = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .alias_receiver_added_names = array_new(sizeof(string), 0, 0), .static_method_added_names = array_new(sizeof(string), 0, 0), .var_type_undo_log = array_new(sizeof(transform__VarTypeUndo), 0, 0), .late_scan_tail_memo = array_new(sizeof(transform__LateScanTailMemo), 0, 0), .generic_decl_name_tails = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .generic_static_method_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .used_struct_operator_fns = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .active_generic_params = array_new(sizeof(string), 0, 0), .cloning_comptime_for_vars = array_new(sizeof(string), 0, 0), .ignored_comptime_for_nodes = __new_array_noscan(0, 0, sizeof(bool)), .ignored_comptime_for_log = __new_array_noscan(0, 0, sizeof(__v_int)), .escaping_amp_ptrs = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .escaping_amp_sources = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .escape_decl_depths = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .escaping_fixed_array_view_sources = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .outer_scope_stored_sources = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .escape_fixed_array_nominal_cache = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .heaped_amp_locals = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .escaping_interface_box_locals = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .local_closure_cleanup_decls = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .local_closure_cleanup_values = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .local_closure_cleanup_assigns = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .local_closure_field_cleanups = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .exclusive_closure_return_fns = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .owned_capture_closure_return_fns = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .mut_fixed_array_capture_sources = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .active_specialization_args = (flat__TypeTextList){.ids = __new_array_noscan(0, 0, sizeof(u32))}, .active_specialization_main_types = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .specialization_main_type_closures = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8)), .generic_specialization_args = (transform__SpecializationArgsBindings){.names = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .types = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .type_text_buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8)), .order = array_new(sizeof(transform__SpecializationArgsKey), 0, 0)}, .generic_specialization_args_log = array_new(sizeof(transform__SpecializationArgsKey), 0, 0), .generic_fn_specs_in_progress = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .library_bodies = (transform__LibraryBodies){.keep_all = _s37, .receivers = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .methods = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .harmless = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .program_specs = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .request_file = _s37}, .generic_fn_spec_nodes = (transform__GenericFnSpecNodeMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .meta_retained_specializations = new_map(sizeof(string), sizeof(i32), __internal_symbol_ms()), .monomorph_cache_specs = (transform__GenericFnSpecCacheSpecMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .monomorph_signature_types = array_new(sizeof(transform__MonomorphSignatureType), 0, 0), .monomorph_signature_spec_keys = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .generic_clone_children = __new_array_noscan(0, 0, sizeof(i32)), .node_context_stack = __new_array_noscan(0, 0, sizeof(i32)), .specialization_decl_nodes_by_name = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .pending_generic_fn_specs = array_new(sizeof(transform__PendingGenericFnSpec), 0, 0), .pending_generic_fn_spec_keys = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .generic_fn_decls_cache = new_map(sizeof(string), sizeof(transform__GenericFnDecl), __internal_symbol_ms()), .generic_receiver_methods_by_name = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .generic_fn_call_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .generic_struct_specs_cache = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .generic_sum_specs_cache = new_map(sizeof(u32), sizeof(transform__GenericSpecContext), __internal_symbol_mi(4)), .parallel_monomorph_scan_nodes = __new_array_noscan(0, 0, sizeof(__v_int)), .fn_scan_costs = __new_array_noscan(0, 0, sizeof(i32)), .fn_escape_scan_flags = __new_array_noscan(0, 0, sizeof(u8)), .literal_fn_decls = __new_array_noscan(0, 0, sizeof(__v_int)), .parallel_monomorph_struct_specs = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .parallel_monomorph_sum_specs = new_map(sizeof(u32), sizeof(transform__GenericSpecContext), __internal_symbol_mi(4)), .generic_call_spec_cache = new_map(sizeof(__v_int), sizeof(transform__GenericCallSpec), __internal_symbol_mi(w)), .generic_call_spec_misses = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .stringify_stack = __new_array_noscan(0, 0, sizeof(u32)), .struct_autostr_recurse_types = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .str_expansion_memo = new_map(sizeof(u64), sizeof(__v_int), __internal_symbol_mi(8)), .handed_back_items = array_new(sizeof(transform__FnWorkItem), 0, 0), .node_module_map_cache = __new_array_noscan(0, 0, sizeof(u16)), .node_file_map_cache = __new_array_noscan(0, 0, sizeof(u16)), .node_context_texts = array_new(sizeof(string), 0, 0), .node_context_text_ids = new_map(sizeof(string), sizeof(u16), __internal_symbol_ms()), .appended_decls = __new_array_noscan(0, 0, sizeof(__v_int)), .used_fns_log = array_new(sizeof(string), 0, 0), .transformed_fns = __new_array_noscan(0, 0, sizeof(bool)), .lowered_fn_bodies = __new_array_noscan(0, 0, sizeof(bool)), .match_lowered_fns = __new_array_noscan(0, 0, sizeof(bool)), .mono_pass_state = (transform__MonomorphPassState){.ignored_nodes = __new_array_noscan(0, 0, sizeof(bool)), .emitted = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .generic_call_sites = array_new(sizeof(transform__GenericCallSite), 0, 0), .recorded_call_sites = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .generic_refresh_call_parents = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .generic_refresh_alias_calls = __new_array_noscan(0, 0, sizeof(__v_int))}, .match_holders = __new_array_noscan(0, 0, sizeof(bool)), .ignored_state = (transform__IgnoredNodesState){.nodes = __new_array_noscan(0, 0, sizeof(bool)), .scan_module = _s37, .by_spelling = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms())}, .deferred_base_writes = array_new(sizeof(transform__DeferredBaseWrite), 0, 0), .inplace_child_log = __new_array_noscan(0, 0, sizeof(transform__InplaceChildRewrite)), .prescan_scopes = array_new(sizeof(void*), 0, 0), .scoped_owned_base_nodes = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .scoped_owned_base_log = __new_array_noscan(0, 0, sizeof(i32)), .clone_base_write_log = __new_array_noscan(0, 0, sizeof(i32)), .scoped_promoted_texts = new_map(sizeof(string), sizeof(string), __internal_symbol_ms()), .retained_worker_regions = array_new(sizeof(transform__ScopedTransformRegion), 0, 0), .monomorph_worker_scopes = array_new(sizeof(void*), 0, 0), .alloc_warnings = array_new(sizeof(transform__AllocWarning), 0, 0), .unevaluated_comptime_ifs = __new_array_noscan(0, 0, sizeof(transform__UnevaluatedComptimeIf)), .mut_optional_call_writebacks = __new_array_noscan(0, 0, sizeof(i32)), .grow_owned_decls = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .grow_owned_returns = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w))}, sizeof(transform__Transformer));
+		transform__Transformer* param_w = (transform__Transformer*)memdup(&(transform__Transformer){.a = t->a, .tc = param_tc, .prefix_param_scan = t->prefix_param_scan, .retain_prescan_scopes = t->retain_prescan_scopes, .lists_borrow_decl_items = true, .call_param_types_decl_cache = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .call_param_types_decl_index = new_map(sizeof(string), sizeof(transform__FnParamDeclRef), __internal_symbol_ms()), .const_selector_filter = V_NULL, .enum_selector_filter = V_NULL, .enum_unqualified_index = V_NULL, .var_type_texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .var_type_cache = V_NULL, .expected_expr_node = -1, .map_entry_lvalue_node = -1, .map_address_node = -1, .inplace_assoc_node_id = -1, .self_update_assoc_node_id = -1, .shared_map_reads_stmt = -1, .alias_cache = V_NULL, .sum_cache = V_NULL, .module_type_cache = V_NULL, .enum_selector_cache = V_NULL, .struct_guess_cache = V_NULL, .generic_unresolved_cache = V_NULL, .spec_args_misses = V_NULL, .generic_spec_decode_cache = V_NULL, .struct_field_type_cache = V_NULL, .variant_short_name_cache = V_NULL, .selector_type_cache = V_NULL, .resolved_call_return_cache = V_NULL, .fn_return_name_cache = V_NULL, .variant_match_cache = V_NULL, .alias_target_cache = V_NULL, .noreturn_names = V_NULL, .resolved_call_decl_cache = V_NULL, .call_qualified_name_cache = V_NULL, .interface_type_cache = V_NULL, .alias_equivalent_names_cache = V_NULL, .enum_expected_cache = V_NULL, .type_alias_name_cache = V_NULL, .raw_return_alias_cache = V_NULL, .interface_box_param_cache = V_NULL, .alias_receiver_method_cache = V_NULL, .receiver_method_cache = V_NULL, .promote_text_cache = V_NULL, .used_fn_name_cache = V_NULL, .call_variadic_cache = V_NULL, .str_alias_cache = V_NULL, .qname_scratch = V_NULL, .file_import_cache = V_NULL, .file_import_name_filter = V_NULL, .generic_type_name_index_cache = (transform__GenericTypeNameIndexCache*)memdup(&(transform__GenericTypeNameIndexCache){.struct_count = -1, .struct_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .struct_short_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4))}, sizeof(transform__GenericTypeNameIndexCache)), .encoded_type_suffix_cache = V_NULL, .type_alias_short_index = V_NULL, .cur_fn_decl_idx = -1, .comptime_index_parent = V_NULL, .comptime_attribute_schema_state = V_NULL, .call_param_types_recent = V_NULL, .borrow_param_mentions = V_NULL, .used_fns_parent = V_NULL, .used_fns_root = V_NULL, .used_names = V_NULL, .used_fns_helper_snapshot = V_NULL, .alias_receiver_fns_signatures = -1, .late_scan_gate = V_NULL, .append_elem_interface_cache = V_NULL, .generic_decl_name_tails_count = -1, .specialization_node_start = -1, .generic_specialization_args_parent = V_NULL, .specialization_profile = V_NULL, .source_work = V_NULL, .generic_call_spec_settled = V_NULL, .stringify_depth_cap = transform__max_stringify_nesting_depth, .generic_spec_scan_node = -1, .node_module_map_nodes = -1, .call_scoped_iface_arg = flat__empty_node, .box_type_text_cache = V_NULL, .box_scan_parents = V_NULL, .shared_base_nodes = -1, .shared_base_children = -1, .item_range_lo = -1, .item_range_hi = -1, .node_type_memo = V_NULL, .scoped_base_nodes = -1, .max_generic_instances = 4096, .live_metadata = V_NULL, .generated_str_results = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .call_borrowed_fields = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .structs = new_map(sizeof(u32), sizeof(transform__StructInfo), __internal_symbol_mi(4)), .embedded_fields = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .struct_short_name_index = (flat__SourceTypeBindings){.ids = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4))}, .non_main_type_short_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .default_type_locks = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .unique_fields = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .alias_methods = new_map(sizeof(u32), sizeof(map), __internal_symbol_mi(4)), .alias_method_candidates = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .globals = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .global_qualified_names = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .sum_types = (flat__SourceTypeListBindings){.ids = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4))}, .sum_variant_parents = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .sum_variant_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .sum_variant_fields = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .qualified_types = (flat__SourceTypeBindings){.ids = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4))}, .fn_ret_types = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .fn_ret_types_by_module = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .fn_ret_types_log = array_new(sizeof(string), 0, 0), .tc_signature_names_log = array_new(sizeof(string), 0, 0), .generated_capture_contexts = array_new(sizeof(string), 0, 0), .multi_return_fn_ret_types = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .receiver_method_suffix_index = new_map(sizeof(string), sizeof(string), __internal_symbol_ms()), .declared_fn_name_counts = new_map(sizeof(string), sizeof(u8), __internal_symbol_ms()), .variadic_suffix_index = new_map(sizeof(string), sizeof(i8), __internal_symbol_ms()), .const_suffixes = new_map(sizeof(string), sizeof(string), __internal_symbol_ms()), .source_parent_ids = __new_array_noscan(0, 0, sizeof(i32)), .shared_local_decl_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .shared_field_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .listed_borrow_candidates = array_new(sizeof(transform__BorrowCandidate), 0, 0), .listed_borrow_decl_items = array_new(sizeof(transform__BorrowDeclItem), 0, 0), .unresolved_borrow_decls = array_new(sizeof(transform__BorrowDeclItem), 0, 0), .const_array_fixed_storage_cache = new_map(sizeof(string), sizeof(i8), __internal_symbol_ms()), .enum_types = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .enum_explicit_first_values = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .enum_backing_types = (flat__SourceTypeBindings){.ids = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4))}, .cur_file = _s37, .cur_module = _s37, .cur_fn_name = _s37, .fn_literal_owner = _s37, .cur_fn_source_file = _s37, .cur_fn_source_module = _s37, .cur_fn_variadic_param = _s37, .var_types = array_new(sizeof(transform__VarTypeBinding), 0, 0), .comptime_scalar_locals = new_map(sizeof(string), sizeof(transform__ComptimeStringScalar), __internal_symbol_ms()), .comptime_array_locals = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .cur_stmt_list = __new_array_noscan(0, 0, sizeof(i32)), .var_type_indices = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .refined_node_types = new_map(sizeof(__v_int), sizeof(u32), __internal_symbol_mi(w)), .fn_value_locals = new_map(sizeof(string), sizeof(string), __internal_symbol_ms()), .mut_param_values = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .fixed_array_param_values = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .mut_value_ident_nodes = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .ordering_snapshot_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .assert_drops = __new_array_noscan(0, 0, sizeof(i32)), .pointer_value_lvalues = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .pointer_value_rvalues = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .fixed_array_value_rvalues = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .addr_lvalue_pointer_locals = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .orm_initialized_fields = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .sql_query_data_aliases = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .sql_array_it_name = _s37, .bound_method_arrays = new_map(sizeof(string), sizeof(transform__BoundMethodArrayInfo), __internal_symbol_ms()), .pending_stmts = __new_array_noscan(0, 0, sizeof(i32)), .partial_field_copies = array_new(sizeof(transform__PartialFieldCopy), 0, 0), .smartcast_stack = array_new(sizeof(transform__SmartcastContext), 0, 0), .generic_typeof_smartcasts = array_new(sizeof(transform__SmartcastContext), 0, 0), .invalidated_smartcasts = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .smartcast_invalidation_event_ids = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .smartcast_reestablishment_event_ids = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .monomorph_errors = array_new(sizeof(string), 0, 0), .monomorph_error_seen = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .discarded_aggregate_spawns = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .map_lookup_defaults = new_map(sizeof(string), sizeof(transform__MapLookupDefault), __internal_symbol_ms()), .fn_entry_decls = __new_array_noscan(0, 0, sizeof(i32)), .inplace_assoc_target = _s37, .shared_map_read_locks = new_map(sizeof(__v_int), sizeof(i32), __internal_symbol_mi(w)), .shared_map_read_ids = __new_array_noscan(0, 0, sizeof(__v_int)), .generic_alias_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_exact_alias_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_concrete_type_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_type_authority_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_transform_concrete_type_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_main_struct_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_enum_type_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_checker_struct_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_checker_struct_short_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_checker_sum_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_checker_interface_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .fn_signature_keys = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .source_c_name_ids = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .source_sum_field_name_ids = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .generic_parameter_type_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .type_alias_suffixes = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .static_method_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .local_decl_nodes_by_name = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .fn_decl_offsets_by_file = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .err_drop_stmts = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .fresh_error_fns = new_map(sizeof(i32), sizeof(map), __internal_symbol_mi(4)), .if_expr_nodes_by_file = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .struct_field_decl_metas_cache = new_map(sizeof(u32), sizeof(map), __internal_symbol_mi(4)), .comptime_field_metas_cache = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .comptime_method_metas_cache = new_map(sizeof(u64), sizeof(map), __internal_symbol_mi(8)), .comptime_method_decls = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .comptime_raw_attribute_nodes = new_map(sizeof(__v_int), sizeof(__v_int), __internal_symbol_mi(w)), .comptime_method_index_module = _s37, .comptime_method_index_file = _s37, .comptime_decl_first_by_name = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .comptime_decl_first_by_local = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .comptime_decl_modules = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .comptime_index_parent_module = _s37, .comptime_index_parent_file = _s37, .comptime_method_line_offsets = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .comptime_reflected_for_roles = new_map(sizeof(string), sizeof(u8), __internal_symbol_ms()), .packed_variadic_tail_types = new_map(sizeof(__v_int), sizeof(u32), __internal_symbol_mi(w)), .call_param_types_decl_misses = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .fixed_array_borrow_params = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .iface_header_borrow_params = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .call_provenance_borrow_params = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .definite_retain_cache = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .frame_address_uses = (transform__FrameAddressUses){.body_ids = __new_array_noscan(0, 0, sizeof(i32)), .other = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms())}, .used_fns = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .comptime_reflected_params = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .sum_eq_types = new_map(sizeof(string), sizeof(transform__SumEqRequest), __internal_symbol_ms()), .sum_eq_synthesized = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .sum_eq_helper_module = _s37, .auto_str_types = new_map(sizeof(u32), sizeof(transform__AutoStrRequest), __internal_symbol_mi(4)), .auto_str_synthesized = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .auto_str_helper_module = _s37, .default_clone_types = new_map(sizeof(u64), sizeof(transform__DefaultCloneRequest), __internal_symbol_mi(8)), .default_clone_synthesized = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .default_clone_expansion_stack = __new_array_noscan(0, 0, sizeof(u32)), .interface_boxed_types = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .interface_boxed_skip_nodes = __new_array_noscan(0, 0, sizeof(bool)), .interface_boxed_types_late = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .interface_boxed_impl_processed = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .interface_type_pattern_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .interface_impl_indexes = new_map(sizeof(u32), sizeof(types__InterfaceImplIndex*), __internal_symbol_mi(4)), .interface_var_concrete_types = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .alias_receiver_fns = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .alias_receiver_added_names = array_new(sizeof(string), 0, 0), .static_method_added_names = array_new(sizeof(string), 0, 0), .var_type_undo_log = array_new(sizeof(transform__VarTypeUndo), 0, 0), .late_scan_tail_memo = array_new(sizeof(transform__LateScanTailMemo), 0, 0), .generic_decl_name_tails = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .generic_static_method_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .used_struct_operator_fns = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .active_generic_params = array_new(sizeof(string), 0, 0), .cloning_comptime_for_vars = array_new(sizeof(string), 0, 0), .ignored_comptime_for_nodes = __new_array_noscan(0, 0, sizeof(bool)), .ignored_comptime_for_log = __new_array_noscan(0, 0, sizeof(__v_int)), .escaping_amp_ptrs = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .escaping_amp_sources = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .escape_decl_depths = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .escaping_fixed_array_view_sources = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .outer_scope_stored_sources = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .escape_fixed_array_nominal_cache = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .heaped_amp_locals = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .escaping_interface_box_locals = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .local_closure_cleanup_decls = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .local_closure_cleanup_values = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .local_closure_cleanup_assigns = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .local_closure_field_cleanups = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .exclusive_closure_return_fns = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .owned_capture_closure_return_fns = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .mut_fixed_array_capture_sources = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .active_specialization_args = (flat__TypeTextList){.ids = __new_array_noscan(0, 0, sizeof(u32))}, .active_specialization_main_types = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .specialization_main_type_closures = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8)), .generic_specialization_args = (transform__SpecializationArgsBindings){.names = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .types = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .type_text_buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8)), .order = array_new(sizeof(transform__SpecializationArgsKey), 0, 0)}, .generic_specialization_args_log = array_new(sizeof(transform__SpecializationArgsKey), 0, 0), .generic_fn_specs_in_progress = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .library_bodies = (transform__LibraryBodies){.keep_all = _s37, .receivers = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .methods = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .harmless = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .program_specs = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .request_file = _s37}, .generic_fn_spec_nodes = (transform__GenericFnSpecNodeMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .meta_retained_specializations = new_map(sizeof(string), sizeof(i32), __internal_symbol_ms()), .monomorph_cache_specs = (transform__GenericFnSpecCacheSpecMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .monomorph_signature_types = array_new(sizeof(transform__MonomorphSignatureType), 0, 0), .monomorph_signature_spec_keys = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .generic_clone_children = __new_array_noscan(0, 0, sizeof(i32)), .node_context_stack = __new_array_noscan(0, 0, sizeof(i32)), .specialization_decl_nodes_by_name = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .pending_generic_fn_specs = array_new(sizeof(transform__PendingGenericFnSpec), 0, 0), .pending_generic_fn_spec_keys = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .generic_fn_decls_cache = new_map(sizeof(string), sizeof(transform__GenericFnDecl), __internal_symbol_ms()), .generic_receiver_methods_by_name = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .generic_fn_call_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .generic_struct_specs_cache = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .generic_sum_specs_cache = new_map(sizeof(u32), sizeof(transform__GenericSpecContext), __internal_symbol_mi(4)), .parallel_monomorph_scan_nodes = __new_array_noscan(0, 0, sizeof(__v_int)), .fn_scan_costs = __new_array_noscan(0, 0, sizeof(i32)), .fn_escape_scan_flags = __new_array_noscan(0, 0, sizeof(u8)), .literal_fn_decls = __new_array_noscan(0, 0, sizeof(__v_int)), .parallel_monomorph_struct_specs = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .parallel_monomorph_sum_specs = new_map(sizeof(u32), sizeof(transform__GenericSpecContext), __internal_symbol_mi(4)), .generic_call_spec_cache = new_map(sizeof(__v_int), sizeof(transform__GenericCallSpec), __internal_symbol_mi(w)), .generic_call_spec_misses = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .stringify_stack = __new_array_noscan(0, 0, sizeof(u32)), .struct_autostr_recurse_types = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .str_expansion_memo = new_map(sizeof(u64), sizeof(__v_int), __internal_symbol_mi(8)), .handed_back_items = array_new(sizeof(transform__FnWorkItem), 0, 0), .node_module_map_cache = __new_array_noscan(0, 0, sizeof(u16)), .node_file_map_cache = __new_array_noscan(0, 0, sizeof(u16)), .node_context_texts = array_new(sizeof(string), 0, 0), .node_context_text_ids = new_map(sizeof(string), sizeof(u16), __internal_symbol_ms()), .appended_decls = __new_array_noscan(0, 0, sizeof(__v_int)), .used_fns_log = array_new(sizeof(string), 0, 0), .transformed_fns = __new_array_noscan(0, 0, sizeof(bool)), .lowered_fn_bodies = __new_array_noscan(0, 0, sizeof(bool)), .match_lowered_fns = __new_array_noscan(0, 0, sizeof(bool)), .mono_pass_state = (transform__MonomorphPassState){.ignored_nodes = __new_array_noscan(0, 0, sizeof(bool)), .emitted = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .generic_call_sites = array_new(sizeof(transform__GenericCallSite), 0, 0), .recorded_call_sites = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .generic_refresh_call_parents = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .generic_refresh_alias_calls = __new_array_noscan(0, 0, sizeof(__v_int))}, .match_holders = __new_array_noscan(0, 0, sizeof(bool)), .ignored_state = (transform__IgnoredNodesState){.nodes = __new_array_noscan(0, 0, sizeof(bool)), .scan_module = _s37, .by_spelling = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms())}, .deferred_base_writes = array_new(sizeof(transform__DeferredBaseWrite), 0, 0), .inplace_child_log = __new_array_noscan(0, 0, sizeof(transform__InplaceChildRewrite)), .prescan_scopes = array_new(sizeof(void*), 0, 0), .scoped_owned_base_nodes = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .scoped_owned_base_log = __new_array_noscan(0, 0, sizeof(i32)), .clone_base_write_log = __new_array_noscan(0, 0, sizeof(i32)), .scoped_promoted_texts = new_map(sizeof(string), sizeof(string), __internal_symbol_ms()), .retained_worker_regions = array_new(sizeof(transform__ScopedTransformRegion), 0, 0), .monomorph_worker_scopes = array_new(sizeof(void*), 0, 0), .alloc_warnings = array_new(sizeof(transform__AllocWarning), 0, 0), .unevaluated_comptime_ifs = __new_array_noscan(0, 0, sizeof(transform__UnevaluatedComptimeIf)), .mut_optional_call_writebacks = __new_array_noscan(0, 0, sizeof(i32)), .grow_owned_decls = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .grow_owned_returns = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w))}, sizeof(transform__Transformer));
 		__v_thread param_thread = ({ transform__transform_param_prep_thread_thread_args* _sa1 = (transform__transform_param_prep_thread_thread_args*)__v_thread_alloc(sizeof(transform__transform_param_prep_thread_thread_args)); _sa1->a0 = (void*)(param_w); __v_thread_spawn(transform__transform_param_prep_thread_args_thread_wrapper, (void*)_sa1, __v_thread_free); });
 		t->defer_pre_scan_indexes = true;
 		t->defer_fixed_array_borrow_prep = true;
@@ -511092,8 +511284,8 @@ transform__BorrowPrescan transform__Transformer__prescan_fixed_array_borrow_bodi
 	sync__Channel__close((sync__Channel*)(queue), array_new(	sizeof(IError), 0, 0));
 	Array args = array_new(	sizeof(transform__BorrowPrescanArgs), 0, n_jobs);
 	{
-		__v_int __discard_971548691195241723_173288_173289 = 0;
-		for (; __discard_971548691195241723_173288_173289 < n_jobs; __discard_971548691195241723_173288_173289++) {
+		__v_int __discard_971548691195241723_173978_173979 = 0;
+		for (; __discard_971548691195241723_173978_173979 < n_jobs; __discard_971548691195241723_173978_173979++) {
 			types__TypeChecker* wtc = types__TypeChecker__fork_for_parallel_transform(t->tc, t->a);
 			transform__Transformer* w = transform__Transformer__fork_scan_worker(t, wtc);
 			w->cur_file = t->cur_file;
@@ -511264,6 +511456,19 @@ __Vo_string transform__Transformer__program_comptime_for(transform__Transformer*
 	}
 	return (__Vo_string){.ok = false};
 	return (__Vo_string){.ok = true};
+}
+
+bool transform__Transformer__program_declares_type(transform__Transformer* t, u32 name_id) {
+	u32 __Mk_0 = name_id;
+	if (map__exists(&t->tc->structs, &__Mk_0)) {
+		u32 __Mk_1 = name_id;
+		string __map_zero_2 = _s37;
+		bool __str_cmp_3 = !string__eq(*(string*)(map__get(&t->tc->struct_modules, &__Mk_1, &__map_zero_2)), _s1302);
+		return __str_cmp_3;
+	}
+	return flat__SourceTypeListBindings__contains(&t->tc->sum_types, name_id) || ({u32 __Mk_4 = name_id;
+	map__exists(&t->tc->enum_names, &__Mk_4);}) || ({u32 __Mk_5 = name_id;
+	map__exists(&t->tc->interface_names, &__Mk_5);}) || flat__SourceTypeBindings__contains(&t->tc->type_aliases, name_id);
 }
 
 i32 transform__Transformer__project_sum_value(transform__Transformer* t, i32 value, u32 source_type, u32 target) {
@@ -513124,8 +513329,8 @@ u32 transform__Transformer__raw_decl_type_for_rhs(transform__Transformer* t, i32
 				u32 qualified = qname;
 				__v_int __Il_1 = flat__SourceTypeSyntax__pointer_depth(syntax);
 				{
-					__v_int __discard_11266420260042425778_1215465_1215466 = 0;
-					for (; __discard_11266420260042425778_1215465_1215466 < __Il_1; __discard_11266420260042425778_1215465_1215466++) {
+					__v_int __discard_11266420260042425778_1220697_1220698 = 0;
+					for (; __discard_11266420260042425778_1220697_1220698 < __Il_1; __discard_11266420260042425778_1220697_1220698++) {
 						qualified = transform__pointer_to(qualified);
 					}
 				}
@@ -518597,10 +518802,15 @@ u32 transform__Transformer__resolve_nonident_expr_type(transform__Transformer* t
 			}
 			return 0;
 		} else if (__Mt_0 == flat__NodeKind__cast_expr) {
-			if ((flat__Node__value_text(node)).len > 0) {
-				return flat__Node__source_value_id(node);
+			if ((flat__Node__value_text(node)).len == 0) {
+				return node.typ;
 			}
-			return node.typ;
+			u32 target_id = flat__Node__source_value_id(node);
+			if (flat__SourceTypeListBindings__contains(&t->sum_types, target_id)) {
+				return transform__Transformer__written_type_name(t, id, target_id);
+			} else {
+				return target_id;
+			}
 		} else if (__Mt_0 == flat__NodeKind__as_expr) {
 			if ((flat__Node__value_text(node)).len == 0) {
 				return node.typ;
@@ -520140,6 +520350,9 @@ u32 transform__Transformer__resolve_sum_name_uncached(transform__Transformer* t,
 		}
 		u32 short_sum_id = flat__SourceTypeSyntax__unqualified(syntax);
 		if (flat__SourceTypeListBindings__contains(&t->sum_types, short_sum_id)) {
+			if ((flat__SourceTypeSyntax__qualifier(syntax) == transform__transform_source_type_main) && transform__Transformer__bare_sum_name_names_local_type(t, short_sum_id)) {
+				return 0;
+			}
 			return short_sum_id;
 		}
 	}
@@ -523504,8 +523717,8 @@ inline bool transform__Transformer__rewrite_two_children_in_place(transform__Tra
 void transform__Transformer__run_auto_str_synthesis_rounds(transform__Transformer* t, __v_int node_limit) {
 	transform__Transformer__request_cached_object_auto_str_helpers(t);
 	{
-		__v_int __discard_11266420260042425778_110620_110621 = 0;
-		for (; __discard_11266420260042425778_110620_110621 < 16; __discard_11266420260042425778_110620_110621++) {
+		__v_int __discard_11266420260042425778_110733_110734 = 0;
+		for (; __discard_11266420260042425778_110733_110734 < 16; __discard_11266420260042425778_110733_110734++) {
 			Array new_names = transform__Transformer__synthesize_auto_str_helpers(t);
 			if (new_names.len > 0) {
 				transform__Transformer__transform_late_used_fn_bodies(t, new_names, 0, new_names.len, node_limit);
@@ -523519,8 +523732,8 @@ void transform__Transformer__run_auto_str_synthesis_rounds(transform__Transforme
 
 void transform__Transformer__run_default_clone_synthesis_rounds(transform__Transformer* t, __v_int node_limit) {
 	{
-		__v_int __discard_11266420260042425778_110317_110318 = 0;
-		for (; __discard_11266420260042425778_110317_110318 < 16; __discard_11266420260042425778_110317_110318++) {
+		__v_int __discard_11266420260042425778_110430_110431 = 0;
+		for (; __discard_11266420260042425778_110430_110431 < 16; __discard_11266420260042425778_110430_110431++) {
 			Array new_names = transform__Transformer__synthesize_default_clone_helpers(t);
 			if (new_names.len == 0) {
 				return;
@@ -523971,8 +524184,8 @@ bool transform__Transformer__run_parallel_transform(transform__Transformer* t, A
 	Array clone_storage = array_new(	sizeof(transform__TransformCloneStorage), 0, thread_count);
 	Array copies = array_new(	sizeof(transform__TransformByteCopy), 0, thread_count * 2);
 	{
-		__v_int __discard_971548691195241723_138462_138463 = 0;
-		for (; __discard_971548691195241723_138462_138463 < thread_count; __discard_971548691195241723_138462_138463++) {
+		__v_int __discard_971548691195241723_138863_138864 = 0;
+		for (; __discard_971548691195241723_138863_138864 < thread_count; __discard_971548691195241723_138863_138864++) {
 			if (t->scope_parallel_workers && t->building_v) {
 				__Vo_multi_return_flat__FlatAstptr_transform__TransformCloneStorage __Ig_2 = transform__Transformer__snapshot_ast_base(t, base_nodes, base_children);
 				if (__Ig_2.ok) {
@@ -524020,6 +524233,7 @@ bool transform__Transformer__run_parallel_transform(transform__Transformer* t, A
 			types__TypeChecker__detach_resolved_calls(wtc);
 			transform__Transformer* ww = transform__Transformer__fork_worker(t, wast, wtc);
 			ww->clone_base_nodes = base_nodes;
+			ww->global_temp_counter = t->global_temp_counter + (base_nodes * (ci + 1));
 			void* __Av_10 = (void*)(ww);
 			array_push(&transform_workers, &__Av_10);
 			transform__TransformChunkArgs __Av_11 = (transform__TransformChunkArgs){.worker = (void*)(ww), .items_ptr = (void*)(&(*((Array*)((chunks).data) + (ci + 1))))};
@@ -524194,6 +524408,7 @@ bool transform__Transformer__run_parallel_transform_shared(transform__Transforme
 			double tc_ms = (double)((double)(time__Duration__microseconds(time__StopWatch__elapsed(sfsw)))) / 1000.0;
 			transform__Transformer* ww = transform__Transformer__fork_worker_config(t, view, wtc, false);
 			ww->defer_oor_writes = false;
+			ww->global_temp_counter = (*(__v_int*)array_get(node_starts, ci + 1));
 			{ Array* _a16 = &args; i64 _i16 = ci + 1; array__set(_a16, _i16, &(transform__SharedChunkArgs[]){(transform__SharedChunkArgs){.worker = (void*)(ww), .items_ptr = (void*)(&(*((Array*)((chunks).data) + (ci + 1))))}}); }
 			transform__Transformer__timing_profile(t, ({ string __j17[9]; __j17[0] = _s20129; u8 __j17_n1[66]; __j17[1] = v_i64_buf((i64)(ci), 10, __j17_n1); __j17[2] = _s20130; u8 __j17_n3[314]; __j17[3] = v_f64_fixed_buf(view_ms, 2, __j17_n3); __j17[4] = _s20131; u8 __j17_n5[314]; __j17[5] = v_f64_fixed_buf(tc_ms - view_ms, 2, __j17_n5); __j17[6] = _s20132; u8 __j17_n7[314]; __j17[7] = v_f64_fixed_buf(((double)((double)(time__Duration__microseconds(time__StopWatch__elapsed(sfsw)))) / 1000.0) - tc_ms, 2, __j17_n7); __j17[8] = _s3543; string_plus_many(9, __j17); }));
 			time__StopWatch__restart(&sfsw);
@@ -524707,8 +524922,8 @@ bool transform__Transformer__run_serial_scoped_monomorphize_specs(transform__Tra
 
 void transform__Transformer__run_sum_eq_synthesis_rounds(transform__Transformer* t, __v_int node_limit) {
 	{
-		__v_int __discard_11266420260042425778_110060_110061 = 0;
-		for (; __discard_11266420260042425778_110060_110061 < 16; __discard_11266420260042425778_110060_110061++) {
+		__v_int __discard_11266420260042425778_110173_110174 = 0;
+		for (; __discard_11266420260042425778_110173_110174 < 16; __discard_11266420260042425778_110173_110174++) {
 			Array new_names = transform__Transformer__synthesize_sum_eq_helpers(t);
 			if (new_names.len == 0) {
 				return;
@@ -526002,8 +526217,8 @@ bool transform__Transformer__scan_escaping_amp_ptrs(transform__Transformer* t, A
 	}
 	__v_int __Il_9 = (ptr_aliases.data->count + method_value_receivers.data->count) + closure_capture_aliases.data->count;
 	{
-		__v_int __discard_11266420260042425778_374802_374803 = 0;
-		for (; __discard_11266420260042425778_374802_374803 < __Il_9; __discard_11266420260042425778_374802_374803++) {
+		__v_int __discard_11266420260042425778_375406_375407 = 0;
+		for (; __discard_11266420260042425778_375406_375407 < __Il_9; __discard_11266420260042425778_375406_375407++) {
 			bool changed = false;
 			for (int __mi_0 = 0; __mi_0 < (			ptr_aliases).data->key_values.len; __mi_0++) {
 				if ((			ptr_aliases).data->key_values.all_deleted && (			ptr_aliases).data->key_values.all_deleted[__mi_0]) continue;
@@ -526083,8 +526298,8 @@ bool transform__Transformer__scan_escaping_amp_ptrs(transform__Transformer* t, A
 		}
 	}
 	{
-		__v_int __discard_11266420260042425778_375700_375701 = 0;
-		for (; __discard_11266420260042425778_375700_375701 < reference_backing_sources.data->count; __discard_11266420260042425778_375700_375701++) {
+		__v_int __discard_11266420260042425778_376304_376305 = 0;
+		for (; __discard_11266420260042425778_376304_376305 < reference_backing_sources.data->count; __discard_11266420260042425778_376304_376305++) {
 			bool changed = false;
 			for (int __mi_4 = 0; __mi_4 < (			reference_backing_sources).data->key_values.len; __mi_4++) {
 				if ((			reference_backing_sources).data->key_values.all_deleted && (			reference_backing_sources).data->key_values.all_deleted[__mi_4]) continue;
@@ -527081,8 +527296,8 @@ bool transform__Transformer__selector_base_names_import(transform__Transformer* 
 	}
 	i32 file_id = node->pos.id;
 	{
-		__v_int __discard_9368830737125468988_676610_676611 = 0;
-		for (; __discard_9368830737125468988_676610_676611 < 8; __discard_9368830737125468988_676610_676611++) {
+		__v_int __discard_9368830737125468988_677546_677547 = 0;
+		for (; __discard_9368830737125468988_677546_677547 < 8; __discard_9368830737125468988_677546_677547++) {
 			__v_int __Mk_2 = file_id;
 			void* __Mp_3 = map__get_check(&t->a->template_call_sites, &__Mk_2);
 			token__Pos __Mv_4 = {0};
@@ -530024,11 +530239,28 @@ i32 transform__Transformer__specialize_struct_default_expr(transform__Transforme
 		return default_id;
 	}
 	Array old_params = array__clone(&t->active_generic_params);
+	map old_main_types = map__clone(&t->active_specialization_main_types);
+	string old_file = t->cur_file;
+	string old_tc_file = t->tc->cur_file;
+	string old_tc_module = t->tc->cur_module;
+	__v_int __Mk_0 = (transform__Transformer__node_value(t, default_id)).pos.id;
+	void* __Mp_1 = map__get_check(&t->a->source_files, &__Mk_0);
+	if (__Mp_1 != V_NULL) {
+		token__File* source_file = *(token__File**)(__Mp_1);
+		t->cur_file = source_file->name;
+		t->tc->cur_file = source_file->name;
+		t->tc->cur_module = t->cur_module;
+	}
 	transform__Transformer__clear_node_type_memo(t);
 	t->active_generic_params = params;
+	t->active_specialization_main_types = transform__Transformer__specialization_main_type_closure(t, args);
 	i32 clone_id = transform__Transformer__clone_generic_node(t, default_id, args);
 	transform__Transformer__clear_node_type_memo(t);
 	t->active_generic_params = old_params;
+	t->active_specialization_main_types = map__move(&old_main_types);
+	t->cur_file = old_file;
+	t->tc->cur_file = old_tc_file;
+	t->tc->cur_module = old_tc_module;
 	return clone_id;
 }
 
@@ -536311,26 +536543,30 @@ bool transform__Transformer__struct_type_needs_runtime_default(transform__Transf
 	}
 	transform__StructInfo info = __Ov_6;
 	string old_module = t->cur_module;
+	string __Iv_7 = {0};
 	if (info.module.len > 0) {
-		t->cur_module = info.module;
+		__Iv_7 = info.module;
+	} else {
+		__Iv_7 = _s230;
 	}
+	t->cur_module = __Iv_7;
 	bool _t2;
 	{
-		__v_int __Fi_7 = 0;
-		for (; __Fi_7 < info.fields.len; __Fi_7++) {
-			transform__FieldInfo field = (*((transform__FieldInfo*)((info.fields).data) + (__Fi_7)));
+		__v_int __Fi_8 = 0;
+		for (; __Fi_8 < info.fields.len; __Fi_8++) {
+			transform__FieldInfo field = (*((transform__FieldInfo*)((info.fields).data) + (__Fi_8)));
 			if (field.default_expr >= 0) {
 				_t2 = 				true;
 				goto __v_defer_return;
 			}
-			__Vo_u32 __Oo_8 = transform__Transformer__lookup_struct_field_type(t, struct_type_id, field.name);
-			u32 __Ov_9 = {0};
-			if (__Oo_8.ok) {
-				__Ov_9 = __Oo_8.value;
+			__Vo_u32 __Oo_9 = transform__Transformer__lookup_struct_field_type(t, struct_type_id, field.name);
+			u32 __Ov_10 = {0};
+			if (__Oo_9.ok) {
+				__Ov_10 = __Oo_9.value;
 			} else {
-				__Ov_9 = ((u32)((field.typ != 0 ? field.typ : field.raw_typ)));
+				__Ov_10 = ((u32)((field.typ != 0 ? field.typ : field.raw_typ)));
 			}
-			u32 field_type = __Ov_9;
+			u32 field_type = __Ov_10;
 			if (transform__Transformer__fixed_array_empty_init_needs_values_guarded(t, field_type, visited)) {
 				_t2 = 				true;
 				goto __v_defer_return;
@@ -540540,7 +540776,7 @@ __Vo_i32 transform__Transformer__transform_array_literal_for_type(transform__Tra
 	u32 checker_array_type = transform__Transformer__normalize_type_alias(t, transform__Transformer__raw_checker_node_type(t, id));
 	int checker_array_shape = flat__source_type_shape(checker_array_type);
 	u32 __Iv_0 = {0};
-	if (transform__is_array_type(target_array_type) && transform__Transformer__is_sum_type_name(t, transform__raw_base(target_array_type))) {
+	if (transform__is_array_type(target_array_type) && (transform__Transformer__is_sum_type_name(t, transform__raw_base(target_array_type)) || (transform__Transformer__resolve_interface_type_name(t, transform__raw_base(target_array_type)) != 0))) {
 		__Iv_0 = target_array_type;
 	} else {
 		if ((target_array_type == transform__transform_identity_voidptr_array) && ((checker_array_shape & 2048) != 0) && (checker_array_type != transform__transform_identity_voidptr_array)) {
@@ -540729,8 +540965,8 @@ __Vo_i32 transform__Transformer__transform_array_value_for_type(transform__Trans
 	int expected_shape = flat__source_type_shape(expected_type_id);
 	if (!((expected_shape & 2048) != 0)) {
 		{
-			__v_int __discard_11266420260042425778_773414_773415 = 0;
-			for (; __discard_11266420260042425778_773414_773415 < 8; __discard_11266420260042425778_773414_773415++) {
+			__v_int __discard_11266420260042425778_774018_774019 = 0;
+			for (; __discard_11266420260042425778_774018_774019 < 8; __discard_11266420260042425778_774018_774019++) {
 				u32 next = transform__Transformer__normalize_type_alias(t, expected_type_id);
 				if (next == expected_type_id) {
 					return (__Vo_i32){.ok = false};
@@ -540784,9 +541020,13 @@ __Vo_i32 transform__Transformer__transform_array_value_for_type(transform__Trans
 			}
 		}
 		u32 actual_type_id = __Iv_1;
+		u32 written_type_id = actual_type_id;
+		if (node.kind == flat__NodeKind__array_init) {
+			written_type_id = transform__Transformer__written_type_name(t, id, actual_type_id);
+		}
 		types__Type __Iv_2 = {0};
 		if (actual_type_id != 0) {
-			__Iv_2 = *types__TypeChecker__parse_type(t->tc, actual_type_id);
+			__Iv_2 = *types__TypeChecker__parse_type(t->tc, written_type_id);
 		} else {
 			__Vo_types__Type __Oo_3 = types__TypeChecker__expr_type(t->tc, id);
 			types__Type __Ov_4 = {0};
@@ -550927,7 +551167,7 @@ i32 transform__Transformer__transform_map_init(transform__Transformer* t, i32 id
 i32 transform__Transformer__transform_map_init_expr(transform__Transformer* t, i32 id, flat__Node node) {
 	u32 __Iv_0 = {0};
 	if (flat__Node__source_value_id(node) != 0) {
-		__Iv_0 = flat__Node__source_value_id(node);
+		__Iv_0 = transform__Transformer__written_type_name(t, id, flat__Node__source_value_id(node));
 	} else {
 		if (node.typ != 0) {
 			__Iv_0 = node.typ;
@@ -555497,7 +555737,7 @@ i32 transform__Transformer__transform_struct_init(transform__Transformer* t, i32
 		}
 	}
 	if ((flat__Node__value_text(node)).len > 0) {
-		u32 clean_value_id = transform__Transformer__normalize_type_alias(t, flat__Node__source_value_id(node));
+		u32 clean_value_id = transform__Transformer__normalize_type_alias(t, transform__Transformer__written_type_name(t, id, flat__Node__source_value_id(node)));
 		if ((node.children_count > 0) && (transform__is_numeric_type_name(clean_value_id) || transform__is_array_type(clean_value_id) || transform__Transformer__is_fixed_array_type(t, clean_value_id))) {
 			Array values = __new_array_noscan(0, node.children_count, sizeof(i32));
 			{
@@ -555599,7 +555839,7 @@ i32 transform__Transformer__transform_struct_init(transform__Transformer* t, i32
 			} else {
 				return transform__Transformer__transform_struct_fields(t, id, node);
 			}
-			transform__StructInfo __discard_11266420260042425778_1013249_1013250 = __Ov_7;
+			transform__StructInfo __discard_11266420260042425778_1018228_1018229 = __Ov_7;
 			if (node.children_count == 0) {
 				return transform__Transformer__make_optional_none(t, optional_target_id);
 			}
@@ -566656,7 +566896,7 @@ i32 transform__Transformer__wrap_sum_value_with_storage(transform__Transformer* 
 	u32 __match_val_2 = {0};
 	flat__NodeKind __Mt_3 = expr.kind;
 	if ((__Mt_3 == flat__NodeKind__cast_expr) || (__Mt_3 == flat__NodeKind__struct_init)) {
-		__match_val_2 = transform__Transformer__normalize_type_alias(t, flat__Node__source_value_id(expr));
+		__match_val_2 = transform__Transformer__normalize_type_alias(t, transform__Transformer__written_type_name(t, expr_id, flat__Node__source_value_id(expr)));
 	} else {
 		__match_val_2 = (u32)(0);
 	}
@@ -566980,6 +567220,72 @@ __Vo_string transform__Transformer__wrapped_ident_name(transform__Transformer* t
 	}
 	return (__Vo_string){.ok = false};
 	return (__Vo_string){.ok = true};
+}
+
+u32 transform__Transformer__written_type_name(transform__Transformer* t, i32 id, u32 type_id) {
+	return transform__Transformer__written_type_name_in_file(t, t->cur_file, id, type_id);
+}
+
+u32 transform__Transformer__written_type_name_in_file(transform__Transformer* t, string file, i32 id, u32 type_id) {
+	if ((type_id == 0) || isnil((void*)(t->tc))) {
+		return type_id;
+	}
+	int shape = flat__source_type_shape(type_id);
+	flat__SourceTypeSyntax* syntax = flat__source_type_syntax(type_id);
+	__v_option __Ig_0 = transform__generic_type_wrapper_composition(shape);
+	if (__Ig_0.ok) {
+		int kind = __Ig_0.value;
+		u32 base = flat__SourceTypeSyntax__raw_base(syntax);
+		u32 written = transform__Transformer__written_type_name_in_file(t, file, id, base);
+		if (written == base) {
+			return type_id;
+		}
+		return flat__source_type_composition_one(kind, written);
+	}
+	if (((shape & 4096) != 0) && flat__SourceTypeSyntax__bracket_closed(syntax)) {
+		u32 key = flat__SourceTypeSyntax__bracket_raw_inner(syntax);
+		u32 value = flat__SourceTypeSyntax__raw_base(syntax);
+		u32 written_key = transform__Transformer__written_type_name_in_file(t, file, id, key);
+		u32 written_value = transform__Transformer__written_type_name_in_file(t, file, id, value);
+		if ((written_key == key) && (written_value == value)) {
+			return type_id;
+		}
+		return transform__map_of(written_key, written_value);
+	}
+	if (((shape & 8192) != 0) && flat__SourceTypeSyntax__bracket_closed(syntax)) {
+		u32 elem = flat__SourceTypeSyntax__raw_base(syntax);
+		u32 written = transform__Transformer__written_type_name_in_file(t, file, id, elem);
+		if (written == elem) {
+			return type_id;
+		}
+		return flat__source_type_composition_two(flat__SourceTypeComposition__concat, flat__SourceTypeSyntax__bracket_prefix(syntax), written);
+	}
+	bool is_generic = flat__SourceTypeSyntax__generic_app_valid(syntax);
+	u32 __Iv_1 = {0};
+	if (is_generic) {
+		__Iv_1 = flat__SourceTypeSyntax__generic_app_base(syntax);
+	} else {
+		__Iv_1 = type_id;
+	}
+	u32 base = __Iv_1;
+	if (transform__is_dotted_type(base)) {
+		return type_id;
+	}
+	__Vo_u32 __Oo_2 = transform__Transformer__selective_import_type_name_for_file(t, file, base);
+	u32 __Ov_3 = {0};
+	if (_likely_(__Oo_2.ok)) {
+		__Ov_3 = __Oo_2.value;
+	} else {
+		return type_id;
+	}
+	u32 selected = __Ov_3;
+	if (((__v_int)(id) >= t->a->parsed_node_count) && transform__Transformer__program_declares_type(t, base)) {
+		return type_id;
+	}
+	if (!is_generic) {
+		return selected;
+	}
+	return flat__source_type_composition_two(flat__SourceTypeComposition__concat, selected, flat__SourceTypeSyntax__generic_app_legacy_suffix(syntax));
 }
 
 bool transform__Transformer__yields_fresh_spawn(transform__Transformer* t, i32 id) {
@@ -570754,8 +571060,8 @@ Array transform__escape_alias_sources(string name, map amp_sources, map ptr_alia
 	map seen = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms());
 	__v_int __Il_3 = ptr_aliases.data->count + 1;
 	{
-		__v_int __discard_11266420260042425778_441863_441864 = 0;
-		for (; __discard_11266420260042425778_441863_441864 < __Il_3; __discard_11266420260042425778_441863_441864++) {
+		__v_int __discard_11266420260042425778_442467_442468 = 0;
+		for (; __discard_11266420260042425778_442467_442468 < __Il_3; __discard_11266420260042425778_442467_442468++) {
 			if ((current.len == 0) || ({string __Mk_4 = current;
 			bool __map_zero_5 = false;
 			*(bool*)(map__get(&seen, &__Mk_4, &__map_zero_5));})) {
@@ -575011,7 +575317,7 @@ transform__Transformer transform__new_transformer_view(flat__FlatAst* a, types__
 	} else {
 		__Iv_4 = tc->max_generic_instances;
 	}
-	return (transform__Transformer){.a = __Sf_0, .tc = __Sf_1, .no_checked_numeric_infix = __Sf_2, .has_spawn_expr = __Sf_3, .max_generic_instances = __Iv_4, .used_fns = map__clone(&used_fns), .interface_box_param_cache = (transform__SourceTypeBoolCache*)memdup(&(transform__SourceTypeBoolCache){.entries = new_map(sizeof(u64), sizeof(i8), __internal_symbol_mi(8)), .modules = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms()), .last_module = _s37}, sizeof(transform__SourceTypeBoolCache)), .alias_receiver_method_cache = (transform__LookupCache*)memdup(&(transform__LookupCache){.recent = V_NULL, .entries = new_map(sizeof(u64), sizeof(string), __internal_symbol_mi(8)), .misses = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .contexts = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, sizeof(transform__LookupCache)), .call_variadic_cache = (transform__BoolLookupCache*)memdup(&(transform__BoolLookupCache){.current = V_NULL, .recent = V_NULL, .file = _s37, .files = new_map(sizeof(string), sizeof(transform__BoolLookupFileCache*), __internal_symbol_ms())}, sizeof(transform__BoolLookupCache)), .str_alias_cache = (transform__StrAliasCache*)memdup(&(transform__StrAliasCache){.recent = V_NULL, .entries = new_map(sizeof(u64), sizeof(u32), __internal_symbol_mi(8)), .misses = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .modules = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, sizeof(transform__StrAliasCache)), .file_import_cache = (util__KeyRecentCache*)memdup(&(util__KeyRecentCache){0}, sizeof(util__KeyRecentCache)), .encoded_type_suffix_cache = (transform__EncodedTypeSuffixCache*)memdup(&(transform__EncodedTypeSuffixCache){.entries = new_map(sizeof(u64), sizeof(u32), __internal_symbol_mi(8))}, sizeof(transform__EncodedTypeSuffixCache)), .generic_type_name_index_cache = (transform__GenericTypeNameIndexCache*)memdup(&(transform__GenericTypeNameIndexCache){.struct_count = -1, .struct_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .struct_short_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4))}, sizeof(transform__GenericTypeNameIndexCache)), .const_selector_filter = V_NULL, .enum_selector_filter = V_NULL, .enum_unqualified_index = V_NULL, .var_type_texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .var_type_cache = V_NULL, .expected_expr_node = -1, .map_entry_lvalue_node = -1, .map_address_node = -1, .inplace_assoc_node_id = -1, .self_update_assoc_node_id = -1, .shared_map_reads_stmt = -1, .alias_cache = V_NULL, .sum_cache = V_NULL, .module_type_cache = V_NULL, .enum_selector_cache = V_NULL, .struct_guess_cache = V_NULL, .generic_unresolved_cache = V_NULL, .spec_args_misses = V_NULL, .generic_spec_decode_cache = V_NULL, .struct_field_type_cache = V_NULL, .variant_short_name_cache = V_NULL, .selector_type_cache = V_NULL, .resolved_call_return_cache = V_NULL, .fn_return_name_cache = V_NULL, .variant_match_cache = V_NULL, .alias_target_cache = V_NULL, .noreturn_names = V_NULL, .resolved_call_decl_cache = V_NULL, .call_qualified_name_cache = V_NULL, .interface_type_cache = V_NULL, .alias_equivalent_names_cache = V_NULL, .enum_expected_cache = V_NULL, .type_alias_name_cache = V_NULL, .raw_return_alias_cache = V_NULL, .receiver_method_cache = V_NULL, .promote_text_cache = V_NULL, .used_fn_name_cache = V_NULL, .qname_scratch = V_NULL, .file_import_name_filter = V_NULL, .type_alias_short_index = V_NULL, .cur_fn_decl_idx = -1, .comptime_index_parent = V_NULL, .comptime_attribute_schema_state = V_NULL, .call_param_types_recent = V_NULL, .borrow_param_mentions = V_NULL, .used_fns_parent = V_NULL, .used_fns_root = V_NULL, .used_names = V_NULL, .used_fns_helper_snapshot = V_NULL, .alias_receiver_fns_signatures = -1, .late_scan_gate = V_NULL, .append_elem_interface_cache = V_NULL, .generic_decl_name_tails_count = -1, .specialization_node_start = -1, .generic_specialization_args_parent = V_NULL, .specialization_profile = V_NULL, .source_work = V_NULL, .generic_call_spec_settled = V_NULL, .stringify_depth_cap = transform__max_stringify_nesting_depth, .generic_spec_scan_node = -1, .node_module_map_nodes = -1, .call_scoped_iface_arg = flat__empty_node, .box_type_text_cache = V_NULL, .box_scan_parents = V_NULL, .shared_base_nodes = -1, .shared_base_children = -1, .item_range_lo = -1, .item_range_hi = -1, .node_type_memo = V_NULL, .scoped_base_nodes = -1, .live_metadata = V_NULL, .generated_str_results = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .call_borrowed_fields = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .structs = new_map(sizeof(u32), sizeof(transform__StructInfo), __internal_symbol_mi(4)), .embedded_fields = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .struct_short_name_index = (flat__SourceTypeBindings){.ids = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4))}, .non_main_type_short_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .unique_fields = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .alias_methods = new_map(sizeof(u32), sizeof(map), __internal_symbol_mi(4)), .alias_method_candidates = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .globals = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .global_qualified_names = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .sum_types = (flat__SourceTypeListBindings){.ids = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4))}, .sum_variant_parents = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .sum_variant_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .sum_variant_fields = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .qualified_types = (flat__SourceTypeBindings){.ids = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4))}, .fn_ret_types = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .fn_ret_types_by_module = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .fn_ret_types_log = array_new(sizeof(string), 0, 0), .tc_signature_names_log = array_new(sizeof(string), 0, 0), .generated_capture_contexts = array_new(sizeof(string), 0, 0), .multi_return_fn_ret_types = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .receiver_method_suffix_index = new_map(sizeof(string), sizeof(string), __internal_symbol_ms()), .declared_fn_name_counts = new_map(sizeof(string), sizeof(u8), __internal_symbol_ms()), .variadic_suffix_index = new_map(sizeof(string), sizeof(i8), __internal_symbol_ms()), .const_suffixes = new_map(sizeof(string), sizeof(string), __internal_symbol_ms()), .source_parent_ids = __new_array_noscan(0, 0, sizeof(i32)), .shared_local_decl_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .shared_field_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .listed_borrow_candidates = array_new(sizeof(transform__BorrowCandidate), 0, 0), .listed_borrow_decl_items = array_new(sizeof(transform__BorrowDeclItem), 0, 0), .unresolved_borrow_decls = array_new(sizeof(transform__BorrowDeclItem), 0, 0), .const_array_fixed_storage_cache = new_map(sizeof(string), sizeof(i8), __internal_symbol_ms()), .enum_types = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .enum_explicit_first_values = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .enum_backing_types = (flat__SourceTypeBindings){.ids = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4))}, .cur_file = _s37, .cur_module = _s37, .cur_fn_name = _s37, .fn_literal_owner = _s37, .cur_fn_source_file = _s37, .cur_fn_source_module = _s37, .cur_fn_variadic_param = _s37, .var_types = array_new(sizeof(transform__VarTypeBinding), 0, 0), .comptime_scalar_locals = new_map(sizeof(string), sizeof(transform__ComptimeStringScalar), __internal_symbol_ms()), .comptime_array_locals = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .cur_stmt_list = __new_array_noscan(0, 0, sizeof(i32)), .var_type_indices = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .refined_node_types = new_map(sizeof(__v_int), sizeof(u32), __internal_symbol_mi(w)), .fn_value_locals = new_map(sizeof(string), sizeof(string), __internal_symbol_ms()), .mut_param_values = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .fixed_array_param_values = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .mut_value_ident_nodes = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .ordering_snapshot_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .assert_drops = __new_array_noscan(0, 0, sizeof(i32)), .pointer_value_lvalues = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .pointer_value_rvalues = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .fixed_array_value_rvalues = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .addr_lvalue_pointer_locals = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .orm_initialized_fields = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .sql_query_data_aliases = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .sql_array_it_name = _s37, .bound_method_arrays = new_map(sizeof(string), sizeof(transform__BoundMethodArrayInfo), __internal_symbol_ms()), .pending_stmts = __new_array_noscan(0, 0, sizeof(i32)), .partial_field_copies = array_new(sizeof(transform__PartialFieldCopy), 0, 0), .smartcast_stack = array_new(sizeof(transform__SmartcastContext), 0, 0), .generic_typeof_smartcasts = array_new(sizeof(transform__SmartcastContext), 0, 0), .invalidated_smartcasts = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .smartcast_invalidation_event_ids = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .smartcast_reestablishment_event_ids = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .monomorph_errors = array_new(sizeof(string), 0, 0), .monomorph_error_seen = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .discarded_aggregate_spawns = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .map_lookup_defaults = new_map(sizeof(string), sizeof(transform__MapLookupDefault), __internal_symbol_ms()), .fn_entry_decls = __new_array_noscan(0, 0, sizeof(i32)), .inplace_assoc_target = _s37, .shared_map_read_locks = new_map(sizeof(__v_int), sizeof(i32), __internal_symbol_mi(w)), .shared_map_read_ids = __new_array_noscan(0, 0, sizeof(__v_int)), .generic_alias_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_exact_alias_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_concrete_type_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_type_authority_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_transform_concrete_type_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_main_struct_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_enum_type_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_checker_struct_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_checker_struct_short_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_checker_sum_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_checker_interface_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .fn_signature_keys = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .source_c_name_ids = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .source_sum_field_name_ids = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .generic_parameter_type_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .type_alias_suffixes = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .static_method_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .local_decl_nodes_by_name = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .fn_decl_offsets_by_file = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .err_drop_stmts = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .fresh_error_fns = new_map(sizeof(i32), sizeof(map), __internal_symbol_mi(4)), .if_expr_nodes_by_file = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .struct_field_decl_metas_cache = new_map(sizeof(u32), sizeof(map), __internal_symbol_mi(4)), .comptime_field_metas_cache = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .comptime_method_metas_cache = new_map(sizeof(u64), sizeof(map), __internal_symbol_mi(8)), .comptime_method_decls = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .comptime_raw_attribute_nodes = new_map(sizeof(__v_int), sizeof(__v_int), __internal_symbol_mi(w)), .comptime_method_index_module = _s37, .comptime_method_index_file = _s37, .comptime_decl_first_by_name = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .comptime_decl_first_by_local = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .comptime_decl_modules = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .comptime_index_parent_module = _s37, .comptime_index_parent_file = _s37, .comptime_method_line_offsets = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .comptime_reflected_for_roles = new_map(sizeof(string), sizeof(u8), __internal_symbol_ms()), .call_param_types_decl_cache = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .packed_variadic_tail_types = new_map(sizeof(__v_int), sizeof(u32), __internal_symbol_mi(w)), .call_param_types_decl_misses = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .call_param_types_decl_index = new_map(sizeof(string), sizeof(transform__FnParamDeclRef), __internal_symbol_ms()), .fixed_array_borrow_params = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .iface_header_borrow_params = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .call_provenance_borrow_params = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .definite_retain_cache = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .frame_address_uses = (transform__FrameAddressUses){.body_ids = __new_array_noscan(0, 0, sizeof(i32)), .other = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms())}, .comptime_reflected_params = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .sum_eq_types = new_map(sizeof(string), sizeof(transform__SumEqRequest), __internal_symbol_ms()), .sum_eq_synthesized = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .sum_eq_helper_module = _s37, .auto_str_types = new_map(sizeof(u32), sizeof(transform__AutoStrRequest), __internal_symbol_mi(4)), .auto_str_synthesized = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .auto_str_helper_module = _s37, .default_clone_types = new_map(sizeof(u64), sizeof(transform__DefaultCloneRequest), __internal_symbol_mi(8)), .default_clone_synthesized = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .default_clone_expansion_stack = __new_array_noscan(0, 0, sizeof(u32)), .interface_boxed_types = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .interface_boxed_skip_nodes = __new_array_noscan(0, 0, sizeof(bool)), .interface_boxed_types_late = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .interface_boxed_impl_processed = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .interface_type_pattern_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .interface_impl_indexes = new_map(sizeof(u32), sizeof(types__InterfaceImplIndex*), __internal_symbol_mi(4)), .interface_var_concrete_types = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .alias_receiver_fns = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .alias_receiver_added_names = array_new(sizeof(string), 0, 0), .static_method_added_names = array_new(sizeof(string), 0, 0), .var_type_undo_log = array_new(sizeof(transform__VarTypeUndo), 0, 0), .late_scan_tail_memo = array_new(sizeof(transform__LateScanTailMemo), 0, 0), .generic_decl_name_tails = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .generic_static_method_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .used_struct_operator_fns = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .active_generic_params = array_new(sizeof(string), 0, 0), .cloning_comptime_for_vars = array_new(sizeof(string), 0, 0), .ignored_comptime_for_nodes = __new_array_noscan(0, 0, sizeof(bool)), .ignored_comptime_for_log = __new_array_noscan(0, 0, sizeof(__v_int)), .escaping_amp_ptrs = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .escaping_amp_sources = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .escape_decl_depths = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .escaping_fixed_array_view_sources = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .outer_scope_stored_sources = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .escape_fixed_array_nominal_cache = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .heaped_amp_locals = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .escaping_interface_box_locals = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .local_closure_cleanup_decls = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .local_closure_cleanup_values = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .local_closure_cleanup_assigns = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .local_closure_field_cleanups = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .exclusive_closure_return_fns = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .owned_capture_closure_return_fns = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .mut_fixed_array_capture_sources = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .active_specialization_args = (flat__TypeTextList){.ids = __new_array_noscan(0, 0, sizeof(u32))}, .active_specialization_main_types = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .specialization_main_type_closures = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8)), .generic_specialization_args = (transform__SpecializationArgsBindings){.names = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .types = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .type_text_buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8)), .order = array_new(sizeof(transform__SpecializationArgsKey), 0, 0)}, .generic_specialization_args_log = array_new(sizeof(transform__SpecializationArgsKey), 0, 0), .generic_fn_specs_in_progress = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .library_bodies = (transform__LibraryBodies){.keep_all = _s37, .receivers = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .methods = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .harmless = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .program_specs = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .request_file = _s37}, .generic_fn_spec_nodes = (transform__GenericFnSpecNodeMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .meta_retained_specializations = new_map(sizeof(string), sizeof(i32), __internal_symbol_ms()), .monomorph_cache_specs = (transform__GenericFnSpecCacheSpecMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .monomorph_signature_types = array_new(sizeof(transform__MonomorphSignatureType), 0, 0), .monomorph_signature_spec_keys = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .generic_clone_children = __new_array_noscan(0, 0, sizeof(i32)), .node_context_stack = __new_array_noscan(0, 0, sizeof(i32)), .specialization_decl_nodes_by_name = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .pending_generic_fn_specs = array_new(sizeof(transform__PendingGenericFnSpec), 0, 0), .pending_generic_fn_spec_keys = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .generic_fn_decls_cache = new_map(sizeof(string), sizeof(transform__GenericFnDecl), __internal_symbol_ms()), .generic_receiver_methods_by_name = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .generic_fn_call_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .generic_struct_specs_cache = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .generic_sum_specs_cache = new_map(sizeof(u32), sizeof(transform__GenericSpecContext), __internal_symbol_mi(4)), .parallel_monomorph_scan_nodes = __new_array_noscan(0, 0, sizeof(__v_int)), .fn_scan_costs = __new_array_noscan(0, 0, sizeof(i32)), .fn_escape_scan_flags = __new_array_noscan(0, 0, sizeof(u8)), .literal_fn_decls = __new_array_noscan(0, 0, sizeof(__v_int)), .parallel_monomorph_struct_specs = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .parallel_monomorph_sum_specs = new_map(sizeof(u32), sizeof(transform__GenericSpecContext), __internal_symbol_mi(4)), .generic_call_spec_cache = new_map(sizeof(__v_int), sizeof(transform__GenericCallSpec), __internal_symbol_mi(w)), .generic_call_spec_misses = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .stringify_stack = __new_array_noscan(0, 0, sizeof(u32)), .struct_autostr_recurse_types = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .str_expansion_memo = new_map(sizeof(u64), sizeof(__v_int), __internal_symbol_mi(8)), .handed_back_items = array_new(sizeof(transform__FnWorkItem), 0, 0), .node_module_map_cache = __new_array_noscan(0, 0, sizeof(u16)), .node_file_map_cache = __new_array_noscan(0, 0, sizeof(u16)), .node_context_texts = array_new(sizeof(string), 0, 0), .node_context_text_ids = new_map(sizeof(string), sizeof(u16), __internal_symbol_ms()), .appended_decls = __new_array_noscan(0, 0, sizeof(__v_int)), .used_fns_log = array_new(sizeof(string), 0, 0), .transformed_fns = __new_array_noscan(0, 0, sizeof(bool)), .lowered_fn_bodies = __new_array_noscan(0, 0, sizeof(bool)), .match_lowered_fns = __new_array_noscan(0, 0, sizeof(bool)), .mono_pass_state = (transform__MonomorphPassState){.ignored_nodes = __new_array_noscan(0, 0, sizeof(bool)), .emitted = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .generic_call_sites = array_new(sizeof(transform__GenericCallSite), 0, 0), .recorded_call_sites = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .generic_refresh_call_parents = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .generic_refresh_alias_calls = __new_array_noscan(0, 0, sizeof(__v_int))}, .match_holders = __new_array_noscan(0, 0, sizeof(bool)), .ignored_state = (transform__IgnoredNodesState){.nodes = __new_array_noscan(0, 0, sizeof(bool)), .scan_module = _s37, .by_spelling = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms())}, .deferred_base_writes = array_new(sizeof(transform__DeferredBaseWrite), 0, 0), .inplace_child_log = __new_array_noscan(0, 0, sizeof(transform__InplaceChildRewrite)), .prescan_scopes = array_new(sizeof(void*), 0, 0), .scoped_owned_base_nodes = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .scoped_owned_base_log = __new_array_noscan(0, 0, sizeof(i32)), .clone_base_write_log = __new_array_noscan(0, 0, sizeof(i32)), .scoped_promoted_texts = new_map(sizeof(string), sizeof(string), __internal_symbol_ms()), .retained_worker_regions = array_new(sizeof(transform__ScopedTransformRegion), 0, 0), .monomorph_worker_scopes = array_new(sizeof(void*), 0, 0), .alloc_warnings = array_new(sizeof(transform__AllocWarning), 0, 0), .unevaluated_comptime_ifs = __new_array_noscan(0, 0, sizeof(transform__UnevaluatedComptimeIf)), .mut_optional_call_writebacks = __new_array_noscan(0, 0, sizeof(i32)), .grow_owned_decls = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .grow_owned_returns = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w))};
+	return (transform__Transformer){.a = __Sf_0, .tc = __Sf_1, .no_checked_numeric_infix = __Sf_2, .has_spawn_expr = __Sf_3, .max_generic_instances = __Iv_4, .used_fns = map__clone(&used_fns), .interface_box_param_cache = (transform__SourceTypeBoolCache*)memdup(&(transform__SourceTypeBoolCache){.entries = new_map(sizeof(u64), sizeof(i8), __internal_symbol_mi(8)), .modules = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms()), .last_module = _s37}, sizeof(transform__SourceTypeBoolCache)), .alias_receiver_method_cache = (transform__LookupCache*)memdup(&(transform__LookupCache){.recent = V_NULL, .entries = new_map(sizeof(u64), sizeof(string), __internal_symbol_mi(8)), .misses = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .contexts = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, sizeof(transform__LookupCache)), .call_variadic_cache = (transform__BoolLookupCache*)memdup(&(transform__BoolLookupCache){.current = V_NULL, .recent = V_NULL, .file = _s37, .files = new_map(sizeof(string), sizeof(transform__BoolLookupFileCache*), __internal_symbol_ms())}, sizeof(transform__BoolLookupCache)), .str_alias_cache = (transform__StrAliasCache*)memdup(&(transform__StrAliasCache){.recent = V_NULL, .entries = new_map(sizeof(u64), sizeof(u32), __internal_symbol_mi(8)), .misses = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .modules = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, sizeof(transform__StrAliasCache)), .file_import_cache = (util__KeyRecentCache*)memdup(&(util__KeyRecentCache){0}, sizeof(util__KeyRecentCache)), .encoded_type_suffix_cache = (transform__EncodedTypeSuffixCache*)memdup(&(transform__EncodedTypeSuffixCache){.entries = new_map(sizeof(u64), sizeof(u32), __internal_symbol_mi(8))}, sizeof(transform__EncodedTypeSuffixCache)), .generic_type_name_index_cache = (transform__GenericTypeNameIndexCache*)memdup(&(transform__GenericTypeNameIndexCache){.struct_count = -1, .struct_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .struct_short_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4))}, sizeof(transform__GenericTypeNameIndexCache)), .const_selector_filter = V_NULL, .enum_selector_filter = V_NULL, .enum_unqualified_index = V_NULL, .var_type_texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .var_type_cache = V_NULL, .expected_expr_node = -1, .map_entry_lvalue_node = -1, .map_address_node = -1, .inplace_assoc_node_id = -1, .self_update_assoc_node_id = -1, .shared_map_reads_stmt = -1, .alias_cache = V_NULL, .sum_cache = V_NULL, .module_type_cache = V_NULL, .enum_selector_cache = V_NULL, .struct_guess_cache = V_NULL, .generic_unresolved_cache = V_NULL, .spec_args_misses = V_NULL, .generic_spec_decode_cache = V_NULL, .struct_field_type_cache = V_NULL, .variant_short_name_cache = V_NULL, .selector_type_cache = V_NULL, .resolved_call_return_cache = V_NULL, .fn_return_name_cache = V_NULL, .variant_match_cache = V_NULL, .alias_target_cache = V_NULL, .noreturn_names = V_NULL, .resolved_call_decl_cache = V_NULL, .call_qualified_name_cache = V_NULL, .interface_type_cache = V_NULL, .alias_equivalent_names_cache = V_NULL, .enum_expected_cache = V_NULL, .type_alias_name_cache = V_NULL, .raw_return_alias_cache = V_NULL, .receiver_method_cache = V_NULL, .promote_text_cache = V_NULL, .used_fn_name_cache = V_NULL, .qname_scratch = V_NULL, .file_import_name_filter = V_NULL, .type_alias_short_index = V_NULL, .cur_fn_decl_idx = -1, .comptime_index_parent = V_NULL, .comptime_attribute_schema_state = V_NULL, .call_param_types_recent = V_NULL, .borrow_param_mentions = V_NULL, .used_fns_parent = V_NULL, .used_fns_root = V_NULL, .used_names = V_NULL, .used_fns_helper_snapshot = V_NULL, .alias_receiver_fns_signatures = -1, .late_scan_gate = V_NULL, .append_elem_interface_cache = V_NULL, .generic_decl_name_tails_count = -1, .specialization_node_start = -1, .generic_specialization_args_parent = V_NULL, .specialization_profile = V_NULL, .source_work = V_NULL, .generic_call_spec_settled = V_NULL, .stringify_depth_cap = transform__max_stringify_nesting_depth, .generic_spec_scan_node = -1, .node_module_map_nodes = -1, .call_scoped_iface_arg = flat__empty_node, .box_type_text_cache = V_NULL, .box_scan_parents = V_NULL, .shared_base_nodes = -1, .shared_base_children = -1, .item_range_lo = -1, .item_range_hi = -1, .node_type_memo = V_NULL, .scoped_base_nodes = -1, .live_metadata = V_NULL, .generated_str_results = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .call_borrowed_fields = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .structs = new_map(sizeof(u32), sizeof(transform__StructInfo), __internal_symbol_mi(4)), .embedded_fields = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .struct_short_name_index = (flat__SourceTypeBindings){.ids = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4))}, .non_main_type_short_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .default_type_locks = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .unique_fields = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .alias_methods = new_map(sizeof(u32), sizeof(map), __internal_symbol_mi(4)), .alias_method_candidates = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .globals = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .global_qualified_names = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .sum_types = (flat__SourceTypeListBindings){.ids = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4))}, .sum_variant_parents = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .sum_variant_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .sum_variant_fields = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .qualified_types = (flat__SourceTypeBindings){.ids = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4))}, .fn_ret_types = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .fn_ret_types_by_module = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .fn_ret_types_log = array_new(sizeof(string), 0, 0), .tc_signature_names_log = array_new(sizeof(string), 0, 0), .generated_capture_contexts = array_new(sizeof(string), 0, 0), .multi_return_fn_ret_types = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .receiver_method_suffix_index = new_map(sizeof(string), sizeof(string), __internal_symbol_ms()), .declared_fn_name_counts = new_map(sizeof(string), sizeof(u8), __internal_symbol_ms()), .variadic_suffix_index = new_map(sizeof(string), sizeof(i8), __internal_symbol_ms()), .const_suffixes = new_map(sizeof(string), sizeof(string), __internal_symbol_ms()), .source_parent_ids = __new_array_noscan(0, 0, sizeof(i32)), .shared_local_decl_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .shared_field_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .listed_borrow_candidates = array_new(sizeof(transform__BorrowCandidate), 0, 0), .listed_borrow_decl_items = array_new(sizeof(transform__BorrowDeclItem), 0, 0), .unresolved_borrow_decls = array_new(sizeof(transform__BorrowDeclItem), 0, 0), .const_array_fixed_storage_cache = new_map(sizeof(string), sizeof(i8), __internal_symbol_ms()), .enum_types = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .enum_explicit_first_values = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .enum_backing_types = (flat__SourceTypeBindings){.ids = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4))}, .cur_file = _s37, .cur_module = _s37, .cur_fn_name = _s37, .fn_literal_owner = _s37, .cur_fn_source_file = _s37, .cur_fn_source_module = _s37, .cur_fn_variadic_param = _s37, .var_types = array_new(sizeof(transform__VarTypeBinding), 0, 0), .comptime_scalar_locals = new_map(sizeof(string), sizeof(transform__ComptimeStringScalar), __internal_symbol_ms()), .comptime_array_locals = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .cur_stmt_list = __new_array_noscan(0, 0, sizeof(i32)), .var_type_indices = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .refined_node_types = new_map(sizeof(__v_int), sizeof(u32), __internal_symbol_mi(w)), .fn_value_locals = new_map(sizeof(string), sizeof(string), __internal_symbol_ms()), .mut_param_values = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .fixed_array_param_values = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .mut_value_ident_nodes = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .ordering_snapshot_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .assert_drops = __new_array_noscan(0, 0, sizeof(i32)), .pointer_value_lvalues = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .pointer_value_rvalues = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .fixed_array_value_rvalues = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .addr_lvalue_pointer_locals = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .orm_initialized_fields = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .sql_query_data_aliases = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .sql_array_it_name = _s37, .bound_method_arrays = new_map(sizeof(string), sizeof(transform__BoundMethodArrayInfo), __internal_symbol_ms()), .pending_stmts = __new_array_noscan(0, 0, sizeof(i32)), .partial_field_copies = array_new(sizeof(transform__PartialFieldCopy), 0, 0), .smartcast_stack = array_new(sizeof(transform__SmartcastContext), 0, 0), .generic_typeof_smartcasts = array_new(sizeof(transform__SmartcastContext), 0, 0), .invalidated_smartcasts = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .smartcast_invalidation_event_ids = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .smartcast_reestablishment_event_ids = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .monomorph_errors = array_new(sizeof(string), 0, 0), .monomorph_error_seen = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .discarded_aggregate_spawns = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .map_lookup_defaults = new_map(sizeof(string), sizeof(transform__MapLookupDefault), __internal_symbol_ms()), .fn_entry_decls = __new_array_noscan(0, 0, sizeof(i32)), .inplace_assoc_target = _s37, .shared_map_read_locks = new_map(sizeof(__v_int), sizeof(i32), __internal_symbol_mi(w)), .shared_map_read_ids = __new_array_noscan(0, 0, sizeof(__v_int)), .generic_alias_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_exact_alias_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_concrete_type_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_type_authority_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_transform_concrete_type_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_main_struct_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_enum_type_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_checker_struct_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_checker_struct_short_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_checker_sum_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_checker_interface_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .fn_signature_keys = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .source_c_name_ids = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .source_sum_field_name_ids = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .generic_parameter_type_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .type_alias_suffixes = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .static_method_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .local_decl_nodes_by_name = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .fn_decl_offsets_by_file = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .err_drop_stmts = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .fresh_error_fns = new_map(sizeof(i32), sizeof(map), __internal_symbol_mi(4)), .if_expr_nodes_by_file = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .struct_field_decl_metas_cache = new_map(sizeof(u32), sizeof(map), __internal_symbol_mi(4)), .comptime_field_metas_cache = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .comptime_method_metas_cache = new_map(sizeof(u64), sizeof(map), __internal_symbol_mi(8)), .comptime_method_decls = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .comptime_raw_attribute_nodes = new_map(sizeof(__v_int), sizeof(__v_int), __internal_symbol_mi(w)), .comptime_method_index_module = _s37, .comptime_method_index_file = _s37, .comptime_decl_first_by_name = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .comptime_decl_first_by_local = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .comptime_decl_modules = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .comptime_index_parent_module = _s37, .comptime_index_parent_file = _s37, .comptime_method_line_offsets = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .comptime_reflected_for_roles = new_map(sizeof(string), sizeof(u8), __internal_symbol_ms()), .call_param_types_decl_cache = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .packed_variadic_tail_types = new_map(sizeof(__v_int), sizeof(u32), __internal_symbol_mi(w)), .call_param_types_decl_misses = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .call_param_types_decl_index = new_map(sizeof(string), sizeof(transform__FnParamDeclRef), __internal_symbol_ms()), .fixed_array_borrow_params = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .iface_header_borrow_params = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .call_provenance_borrow_params = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .definite_retain_cache = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .frame_address_uses = (transform__FrameAddressUses){.body_ids = __new_array_noscan(0, 0, sizeof(i32)), .other = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms())}, .comptime_reflected_params = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .sum_eq_types = new_map(sizeof(string), sizeof(transform__SumEqRequest), __internal_symbol_ms()), .sum_eq_synthesized = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .sum_eq_helper_module = _s37, .auto_str_types = new_map(sizeof(u32), sizeof(transform__AutoStrRequest), __internal_symbol_mi(4)), .auto_str_synthesized = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .auto_str_helper_module = _s37, .default_clone_types = new_map(sizeof(u64), sizeof(transform__DefaultCloneRequest), __internal_symbol_mi(8)), .default_clone_synthesized = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .default_clone_expansion_stack = __new_array_noscan(0, 0, sizeof(u32)), .interface_boxed_types = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .interface_boxed_skip_nodes = __new_array_noscan(0, 0, sizeof(bool)), .interface_boxed_types_late = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .interface_boxed_impl_processed = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .interface_type_pattern_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .interface_impl_indexes = new_map(sizeof(u32), sizeof(types__InterfaceImplIndex*), __internal_symbol_mi(4)), .interface_var_concrete_types = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .alias_receiver_fns = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .alias_receiver_added_names = array_new(sizeof(string), 0, 0), .static_method_added_names = array_new(sizeof(string), 0, 0), .var_type_undo_log = array_new(sizeof(transform__VarTypeUndo), 0, 0), .late_scan_tail_memo = array_new(sizeof(transform__LateScanTailMemo), 0, 0), .generic_decl_name_tails = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .generic_static_method_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .used_struct_operator_fns = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .active_generic_params = array_new(sizeof(string), 0, 0), .cloning_comptime_for_vars = array_new(sizeof(string), 0, 0), .ignored_comptime_for_nodes = __new_array_noscan(0, 0, sizeof(bool)), .ignored_comptime_for_log = __new_array_noscan(0, 0, sizeof(__v_int)), .escaping_amp_ptrs = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .escaping_amp_sources = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .escape_decl_depths = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .escaping_fixed_array_view_sources = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .outer_scope_stored_sources = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .escape_fixed_array_nominal_cache = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .heaped_amp_locals = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .escaping_interface_box_locals = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .local_closure_cleanup_decls = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .local_closure_cleanup_values = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .local_closure_cleanup_assigns = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .local_closure_field_cleanups = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .exclusive_closure_return_fns = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .owned_capture_closure_return_fns = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .mut_fixed_array_capture_sources = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .active_specialization_args = (flat__TypeTextList){.ids = __new_array_noscan(0, 0, sizeof(u32))}, .active_specialization_main_types = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .specialization_main_type_closures = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8)), .generic_specialization_args = (transform__SpecializationArgsBindings){.names = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .types = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .type_text_buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8)), .order = array_new(sizeof(transform__SpecializationArgsKey), 0, 0)}, .generic_specialization_args_log = array_new(sizeof(transform__SpecializationArgsKey), 0, 0), .generic_fn_specs_in_progress = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .library_bodies = (transform__LibraryBodies){.keep_all = _s37, .receivers = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .methods = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .harmless = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .program_specs = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .request_file = _s37}, .generic_fn_spec_nodes = (transform__GenericFnSpecNodeMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .meta_retained_specializations = new_map(sizeof(string), sizeof(i32), __internal_symbol_ms()), .monomorph_cache_specs = (transform__GenericFnSpecCacheSpecMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .monomorph_signature_types = array_new(sizeof(transform__MonomorphSignatureType), 0, 0), .monomorph_signature_spec_keys = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .generic_clone_children = __new_array_noscan(0, 0, sizeof(i32)), .node_context_stack = __new_array_noscan(0, 0, sizeof(i32)), .specialization_decl_nodes_by_name = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .pending_generic_fn_specs = array_new(sizeof(transform__PendingGenericFnSpec), 0, 0), .pending_generic_fn_spec_keys = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .generic_fn_decls_cache = new_map(sizeof(string), sizeof(transform__GenericFnDecl), __internal_symbol_ms()), .generic_receiver_methods_by_name = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .generic_fn_call_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .generic_struct_specs_cache = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .generic_sum_specs_cache = new_map(sizeof(u32), sizeof(transform__GenericSpecContext), __internal_symbol_mi(4)), .parallel_monomorph_scan_nodes = __new_array_noscan(0, 0, sizeof(__v_int)), .fn_scan_costs = __new_array_noscan(0, 0, sizeof(i32)), .fn_escape_scan_flags = __new_array_noscan(0, 0, sizeof(u8)), .literal_fn_decls = __new_array_noscan(0, 0, sizeof(__v_int)), .parallel_monomorph_struct_specs = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .parallel_monomorph_sum_specs = new_map(sizeof(u32), sizeof(transform__GenericSpecContext), __internal_symbol_mi(4)), .generic_call_spec_cache = new_map(sizeof(__v_int), sizeof(transform__GenericCallSpec), __internal_symbol_mi(w)), .generic_call_spec_misses = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .stringify_stack = __new_array_noscan(0, 0, sizeof(u32)), .struct_autostr_recurse_types = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .str_expansion_memo = new_map(sizeof(u64), sizeof(__v_int), __internal_symbol_mi(8)), .handed_back_items = array_new(sizeof(transform__FnWorkItem), 0, 0), .node_module_map_cache = __new_array_noscan(0, 0, sizeof(u16)), .node_file_map_cache = __new_array_noscan(0, 0, sizeof(u16)), .node_context_texts = array_new(sizeof(string), 0, 0), .node_context_text_ids = new_map(sizeof(string), sizeof(u16), __internal_symbol_ms()), .appended_decls = __new_array_noscan(0, 0, sizeof(__v_int)), .used_fns_log = array_new(sizeof(string), 0, 0), .transformed_fns = __new_array_noscan(0, 0, sizeof(bool)), .lowered_fn_bodies = __new_array_noscan(0, 0, sizeof(bool)), .match_lowered_fns = __new_array_noscan(0, 0, sizeof(bool)), .mono_pass_state = (transform__MonomorphPassState){.ignored_nodes = __new_array_noscan(0, 0, sizeof(bool)), .emitted = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .generic_call_sites = array_new(sizeof(transform__GenericCallSite), 0, 0), .recorded_call_sites = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .generic_refresh_call_parents = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .generic_refresh_alias_calls = __new_array_noscan(0, 0, sizeof(__v_int))}, .match_holders = __new_array_noscan(0, 0, sizeof(bool)), .ignored_state = (transform__IgnoredNodesState){.nodes = __new_array_noscan(0, 0, sizeof(bool)), .scan_module = _s37, .by_spelling = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms())}, .deferred_base_writes = array_new(sizeof(transform__DeferredBaseWrite), 0, 0), .inplace_child_log = __new_array_noscan(0, 0, sizeof(transform__InplaceChildRewrite)), .prescan_scopes = array_new(sizeof(void*), 0, 0), .scoped_owned_base_nodes = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .scoped_owned_base_log = __new_array_noscan(0, 0, sizeof(i32)), .clone_base_write_log = __new_array_noscan(0, 0, sizeof(i32)), .scoped_promoted_texts = new_map(sizeof(string), sizeof(string), __internal_symbol_ms()), .retained_worker_regions = array_new(sizeof(transform__ScopedTransformRegion), 0, 0), .monomorph_worker_scopes = array_new(sizeof(void*), 0, 0), .alloc_warnings = array_new(sizeof(transform__AllocWarning), 0, 0), .unevaluated_comptime_ifs = __new_array_noscan(0, 0, sizeof(transform__UnevaluatedComptimeIf)), .mut_optional_call_writebacks = __new_array_noscan(0, 0, sizeof(i32)), .grow_owned_decls = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .grow_owned_returns = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w))};
 }
 
 __v_int transform__next_temp_counter_after_name(string name, __v_int current) {
@@ -575441,7 +575747,7 @@ __v_int transform__predicted_growth(__v_int len, __v_int capacity, __v_int first
 }
 
 transform__PreparedSelfhostTransform* transform__prepare_selfhost_transform(flat__FlatAst* a, types__TypeChecker* tc, bool enabled) {
-	transform__PreparedSelfhostTransform* prepared = (transform__PreparedSelfhostTransform*)memdup(&(transform__PreparedSelfhostTransform){.transformer = (transform__Transformer){.a = V_NULL, .tc = V_NULL, .const_selector_filter = V_NULL, .enum_selector_filter = V_NULL, .enum_unqualified_index = V_NULL, .var_type_texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .var_type_cache = V_NULL, .expected_expr_node = -1, .map_entry_lvalue_node = -1, .map_address_node = -1, .inplace_assoc_node_id = -1, .self_update_assoc_node_id = -1, .shared_map_reads_stmt = -1, .alias_cache = V_NULL, .sum_cache = V_NULL, .module_type_cache = V_NULL, .enum_selector_cache = V_NULL, .struct_guess_cache = V_NULL, .generic_unresolved_cache = V_NULL, .spec_args_misses = V_NULL, .generic_spec_decode_cache = V_NULL, .struct_field_type_cache = V_NULL, .variant_short_name_cache = V_NULL, .selector_type_cache = V_NULL, .resolved_call_return_cache = V_NULL, .fn_return_name_cache = V_NULL, .variant_match_cache = V_NULL, .alias_target_cache = V_NULL, .noreturn_names = V_NULL, .resolved_call_decl_cache = V_NULL, .call_qualified_name_cache = V_NULL, .interface_type_cache = V_NULL, .alias_equivalent_names_cache = V_NULL, .enum_expected_cache = V_NULL, .type_alias_name_cache = V_NULL, .raw_return_alias_cache = V_NULL, .interface_box_param_cache = V_NULL, .alias_receiver_method_cache = V_NULL, .receiver_method_cache = V_NULL, .promote_text_cache = V_NULL, .used_fn_name_cache = V_NULL, .call_variadic_cache = V_NULL, .str_alias_cache = V_NULL, .qname_scratch = V_NULL, .file_import_cache = V_NULL, .file_import_name_filter = V_NULL, .generic_type_name_index_cache = (transform__GenericTypeNameIndexCache*)memdup(&(transform__GenericTypeNameIndexCache){.struct_count = -1, .struct_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .struct_short_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4))}, sizeof(transform__GenericTypeNameIndexCache)), .encoded_type_suffix_cache = V_NULL, .type_alias_short_index = V_NULL, .cur_fn_decl_idx = -1, .comptime_index_parent = V_NULL, .comptime_attribute_schema_state = V_NULL, .call_param_types_recent = V_NULL, .borrow_param_mentions = V_NULL, .used_fns_parent = V_NULL, .used_fns_root = V_NULL, .used_names = V_NULL, .used_fns_helper_snapshot = V_NULL, .alias_receiver_fns_signatures = -1, .late_scan_gate = V_NULL, .append_elem_interface_cache = V_NULL, .generic_decl_name_tails_count = -1, .specialization_node_start = -1, .generic_specialization_args_parent = V_NULL, .specialization_profile = V_NULL, .source_work = V_NULL, .generic_call_spec_settled = V_NULL, .stringify_depth_cap = transform__max_stringify_nesting_depth, .generic_spec_scan_node = -1, .node_module_map_nodes = -1, .call_scoped_iface_arg = flat__empty_node, .box_type_text_cache = V_NULL, .box_scan_parents = V_NULL, .shared_base_nodes = -1, .shared_base_children = -1, .item_range_lo = -1, .item_range_hi = -1, .node_type_memo = V_NULL, .scoped_base_nodes = -1, .max_generic_instances = 4096, .live_metadata = V_NULL, .generated_str_results = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .call_borrowed_fields = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .structs = new_map(sizeof(u32), sizeof(transform__StructInfo), __internal_symbol_mi(4)), .embedded_fields = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .struct_short_name_index = (flat__SourceTypeBindings){.ids = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4))}, .non_main_type_short_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .unique_fields = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .alias_methods = new_map(sizeof(u32), sizeof(map), __internal_symbol_mi(4)), .alias_method_candidates = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .globals = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .global_qualified_names = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .sum_types = (flat__SourceTypeListBindings){.ids = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4))}, .sum_variant_parents = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .sum_variant_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .sum_variant_fields = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .qualified_types = (flat__SourceTypeBindings){.ids = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4))}, .fn_ret_types = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .fn_ret_types_by_module = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .fn_ret_types_log = array_new(sizeof(string), 0, 0), .tc_signature_names_log = array_new(sizeof(string), 0, 0), .generated_capture_contexts = array_new(sizeof(string), 0, 0), .multi_return_fn_ret_types = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .receiver_method_suffix_index = new_map(sizeof(string), sizeof(string), __internal_symbol_ms()), .declared_fn_name_counts = new_map(sizeof(string), sizeof(u8), __internal_symbol_ms()), .variadic_suffix_index = new_map(sizeof(string), sizeof(i8), __internal_symbol_ms()), .const_suffixes = new_map(sizeof(string), sizeof(string), __internal_symbol_ms()), .source_parent_ids = __new_array_noscan(0, 0, sizeof(i32)), .shared_local_decl_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .shared_field_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .listed_borrow_candidates = array_new(sizeof(transform__BorrowCandidate), 0, 0), .listed_borrow_decl_items = array_new(sizeof(transform__BorrowDeclItem), 0, 0), .unresolved_borrow_decls = array_new(sizeof(transform__BorrowDeclItem), 0, 0), .const_array_fixed_storage_cache = new_map(sizeof(string), sizeof(i8), __internal_symbol_ms()), .enum_types = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .enum_explicit_first_values = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .enum_backing_types = (flat__SourceTypeBindings){.ids = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4))}, .cur_file = _s37, .cur_module = _s37, .cur_fn_name = _s37, .fn_literal_owner = _s37, .cur_fn_source_file = _s37, .cur_fn_source_module = _s37, .cur_fn_variadic_param = _s37, .var_types = array_new(sizeof(transform__VarTypeBinding), 0, 0), .comptime_scalar_locals = new_map(sizeof(string), sizeof(transform__ComptimeStringScalar), __internal_symbol_ms()), .comptime_array_locals = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .cur_stmt_list = __new_array_noscan(0, 0, sizeof(i32)), .var_type_indices = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .refined_node_types = new_map(sizeof(__v_int), sizeof(u32), __internal_symbol_mi(w)), .fn_value_locals = new_map(sizeof(string), sizeof(string), __internal_symbol_ms()), .mut_param_values = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .fixed_array_param_values = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .mut_value_ident_nodes = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .ordering_snapshot_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .assert_drops = __new_array_noscan(0, 0, sizeof(i32)), .pointer_value_lvalues = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .pointer_value_rvalues = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .fixed_array_value_rvalues = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .addr_lvalue_pointer_locals = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .orm_initialized_fields = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .sql_query_data_aliases = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .sql_array_it_name = _s37, .bound_method_arrays = new_map(sizeof(string), sizeof(transform__BoundMethodArrayInfo), __internal_symbol_ms()), .pending_stmts = __new_array_noscan(0, 0, sizeof(i32)), .partial_field_copies = array_new(sizeof(transform__PartialFieldCopy), 0, 0), .smartcast_stack = array_new(sizeof(transform__SmartcastContext), 0, 0), .generic_typeof_smartcasts = array_new(sizeof(transform__SmartcastContext), 0, 0), .invalidated_smartcasts = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .smartcast_invalidation_event_ids = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .smartcast_reestablishment_event_ids = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .monomorph_errors = array_new(sizeof(string), 0, 0), .monomorph_error_seen = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .discarded_aggregate_spawns = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .map_lookup_defaults = new_map(sizeof(string), sizeof(transform__MapLookupDefault), __internal_symbol_ms()), .fn_entry_decls = __new_array_noscan(0, 0, sizeof(i32)), .inplace_assoc_target = _s37, .shared_map_read_locks = new_map(sizeof(__v_int), sizeof(i32), __internal_symbol_mi(w)), .shared_map_read_ids = __new_array_noscan(0, 0, sizeof(__v_int)), .generic_alias_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_exact_alias_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_concrete_type_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_type_authority_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_transform_concrete_type_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_main_struct_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_enum_type_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_checker_struct_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_checker_struct_short_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_checker_sum_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_checker_interface_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .fn_signature_keys = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .source_c_name_ids = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .source_sum_field_name_ids = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .generic_parameter_type_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .type_alias_suffixes = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .static_method_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .local_decl_nodes_by_name = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .fn_decl_offsets_by_file = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .err_drop_stmts = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .fresh_error_fns = new_map(sizeof(i32), sizeof(map), __internal_symbol_mi(4)), .if_expr_nodes_by_file = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .struct_field_decl_metas_cache = new_map(sizeof(u32), sizeof(map), __internal_symbol_mi(4)), .comptime_field_metas_cache = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .comptime_method_metas_cache = new_map(sizeof(u64), sizeof(map), __internal_symbol_mi(8)), .comptime_method_decls = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .comptime_raw_attribute_nodes = new_map(sizeof(__v_int), sizeof(__v_int), __internal_symbol_mi(w)), .comptime_method_index_module = _s37, .comptime_method_index_file = _s37, .comptime_decl_first_by_name = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .comptime_decl_first_by_local = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .comptime_decl_modules = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .comptime_index_parent_module = _s37, .comptime_index_parent_file = _s37, .comptime_method_line_offsets = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .comptime_reflected_for_roles = new_map(sizeof(string), sizeof(u8), __internal_symbol_ms()), .call_param_types_decl_cache = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .packed_variadic_tail_types = new_map(sizeof(__v_int), sizeof(u32), __internal_symbol_mi(w)), .call_param_types_decl_misses = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .call_param_types_decl_index = new_map(sizeof(string), sizeof(transform__FnParamDeclRef), __internal_symbol_ms()), .fixed_array_borrow_params = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .iface_header_borrow_params = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .call_provenance_borrow_params = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .definite_retain_cache = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .frame_address_uses = (transform__FrameAddressUses){.body_ids = __new_array_noscan(0, 0, sizeof(i32)), .other = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms())}, .used_fns = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .comptime_reflected_params = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .sum_eq_types = new_map(sizeof(string), sizeof(transform__SumEqRequest), __internal_symbol_ms()), .sum_eq_synthesized = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .sum_eq_helper_module = _s37, .auto_str_types = new_map(sizeof(u32), sizeof(transform__AutoStrRequest), __internal_symbol_mi(4)), .auto_str_synthesized = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .auto_str_helper_module = _s37, .default_clone_types = new_map(sizeof(u64), sizeof(transform__DefaultCloneRequest), __internal_symbol_mi(8)), .default_clone_synthesized = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .default_clone_expansion_stack = __new_array_noscan(0, 0, sizeof(u32)), .interface_boxed_types = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .interface_boxed_skip_nodes = __new_array_noscan(0, 0, sizeof(bool)), .interface_boxed_types_late = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .interface_boxed_impl_processed = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .interface_type_pattern_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .interface_impl_indexes = new_map(sizeof(u32), sizeof(types__InterfaceImplIndex*), __internal_symbol_mi(4)), .interface_var_concrete_types = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .alias_receiver_fns = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .alias_receiver_added_names = array_new(sizeof(string), 0, 0), .static_method_added_names = array_new(sizeof(string), 0, 0), .var_type_undo_log = array_new(sizeof(transform__VarTypeUndo), 0, 0), .late_scan_tail_memo = array_new(sizeof(transform__LateScanTailMemo), 0, 0), .generic_decl_name_tails = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .generic_static_method_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .used_struct_operator_fns = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .active_generic_params = array_new(sizeof(string), 0, 0), .cloning_comptime_for_vars = array_new(sizeof(string), 0, 0), .ignored_comptime_for_nodes = __new_array_noscan(0, 0, sizeof(bool)), .ignored_comptime_for_log = __new_array_noscan(0, 0, sizeof(__v_int)), .escaping_amp_ptrs = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .escaping_amp_sources = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .escape_decl_depths = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .escaping_fixed_array_view_sources = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .outer_scope_stored_sources = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .escape_fixed_array_nominal_cache = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .heaped_amp_locals = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .escaping_interface_box_locals = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .local_closure_cleanup_decls = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .local_closure_cleanup_values = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .local_closure_cleanup_assigns = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .local_closure_field_cleanups = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .exclusive_closure_return_fns = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .owned_capture_closure_return_fns = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .mut_fixed_array_capture_sources = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .active_specialization_args = (flat__TypeTextList){.ids = __new_array_noscan(0, 0, sizeof(u32))}, .active_specialization_main_types = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .specialization_main_type_closures = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8)), .generic_specialization_args = (transform__SpecializationArgsBindings){.names = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .types = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .type_text_buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8)), .order = array_new(sizeof(transform__SpecializationArgsKey), 0, 0)}, .generic_specialization_args_log = array_new(sizeof(transform__SpecializationArgsKey), 0, 0), .generic_fn_specs_in_progress = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .library_bodies = (transform__LibraryBodies){.keep_all = _s37, .receivers = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .methods = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .harmless = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .program_specs = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .request_file = _s37}, .generic_fn_spec_nodes = (transform__GenericFnSpecNodeMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .meta_retained_specializations = new_map(sizeof(string), sizeof(i32), __internal_symbol_ms()), .monomorph_cache_specs = (transform__GenericFnSpecCacheSpecMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .monomorph_signature_types = array_new(sizeof(transform__MonomorphSignatureType), 0, 0), .monomorph_signature_spec_keys = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .generic_clone_children = __new_array_noscan(0, 0, sizeof(i32)), .node_context_stack = __new_array_noscan(0, 0, sizeof(i32)), .specialization_decl_nodes_by_name = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .pending_generic_fn_specs = array_new(sizeof(transform__PendingGenericFnSpec), 0, 0), .pending_generic_fn_spec_keys = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .generic_fn_decls_cache = new_map(sizeof(string), sizeof(transform__GenericFnDecl), __internal_symbol_ms()), .generic_receiver_methods_by_name = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .generic_fn_call_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .generic_struct_specs_cache = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .generic_sum_specs_cache = new_map(sizeof(u32), sizeof(transform__GenericSpecContext), __internal_symbol_mi(4)), .parallel_monomorph_scan_nodes = __new_array_noscan(0, 0, sizeof(__v_int)), .fn_scan_costs = __new_array_noscan(0, 0, sizeof(i32)), .fn_escape_scan_flags = __new_array_noscan(0, 0, sizeof(u8)), .literal_fn_decls = __new_array_noscan(0, 0, sizeof(__v_int)), .parallel_monomorph_struct_specs = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .parallel_monomorph_sum_specs = new_map(sizeof(u32), sizeof(transform__GenericSpecContext), __internal_symbol_mi(4)), .generic_call_spec_cache = new_map(sizeof(__v_int), sizeof(transform__GenericCallSpec), __internal_symbol_mi(w)), .generic_call_spec_misses = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .stringify_stack = __new_array_noscan(0, 0, sizeof(u32)), .struct_autostr_recurse_types = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .str_expansion_memo = new_map(sizeof(u64), sizeof(__v_int), __internal_symbol_mi(8)), .handed_back_items = array_new(sizeof(transform__FnWorkItem), 0, 0), .node_module_map_cache = __new_array_noscan(0, 0, sizeof(u16)), .node_file_map_cache = __new_array_noscan(0, 0, sizeof(u16)), .node_context_texts = array_new(sizeof(string), 0, 0), .node_context_text_ids = new_map(sizeof(string), sizeof(u16), __internal_symbol_ms()), .appended_decls = __new_array_noscan(0, 0, sizeof(__v_int)), .used_fns_log = array_new(sizeof(string), 0, 0), .transformed_fns = __new_array_noscan(0, 0, sizeof(bool)), .lowered_fn_bodies = __new_array_noscan(0, 0, sizeof(bool)), .match_lowered_fns = __new_array_noscan(0, 0, sizeof(bool)), .mono_pass_state = (transform__MonomorphPassState){.ignored_nodes = __new_array_noscan(0, 0, sizeof(bool)), .emitted = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .generic_call_sites = array_new(sizeof(transform__GenericCallSite), 0, 0), .recorded_call_sites = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .generic_refresh_call_parents = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .generic_refresh_alias_calls = __new_array_noscan(0, 0, sizeof(__v_int))}, .match_holders = __new_array_noscan(0, 0, sizeof(bool)), .ignored_state = (transform__IgnoredNodesState){.nodes = __new_array_noscan(0, 0, sizeof(bool)), .scan_module = _s37, .by_spelling = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms())}, .deferred_base_writes = array_new(sizeof(transform__DeferredBaseWrite), 0, 0), .inplace_child_log = __new_array_noscan(0, 0, sizeof(transform__InplaceChildRewrite)), .prescan_scopes = array_new(sizeof(void*), 0, 0), .scoped_owned_base_nodes = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .scoped_owned_base_log = __new_array_noscan(0, 0, sizeof(i32)), .clone_base_write_log = __new_array_noscan(0, 0, sizeof(i32)), .scoped_promoted_texts = new_map(sizeof(string), sizeof(string), __internal_symbol_ms()), .retained_worker_regions = array_new(sizeof(transform__ScopedTransformRegion), 0, 0), .monomorph_worker_scopes = array_new(sizeof(void*), 0, 0), .alloc_warnings = array_new(sizeof(transform__AllocWarning), 0, 0), .unevaluated_comptime_ifs = __new_array_noscan(0, 0, sizeof(transform__UnevaluatedComptimeIf)), .mut_optional_call_writebacks = __new_array_noscan(0, 0, sizeof(i32)), .grow_owned_decls = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .grow_owned_returns = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w))}}, sizeof(transform__PreparedSelfhostTransform));
+	transform__PreparedSelfhostTransform* prepared = (transform__PreparedSelfhostTransform*)memdup(&(transform__PreparedSelfhostTransform){.transformer = (transform__Transformer){.a = V_NULL, .tc = V_NULL, .const_selector_filter = V_NULL, .enum_selector_filter = V_NULL, .enum_unqualified_index = V_NULL, .var_type_texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .var_type_cache = V_NULL, .expected_expr_node = -1, .map_entry_lvalue_node = -1, .map_address_node = -1, .inplace_assoc_node_id = -1, .self_update_assoc_node_id = -1, .shared_map_reads_stmt = -1, .alias_cache = V_NULL, .sum_cache = V_NULL, .module_type_cache = V_NULL, .enum_selector_cache = V_NULL, .struct_guess_cache = V_NULL, .generic_unresolved_cache = V_NULL, .spec_args_misses = V_NULL, .generic_spec_decode_cache = V_NULL, .struct_field_type_cache = V_NULL, .variant_short_name_cache = V_NULL, .selector_type_cache = V_NULL, .resolved_call_return_cache = V_NULL, .fn_return_name_cache = V_NULL, .variant_match_cache = V_NULL, .alias_target_cache = V_NULL, .noreturn_names = V_NULL, .resolved_call_decl_cache = V_NULL, .call_qualified_name_cache = V_NULL, .interface_type_cache = V_NULL, .alias_equivalent_names_cache = V_NULL, .enum_expected_cache = V_NULL, .type_alias_name_cache = V_NULL, .raw_return_alias_cache = V_NULL, .interface_box_param_cache = V_NULL, .alias_receiver_method_cache = V_NULL, .receiver_method_cache = V_NULL, .promote_text_cache = V_NULL, .used_fn_name_cache = V_NULL, .call_variadic_cache = V_NULL, .str_alias_cache = V_NULL, .qname_scratch = V_NULL, .file_import_cache = V_NULL, .file_import_name_filter = V_NULL, .generic_type_name_index_cache = (transform__GenericTypeNameIndexCache*)memdup(&(transform__GenericTypeNameIndexCache){.struct_count = -1, .struct_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .struct_short_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4))}, sizeof(transform__GenericTypeNameIndexCache)), .encoded_type_suffix_cache = V_NULL, .type_alias_short_index = V_NULL, .cur_fn_decl_idx = -1, .comptime_index_parent = V_NULL, .comptime_attribute_schema_state = V_NULL, .call_param_types_recent = V_NULL, .borrow_param_mentions = V_NULL, .used_fns_parent = V_NULL, .used_fns_root = V_NULL, .used_names = V_NULL, .used_fns_helper_snapshot = V_NULL, .alias_receiver_fns_signatures = -1, .late_scan_gate = V_NULL, .append_elem_interface_cache = V_NULL, .generic_decl_name_tails_count = -1, .specialization_node_start = -1, .generic_specialization_args_parent = V_NULL, .specialization_profile = V_NULL, .source_work = V_NULL, .generic_call_spec_settled = V_NULL, .stringify_depth_cap = transform__max_stringify_nesting_depth, .generic_spec_scan_node = -1, .node_module_map_nodes = -1, .call_scoped_iface_arg = flat__empty_node, .box_type_text_cache = V_NULL, .box_scan_parents = V_NULL, .shared_base_nodes = -1, .shared_base_children = -1, .item_range_lo = -1, .item_range_hi = -1, .node_type_memo = V_NULL, .scoped_base_nodes = -1, .max_generic_instances = 4096, .live_metadata = V_NULL, .generated_str_results = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .call_borrowed_fields = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .structs = new_map(sizeof(u32), sizeof(transform__StructInfo), __internal_symbol_mi(4)), .embedded_fields = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .struct_short_name_index = (flat__SourceTypeBindings){.ids = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4))}, .non_main_type_short_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .default_type_locks = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .unique_fields = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .alias_methods = new_map(sizeof(u32), sizeof(map), __internal_symbol_mi(4)), .alias_method_candidates = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .globals = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .global_qualified_names = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .sum_types = (flat__SourceTypeListBindings){.ids = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4))}, .sum_variant_parents = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .sum_variant_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .sum_variant_fields = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .qualified_types = (flat__SourceTypeBindings){.ids = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4))}, .fn_ret_types = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .fn_ret_types_by_module = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .fn_ret_types_log = array_new(sizeof(string), 0, 0), .tc_signature_names_log = array_new(sizeof(string), 0, 0), .generated_capture_contexts = array_new(sizeof(string), 0, 0), .multi_return_fn_ret_types = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .receiver_method_suffix_index = new_map(sizeof(string), sizeof(string), __internal_symbol_ms()), .declared_fn_name_counts = new_map(sizeof(string), sizeof(u8), __internal_symbol_ms()), .variadic_suffix_index = new_map(sizeof(string), sizeof(i8), __internal_symbol_ms()), .const_suffixes = new_map(sizeof(string), sizeof(string), __internal_symbol_ms()), .source_parent_ids = __new_array_noscan(0, 0, sizeof(i32)), .shared_local_decl_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .shared_field_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .listed_borrow_candidates = array_new(sizeof(transform__BorrowCandidate), 0, 0), .listed_borrow_decl_items = array_new(sizeof(transform__BorrowDeclItem), 0, 0), .unresolved_borrow_decls = array_new(sizeof(transform__BorrowDeclItem), 0, 0), .const_array_fixed_storage_cache = new_map(sizeof(string), sizeof(i8), __internal_symbol_ms()), .enum_types = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .enum_explicit_first_values = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .enum_backing_types = (flat__SourceTypeBindings){.ids = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4))}, .cur_file = _s37, .cur_module = _s37, .cur_fn_name = _s37, .fn_literal_owner = _s37, .cur_fn_source_file = _s37, .cur_fn_source_module = _s37, .cur_fn_variadic_param = _s37, .var_types = array_new(sizeof(transform__VarTypeBinding), 0, 0), .comptime_scalar_locals = new_map(sizeof(string), sizeof(transform__ComptimeStringScalar), __internal_symbol_ms()), .comptime_array_locals = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .cur_stmt_list = __new_array_noscan(0, 0, sizeof(i32)), .var_type_indices = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .refined_node_types = new_map(sizeof(__v_int), sizeof(u32), __internal_symbol_mi(w)), .fn_value_locals = new_map(sizeof(string), sizeof(string), __internal_symbol_ms()), .mut_param_values = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .fixed_array_param_values = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .mut_value_ident_nodes = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .ordering_snapshot_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .assert_drops = __new_array_noscan(0, 0, sizeof(i32)), .pointer_value_lvalues = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .pointer_value_rvalues = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .fixed_array_value_rvalues = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .addr_lvalue_pointer_locals = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .orm_initialized_fields = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .sql_query_data_aliases = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .sql_array_it_name = _s37, .bound_method_arrays = new_map(sizeof(string), sizeof(transform__BoundMethodArrayInfo), __internal_symbol_ms()), .pending_stmts = __new_array_noscan(0, 0, sizeof(i32)), .partial_field_copies = array_new(sizeof(transform__PartialFieldCopy), 0, 0), .smartcast_stack = array_new(sizeof(transform__SmartcastContext), 0, 0), .generic_typeof_smartcasts = array_new(sizeof(transform__SmartcastContext), 0, 0), .invalidated_smartcasts = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .smartcast_invalidation_event_ids = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .smartcast_reestablishment_event_ids = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .monomorph_errors = array_new(sizeof(string), 0, 0), .monomorph_error_seen = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .discarded_aggregate_spawns = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .map_lookup_defaults = new_map(sizeof(string), sizeof(transform__MapLookupDefault), __internal_symbol_ms()), .fn_entry_decls = __new_array_noscan(0, 0, sizeof(i32)), .inplace_assoc_target = _s37, .shared_map_read_locks = new_map(sizeof(__v_int), sizeof(i32), __internal_symbol_mi(w)), .shared_map_read_ids = __new_array_noscan(0, 0, sizeof(__v_int)), .generic_alias_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_exact_alias_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_concrete_type_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_type_authority_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_transform_concrete_type_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_main_struct_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_enum_type_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_checker_struct_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_checker_struct_short_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_checker_sum_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .generic_checker_interface_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .fn_signature_keys = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .source_c_name_ids = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .source_sum_field_name_ids = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .generic_parameter_type_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .type_alias_suffixes = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .static_method_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .local_decl_nodes_by_name = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .fn_decl_offsets_by_file = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .err_drop_stmts = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .fresh_error_fns = new_map(sizeof(i32), sizeof(map), __internal_symbol_mi(4)), .if_expr_nodes_by_file = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .struct_field_decl_metas_cache = new_map(sizeof(u32), sizeof(map), __internal_symbol_mi(4)), .comptime_field_metas_cache = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .comptime_method_metas_cache = new_map(sizeof(u64), sizeof(map), __internal_symbol_mi(8)), .comptime_method_decls = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .comptime_raw_attribute_nodes = new_map(sizeof(__v_int), sizeof(__v_int), __internal_symbol_mi(w)), .comptime_method_index_module = _s37, .comptime_method_index_file = _s37, .comptime_decl_first_by_name = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .comptime_decl_first_by_local = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .comptime_decl_modules = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .comptime_index_parent_module = _s37, .comptime_index_parent_file = _s37, .comptime_method_line_offsets = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .comptime_reflected_for_roles = new_map(sizeof(string), sizeof(u8), __internal_symbol_ms()), .call_param_types_decl_cache = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .packed_variadic_tail_types = new_map(sizeof(__v_int), sizeof(u32), __internal_symbol_mi(w)), .call_param_types_decl_misses = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .call_param_types_decl_index = new_map(sizeof(string), sizeof(transform__FnParamDeclRef), __internal_symbol_ms()), .fixed_array_borrow_params = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .iface_header_borrow_params = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .call_provenance_borrow_params = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .definite_retain_cache = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .frame_address_uses = (transform__FrameAddressUses){.body_ids = __new_array_noscan(0, 0, sizeof(i32)), .other = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms())}, .used_fns = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .comptime_reflected_params = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .sum_eq_types = new_map(sizeof(string), sizeof(transform__SumEqRequest), __internal_symbol_ms()), .sum_eq_synthesized = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .sum_eq_helper_module = _s37, .auto_str_types = new_map(sizeof(u32), sizeof(transform__AutoStrRequest), __internal_symbol_mi(4)), .auto_str_synthesized = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .auto_str_helper_module = _s37, .default_clone_types = new_map(sizeof(u64), sizeof(transform__DefaultCloneRequest), __internal_symbol_mi(8)), .default_clone_synthesized = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .default_clone_expansion_stack = __new_array_noscan(0, 0, sizeof(u32)), .interface_boxed_types = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .interface_boxed_skip_nodes = __new_array_noscan(0, 0, sizeof(bool)), .interface_boxed_types_late = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .interface_boxed_impl_processed = new_map(sizeof(u64), sizeof(bool), __internal_symbol_mi(8)), .interface_type_pattern_names = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .interface_impl_indexes = new_map(sizeof(u32), sizeof(types__InterfaceImplIndex*), __internal_symbol_mi(4)), .interface_var_concrete_types = (flat__TypeTextBindings){.texts = (flat__TypeTextTable*)memdup(&(flat__TypeTextTable){0}, sizeof(flat__TypeTextTable)), .base = V_NULL, .ids = new_map(sizeof(string), sizeof(u32), __internal_symbol_ms())}, .alias_receiver_fns = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .alias_receiver_added_names = array_new(sizeof(string), 0, 0), .static_method_added_names = array_new(sizeof(string), 0, 0), .var_type_undo_log = array_new(sizeof(transform__VarTypeUndo), 0, 0), .late_scan_tail_memo = array_new(sizeof(transform__LateScanTailMemo), 0, 0), .generic_decl_name_tails = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .generic_static_method_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .used_struct_operator_fns = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .active_generic_params = array_new(sizeof(string), 0, 0), .cloning_comptime_for_vars = array_new(sizeof(string), 0, 0), .ignored_comptime_for_nodes = __new_array_noscan(0, 0, sizeof(bool)), .ignored_comptime_for_log = __new_array_noscan(0, 0, sizeof(__v_int)), .escaping_amp_ptrs = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .escaping_amp_sources = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .escape_decl_depths = new_map(sizeof(string), sizeof(__v_int), __internal_symbol_ms()), .escaping_fixed_array_view_sources = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .outer_scope_stored_sources = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .escape_fixed_array_nominal_cache = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .heaped_amp_locals = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .escaping_interface_box_locals = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .local_closure_cleanup_decls = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .local_closure_cleanup_values = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .local_closure_cleanup_assigns = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .local_closure_field_cleanups = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .exclusive_closure_return_fns = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .owned_capture_closure_return_fns = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .mut_fixed_array_capture_sources = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .active_specialization_args = (flat__TypeTextList){.ids = __new_array_noscan(0, 0, sizeof(u32))}, .active_specialization_main_types = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .specialization_main_type_closures = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8)), .generic_specialization_args = (transform__SpecializationArgsBindings){.names = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .types = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .type_text_buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8)), .order = array_new(sizeof(transform__SpecializationArgsKey), 0, 0)}, .generic_specialization_args_log = array_new(sizeof(transform__SpecializationArgsKey), 0, 0), .generic_fn_specs_in_progress = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .library_bodies = (transform__LibraryBodies){.keep_all = _s37, .receivers = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .methods = new_map(sizeof(u32), sizeof(Array), __internal_symbol_mi(4)), .harmless = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .program_specs = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .request_file = _s37}, .generic_fn_spec_nodes = (transform__GenericFnSpecNodeMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .meta_retained_specializations = new_map(sizeof(string), sizeof(i32), __internal_symbol_ms()), .monomorph_cache_specs = (transform__GenericFnSpecCacheSpecMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .monomorph_signature_types = array_new(sizeof(transform__MonomorphSignatureType), 0, 0), .monomorph_signature_spec_keys = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .generic_clone_children = __new_array_noscan(0, 0, sizeof(i32)), .node_context_stack = __new_array_noscan(0, 0, sizeof(i32)), .specialization_decl_nodes_by_name = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .pending_generic_fn_specs = array_new(sizeof(transform__PendingGenericFnSpec), 0, 0), .pending_generic_fn_spec_keys = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .generic_fn_decls_cache = new_map(sizeof(string), sizeof(transform__GenericFnDecl), __internal_symbol_ms()), .generic_receiver_methods_by_name = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms()), .generic_fn_call_names = new_map(sizeof(string), sizeof(bool), __internal_symbol_ms()), .generic_struct_specs_cache = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .generic_sum_specs_cache = new_map(sizeof(u32), sizeof(transform__GenericSpecContext), __internal_symbol_mi(4)), .parallel_monomorph_scan_nodes = __new_array_noscan(0, 0, sizeof(__v_int)), .fn_scan_costs = __new_array_noscan(0, 0, sizeof(i32)), .fn_escape_scan_flags = __new_array_noscan(0, 0, sizeof(u8)), .literal_fn_decls = __new_array_noscan(0, 0, sizeof(__v_int)), .parallel_monomorph_struct_specs = new_map(sizeof(u32), sizeof(u32), __internal_symbol_mi(4)), .parallel_monomorph_sum_specs = new_map(sizeof(u32), sizeof(transform__GenericSpecContext), __internal_symbol_mi(4)), .generic_call_spec_cache = new_map(sizeof(__v_int), sizeof(transform__GenericCallSpec), __internal_symbol_mi(w)), .generic_call_spec_misses = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .stringify_stack = __new_array_noscan(0, 0, sizeof(u32)), .struct_autostr_recurse_types = new_map(sizeof(u32), sizeof(bool), __internal_symbol_mi(4)), .str_expansion_memo = new_map(sizeof(u64), sizeof(__v_int), __internal_symbol_mi(8)), .handed_back_items = array_new(sizeof(transform__FnWorkItem), 0, 0), .node_module_map_cache = __new_array_noscan(0, 0, sizeof(u16)), .node_file_map_cache = __new_array_noscan(0, 0, sizeof(u16)), .node_context_texts = array_new(sizeof(string), 0, 0), .node_context_text_ids = new_map(sizeof(string), sizeof(u16), __internal_symbol_ms()), .appended_decls = __new_array_noscan(0, 0, sizeof(__v_int)), .used_fns_log = array_new(sizeof(string), 0, 0), .transformed_fns = __new_array_noscan(0, 0, sizeof(bool)), .lowered_fn_bodies = __new_array_noscan(0, 0, sizeof(bool)), .match_lowered_fns = __new_array_noscan(0, 0, sizeof(bool)), .mono_pass_state = (transform__MonomorphPassState){.ignored_nodes = __new_array_noscan(0, 0, sizeof(bool)), .emitted = (transform__GenericFnSpecBoolMap){.buckets = new_map(sizeof(u64), sizeof(Array), __internal_symbol_mi(8))}, .generic_call_sites = array_new(sizeof(transform__GenericCallSite), 0, 0), .recorded_call_sites = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .generic_refresh_call_parents = new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)), .generic_refresh_alias_calls = __new_array_noscan(0, 0, sizeof(__v_int))}, .match_holders = __new_array_noscan(0, 0, sizeof(bool)), .ignored_state = (transform__IgnoredNodesState){.nodes = __new_array_noscan(0, 0, sizeof(bool)), .scan_module = _s37, .by_spelling = new_map(sizeof(string), sizeof(Array), __internal_symbol_ms())}, .deferred_base_writes = array_new(sizeof(transform__DeferredBaseWrite), 0, 0), .inplace_child_log = __new_array_noscan(0, 0, sizeof(transform__InplaceChildRewrite)), .prescan_scopes = array_new(sizeof(void*), 0, 0), .scoped_owned_base_nodes = new_map(sizeof(__v_int), sizeof(bool), __internal_symbol_mi(w)), .scoped_owned_base_log = __new_array_noscan(0, 0, sizeof(i32)), .clone_base_write_log = __new_array_noscan(0, 0, sizeof(i32)), .scoped_promoted_texts = new_map(sizeof(string), sizeof(string), __internal_symbol_ms()), .retained_worker_regions = array_new(sizeof(transform__ScopedTransformRegion), 0, 0), .monomorph_worker_scopes = array_new(sizeof(void*), 0, 0), .alloc_warnings = array_new(sizeof(transform__AllocWarning), 0, 0), .unevaluated_comptime_ifs = __new_array_noscan(0, 0, sizeof(transform__UnevaluatedComptimeIf)), .mut_optional_call_writebacks = __new_array_noscan(0, 0, sizeof(i32)), .grow_owned_decls = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w)), .grow_owned_returns = new_map(sizeof(__v_int), sizeof(string), __internal_symbol_mi(w))}}, sizeof(transform__PreparedSelfhostTransform));
 	if (!enabled) {
 		return prepared;
 	}
