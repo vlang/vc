@@ -1,4 +1,4 @@
-#define V_COMMIT_HASH "f408793a49c5534ca09abb49244f421b607efdca"
+#define V_COMMIT_HASH "8efc99dcf854b8de17cecf949cb416568a7ec868"
 // The libc declarations that V writes itself have the layouts of 64-bit targets.
 // On 32-bit targets, the C libraries disagree on them, so use the system headers.
 #ifndef __V_HEADERLESS_LIBC
@@ -11875,9 +11875,9 @@ typedef string Array_fixed_string_13[13];
 typedef Array Array_fixed_Array_2[2];
 typedef string Array_fixed_string_8[8];
 typedef string Array_fixed_string_26[26];
-typedef string Array_fixed_string_29[29];
 typedef u32 Array_fixed_u32_8[8];
 typedef string Array_fixed_string_25[25];
+typedef string Array_fixed_string_29[29];
 typedef Array Array_fixed_Array_3[3];
 struct main__AnonStruct_cmd_x2f_v_x2f_toolcache_x2e_v_1 {
 	__v_int mode;
@@ -37305,6 +37305,7 @@ void transform__Transformer__annotate_left_shift_assign(transform__Transformer* 
 void transform__Transformer__append_array_literal_spread(transform__Transformer* t, string out_name, i32 spread_id, u32 array_type_id, u32 elem_type_id);
 void transform__Transformer__append_assoc_target_field_drops(transform__Transformer* t, i32 lvalue, u32 struct_type, Array fields, Array* result);
 void transform__Transformer__append_bulk_call(transform__Transformer* t, i32 lhs_addr, i32 rhs, u32 rhs_type, Array* result);
+void transform__Transformer__append_guard_part_clones(transform__Transformer* t, i32 id, Array* stmts);
 void transform__Transformer__append_guard_slot_decls(transform__Transformer* t, i32 cond_id, i32 rhs_id, Array lhs_ids, string tmp_name, u32 value_type_source_id, Array* value_decls, Array* binding_names, Array* blank_drops);
 void transform__Transformer__append_implicit_err_decl(transform__Transformer* t, Array* stmts, i32 err_expr);
 void transform__Transformer__append_local_closure_aggregate_value_cleanup(transform__Transformer* t, i32 value, u32 typ_id, string prefix, Array* result);
@@ -38283,6 +38284,7 @@ i32 transform__Transformer__finish_borrowed_array_insert_many_call(transform__Tr
 i32 transform__Transformer__finish_borrowed_closure_call(transform__Transformer* t, i32 call, string closure_name, u32 typ_id);
 void transform__Transformer__finish_bulk_append(transform__Transformer* t, transform__AppendOperand operand, i32 rhs, u32 rhs_type, string owned_temp_name, Array* result);
 i32 transform__Transformer__finish_guard_assignments(transform__Transformer* t, i32 scope, transform__GuardReturnTail tail, transform__GuardAssignStaging staging);
+void transform__Transformer__finish_guard_binding(transform__Transformer* t, flat__Node if_node, Array* decls);
 Array transform__Transformer__finish_helper_log(transform__Transformer* t, __v_int log_start, bool was_log_active);
 i32 transform__Transformer__finish_immediate_closure_call(transform__Transformer* t, i32 call_id, string closure_name, u32 typ_id, bool capture_may_escape);
 i32 transform__Transformer__finish_mut_optional_value_call(transform__Transformer* t, i32 call_id, u32 typ_id, Array writebacks);
@@ -40518,6 +40520,7 @@ bool transform__Transformer__transform_param_type_is_void_pointer(transform__Tra
 __Vo_i32 transform__Transformer__transform_params_struct_call_arg(transform__Transformer* t, flat__Node node, __v_int field_start, u32 param_type_id);
 i32 transform__Transformer__transform_paren_expr(transform__Transformer* t, i32 id, flat__Node node);
 i32 transform__Transformer__transform_plain_if_branches(transform__Transformer* t, i32 id, flat__Node node);
+Array transform__Transformer__transform_plain_stmt(transform__Transformer* t, i32 id);
 i32 transform__Transformer__transform_pointer_comparison_operand(transform__Transformer* t, i32 id);
 __Vo_i32 transform__Transformer__transform_pointer_optional_unwrap_lvalue(transform__Transformer* t, i32 id);
 __Vo_i32 transform__Transformer__transform_pointer_rvalue_arg(transform__Transformer* t, i32 arg_id, flat__Node arg_node, u32 param_type_id);
@@ -42822,6 +42825,7 @@ bool types__TypeChecker__distinct_mismatch(types__TypeChecker* tc, types__Type* 
 void types__TypeChecker__drop_ended_prealloc_scope_path(types__TypeChecker* tc, types__PreallocScopePaths* before);
 void types__TypeChecker__drop_for_in_binding_names(types__TypeChecker* tc, flat__Node node, map* names);
 void types__TypeChecker__drop_repeated_errors(types__TypeChecker* tc, __v_int start);
+void types__TypeChecker__drop_scoped_function_check_state(types__TypeChecker* tc);
 bool types__TypeChecker__dynamic_array_elem_types_compatible(types__TypeChecker* tc, types__Type* actual, types__Type* expected);
 token__Pos types__TypeChecker__dynamic_comptime_method_var_pos(types__TypeChecker* tc, flat__Node node, string name);
 token__Pos types__TypeChecker__dynamic_sql_field_pos(types__TypeChecker* tc, i32 query_id, string field_name);
@@ -43945,6 +43949,7 @@ bool types__TypeChecker__ownership_fresh_array_buffer(types__TypeChecker* tc, i3
 bool types__TypeChecker__ownership_fresh_errors_ready(types__TypeChecker* tc);
 bool types__TypeChecker__ownership_fresh_operator_result(types__TypeChecker* tc, i32 _1);
 bool types__TypeChecker__ownership_guard_clones_slot(types__TypeChecker* tc, i32 _1, __v_int _2);
+Array types__TypeChecker__ownership_guard_copied_parts(types__TypeChecker* tc, i32 _1);
 bool types__TypeChecker__ownership_guard_drops_blank_slot(types__TypeChecker* tc, i32 _1, __v_int _2);
 bool types__TypeChecker__ownership_guard_read_moves_value(types__TypeChecker* tc, i32 _1);
 bool types__TypeChecker__ownership_has_return_node(types__TypeChecker* tc, string _1, string _2, i32 _3);
@@ -46993,7 +46998,7 @@ _SL(_s250, "at_exit failed", 14);
 _SL(_s251, "fixed array index out of range (index: ", 39);
 _SL(_s252, ", len: ", 7);
 _SL(_s253, "slice index out of range for int: ", 34);
-_SL(_s254, "f408793", 7);
+_SL(_s254, "8efc99d", 7);
 _SL(_s256, "-0.0", 4);
 _SL(_s257, "0.0", 3);
 _SL(_s260, "V panic: ", 9);
@@ -50924,7 +50929,7 @@ _SL(_s4616, "vlib/os/fd_poll.h", 17);
 _SL(_s4617, "vlib/v/cmdexec/cmdexec_poll.h", 29);
 _SL(_s4618, "vlib/v/driver/native_object_cache.h", 35);
 _SL(_s4619, "pinned-native-interfaces", 24);
-_SL(_s4620, "24225f34119f686830336cbaa5973b03aac577773a2514e4cc4f504801ee4fc0", 64);
+_SL(_s4620, "44f2ab1f939b6c97ddc1bfa5d2f21983e8696f86e4043ea4604b25787b69f235", 64);
 _SL(_s4621, "e28d43dfd4e168608ab643d8e997599ff1d3f4096e1a72639b5f5e65baf307a5", 64);
 _SL(_s4622, "84e10482377fb00a9b9e7705dea55d3797a07d2f7df459be2886b7933ab31e90", 64);
 _SL(_s4623, "35509072de889e8606a94ba0e25f4d7663d239216c7dd46ab018a0dfacb76a46", 64);
@@ -425529,8 +425534,8 @@ Array transform__Transformer__alias_chain_target_names(transform__Transformer* t
 	Array names = __new_array_noscan(0, 0, sizeof(u32));
 	u32 current = transform__Transformer__trim_pointer_type(t, typ_id);
 	{
-		__v_int __discard_14635170754755659319_702237_702238 = 0;
-		for (; __discard_14635170754755659319_702237_702238 < 64; __discard_14635170754755659319_702237_702238++) {
+		__v_int __discard_14635170754755659319_702271_702272 = 0;
+		for (; __discard_14635170754755659319_702271_702272 < 64; __discard_14635170754755659319_702271_702272++) {
 			__Vo_u32 __Oo_0 = transform__Transformer__alias_target_type_preserving_main_lock(t, current);
 			u32 __Ov_1 = {0};
 			if (_likely_(__Oo_0.ok)) {
@@ -426396,6 +426401,41 @@ void transform__Transformer__append_bulk_call(transform__Transformer* t, i32 lhs
 	transform__Transformer__drain_pending(t, result);
 	i32 __Av_5 = transform__Transformer__make_expr_stmt(t, call);
 	_v_ap(i32, (result), (__Av_5));
+}
+
+void transform__Transformer__append_guard_part_clones(transform__Transformer* t, i32 id, Array* stmts) {
+	Array __Il_0 = types__TypeChecker__ownership_guard_copied_parts(t->tc, id);
+	{
+		__v_int __Fi_1 = 0;
+		for (; __Fi_1 < __Il_0.len; __Fi_1++) {
+			string part = (*((string*)((__Il_0).data) + (__Fi_1)));
+			Array names = string__split(part, _s2);
+			i32 selector = transform__Transformer__make_ident(t, (*(string*)array_get(names, 0)));
+			Array __for_container_2 = array_slice(			names, 			1, (			names).len);
+			{
+				__v_int __Fi_3 = 0;
+				for (; __Fi_3 < __for_container_2.len; __Fi_3++) {
+					string field = (*((string*)((__for_container_2).data) + (__Fi_3)));
+					__Vo_u32 __Oo_4 = transform__Transformer__lookup_struct_field_type(t, transform__Transformer__trim_pointer_type(t, transform__Transformer__node_type(t, selector)), field);
+					u32 __Ov_5 = {0};
+					if (__Oo_4.ok) {
+						__Ov_5 = __Oo_4.value;
+					} else {
+						__Ov_5 = (u32)(0);
+					}
+					u32 typ = __Ov_5;
+					selector = transform__Transformer__make_selector(t, selector, field, typ);
+				}
+			}
+			Array outer_pending = transform__Transformer__take_pending(t);
+			i32 target = transform__Transformer__transform_expr(t, selector);
+			i32 cloned = transform__Transformer__make_compiler_default_borrowed_clone_value(t, target, transform__Transformer__node_type(t, target), true);
+			transform__Transformer__drain_pending(t, stmts);
+			t->pending_stmts = outer_pending;
+			i32 __Av_6 = transform__Transformer__make_assign_without_ownership_drop(t, target, cloned);
+			_v_ap(i32, (stmts), (__Av_6));
+		}
+	}
 }
 
 void transform__Transformer__append_guard_slot_decls(transform__Transformer* t, i32 cond_id, i32 rhs_id, Array lhs_ids, string tmp_name, u32 value_type_source_id, Array* value_decls, Array* binding_names, Array* blank_drops) {
@@ -434789,7 +434829,7 @@ Array transform__Transformer__build_array_index_if_value_guard_chain(transform__
 		opt_name = transform__Transformer__new_temp(t, _s19606);
 		opt_decl = transform__Transformer__make_decl_assign_typed(t, opt_name, transform__Transformer__make_index(t, array_expr, transform__Transformer__make_ident(t, index_name), info.value_type), info.value_type);
 	}
-	transform__Transformer__preserve_guard_binding_mutability(t, if_node, then_children);
+	transform__Transformer__finish_guard_binding(t, if_node, &then_children);
 	i32 then_block0 = transform__Transformer__if_value_branch_block(t, transform__Transformer__child(t, &if_node, 1), target_name, target_type_id);
 	Array __Ap_3 = flat__FlatAst__children_of(t->a, &(*(flat__Node*)array_get(t->a->nodes, then_block0)));
 	array__push_many(&then_children, __Ap_3.data, __Ap_3.len);
@@ -435522,7 +435562,7 @@ __Vo_Array transform__Transformer__build_if_value_guard_chain(transform__Transfo
 		Array __Ap_10 = transform__Transformer__make_guard_value_decls(t, lhs.value, transform__Transformer__make_named_selector(t, tmp_name, _s7534, value_type), value_type);
 		array__push_many(&value_decls, __Ap_10.data, __Ap_10.len);
 	}
-	transform__Transformer__preserve_guard_binding_mutability(t, if_node, value_decls);
+	transform__Transformer__finish_guard_binding(t, if_node, &value_decls);
 	i32 then_block0 = transform__Transformer__if_value_branch_block(t, transform__Transformer__child(t, &if_node, 1), target_name, target_type_id);
 	Array then_children = __new_array_noscan(0, ((__v_int)(((*(flat__Node*)array_get(t->a->nodes, then_block0))).children_count) + value_decls.len) + blank_drops.len, sizeof(i32));
 	array__push_many(&then_children, value_decls.data, value_decls.len);
@@ -435777,7 +435817,7 @@ Array transform__Transformer__build_map_index_if_value_guard_chain(transform__Tr
 		Array __Ap_2 = transform__Transformer__make_guard_value_decls(t, lhs_name, value, info.value_type);
 		array__push_many(&then_children, __Ap_2.data, __Ap_2.len);
 	}
-	transform__Transformer__preserve_guard_binding_mutability(t, if_node, then_children);
+	transform__Transformer__finish_guard_binding(t, if_node, &then_children);
 	i32 then_block0 = transform__Transformer__if_value_branch_block(t, transform__Transformer__child(t, &if_node, 1), target_name, target_type_id);
 	Array __Ap_3 = flat__FlatAst__children_of(t->a, &(*(flat__Node*)array_get(t->a->nodes, then_block0)));
 	array__push_many(&then_children, __Ap_3.data, __Ap_3.len);
@@ -435844,8 +435884,8 @@ i32 transform__Transformer__build_match_chain(transform__Transformer* t, i32 sub
 		body = __Iv_3;
 	}
 	{
-		__v_int __discard_11266420260042425778_1271470_1271471 = 0;
-		for (; __discard_11266420260042425778_1271470_1271471 < pushed; __discard_11266420260042425778_1271470_1271471++) {
+		__v_int __discard_11266420260042425778_1271684_1271685 = 0;
+		for (; __discard_11266420260042425778_1271684_1271685 < pushed; __discard_11266420260042425778_1271684_1271685++) {
 			transform__Transformer__pop_smartcast(t);
 		}
 	}
@@ -436102,10 +436142,11 @@ __Vo_i32 transform__Transformer__build_return_map_index_if_guard_chain(transform
 	Array then_children = __new_array_noscan(0, 0, sizeof(i32));
 	if (!string__eq(lhs.value, _s124)) {
 		i32 ptr_value = transform__Transformer__make_prefix(t, flat__Op__mul, transform__Transformer__make_cast(t, transform__pointer_to(info.value_type), transform__Transformer__make_ident(t, ptr_name), transform__pointer_to(info.value_type)));
-		Array __Ap_4 = transform__Transformer__make_guard_value_decls(t, lhs.value, ptr_value, info.value_type);
+		i32 value = transform__Transformer__clone_map_guard_value(t, if_node, ptr_value, info.value_type, &then_children);
+		Array __Ap_4 = transform__Transformer__make_guard_value_decls(t, lhs.value, value, info.value_type);
 		array__push_many(&then_children, __Ap_4.data, __Ap_4.len);
 	}
-	transform__Transformer__preserve_guard_binding_mutability(t, if_node, then_children);
+	transform__Transformer__finish_guard_binding(t, if_node, &then_children);
 	i32 then_id = transform__Transformer__child(t, &if_node, 1);
 	i32 then_block0 = transform__Transformer__return_block_from_branch(t, then_id, ret_typ_id, extra_return_vals, source_return_id);
 	Array __Ap_5 = flat__FlatAst__children_of(t->a, &(*(flat__Node*)array_get(t->a->nodes, then_block0)));
@@ -436731,12 +436772,12 @@ i32 transform__Transformer__build_sum_str_chain(transform__Transformer* t, i32 b
 	i32 __Av_11 = transform__Transformer__make_expr_stmt(t, value_text);
 	_v_ap(i32, (&then_stmts), (__Av_11));
 	i32 cond = transform__Transformer__make_infix(t, flat__Op__eq, tag, transform__Transformer__make_int_literal(t, transform__Transformer__sum_type_index(t, sum_name_id, variant_comparison_type_id)));
-	i32 then_block = transform__Transformer__make_block(t, then_stmts);
+	i32 then_block = transform__Transformer__make_block_skip_scope_drops(t, then_stmts);
 	i32 else_expr = transform__Transformer__build_sum_str_chain(t, base, tag, sum_name_id, sum_display, array__clone(&variants_ids), idx + 1);
 	Array __Al_12 = __new_array_noscan(0, 1, sizeof(i32));
 	i32 __Av_13 = transform__Transformer__make_expr_stmt(t, else_expr);
 	_v_ap(i32, (&__Al_12), (__Av_13));
-	i32 else_block = transform__Transformer__make_block(t, __Al_12);
+	i32 else_block = transform__Transformer__make_block_skip_scope_drops(t, __Al_12);
 	return transform__Transformer__make_typed_if(t, cond, then_block, else_block, flat__source_type_string);
 }
 
@@ -436881,8 +436922,8 @@ i32 transform__Transformer__build_variant_chain(transform__Transformer* t, i32 s
 	t->array_dsl_multitype_depth--;
 	t->inplace_rewrite_holds--;
 	{
-		__v_int __discard_11266420260042425778_1275358_1275359 = 0;
-		for (; __discard_11266420260042425778_1275358_1275359 < pushed; __discard_11266420260042425778_1275358_1275359++) {
+		__v_int __discard_11266420260042425778_1275572_1275573 = 0;
+		for (; __discard_11266420260042425778_1275572_1275573 < pushed; __discard_11266420260042425778_1275572_1275573++) {
 			transform__Transformer__pop_smartcast(t);
 		}
 	}
@@ -439238,8 +439279,8 @@ __Vo_i32 transform__Transformer__call_selector_callee_id(transform__Transformer*
 u32 transform__Transformer__callback_declared_type_text(transform__Transformer* t, u32 raw_id) {
 	u32 declared = transform__Transformer__normalize_type_alias(t, raw_id);
 	{
-		__v_int __discard_14635170754755659319_650624_650625 = 0;
-		for (; __discard_14635170754755659319_650624_650625 < 16; __discard_14635170754755659319_650624_650625++) {
+		__v_int __discard_14635170754755659319_650658_650659 = 0;
+		for (; __discard_14635170754755659319_650658_650659 < 16; __discard_14635170754755659319_650658_650659++) {
 			u32 next_id = transform__Transformer__normalize_type_alias(t, declared);
 			if (next_id == declared) {
 				break;
@@ -439869,8 +439910,8 @@ u32 transform__Transformer__chained_is_expr_subject_type(transform__Transformer*
 bool transform__Transformer__channel_destination_has_write_lock(transform__Transformer* t, string name, i32 before) {
 	__v_int cursor = (__v_int)(before);
 	{
-		__v_int __discard_14635170754755659319_692328_692329 = 0;
-		for (; __discard_14635170754755659319_692328_692329 < t->a->nodes.len; __discard_14635170754755659319_692328_692329++) {
+		__v_int __discard_14635170754755659319_692362_692363 = 0;
+		for (; __discard_14635170754755659319_692362_692363 < t->a->nodes.len; __discard_14635170754755659319_692362_692363++) {
 			__v_int parent_id = transform__Transformer__source_parent_id(t, cursor);
 			if (parent_id < 0) {
 				break;
@@ -444324,8 +444365,8 @@ i32 transform__Transformer__coerce_transformed_expr_to_type(transform__Transform
 				i32 current = expr;
 				u32 current_type = expr_type_id;
 				{
-					__v_int __discard_11266420260042425778_793562_793563 = actual_depth;
-					for (; __discard_11266420260042425778_793562_793563 < target_depth; __discard_11266420260042425778_793562_793563++) {
+					__v_int __discard_11266420260042425778_793776_793777 = actual_depth;
+					for (; __discard_11266420260042425778_793776_793777 < target_depth; __discard_11266420260042425778_793776_793777++) {
 						string tmp_name = transform__Transformer__new_temp(t, _s20051);
 						i32 __Av_7 = transform__Transformer__make_decl_assign_typed(t, tmp_name, current, current_type);
 						_v_ap(i32, (&t->pending_stmts), (__Av_7));
@@ -458514,7 +458555,7 @@ __Vo_i32 transform__Transformer__embedded_receiver_base(transform__Transformer* 
 	} else {
 		return (__Vo_i32){.ok = false};
 	}
-	Array __discard_14635170754755659319_687178_687179 = __Ov_1;
+	Array __discard_14635170754755659319_687212_687213 = __Ov_1;
 	transform__Transformer* __order_snapshot_2 = t;
 	i32 __order_snapshot_3 = transform__Transformer__transform_expr(t, base_id);
 	u32 __Iv_4 = {0};
@@ -462496,7 +462537,7 @@ __Vo_Array transform__Transformer__expand_array_index_if_guard(transform__Transf
 	value_expr = transform__Transformer__clone_found_value(t, source_id, value_expr, guard_value_type, &then_children);
 	Array __Ap_3 = transform__Transformer__make_guard_value_decls(t, lhs_name, value_expr, guard_value_type);
 	array__push_many(&then_children, __Ap_3.data, __Ap_3.len);
-	transform__Transformer__preserve_guard_binding_mutability(t, node, then_children);
+	transform__Transformer__finish_guard_binding(t, node, &then_children);
 	Array __Ap_4 = transform__Transformer__guard_branch_stmts(t, then_id, transform__guard_assignment_tail(tail, new_array_from_c_array(1, 1, sizeof(string), (string[1]){lhs_name})));
 	array__push_many(&then_children, __Ap_4.data, __Ap_4.len);
 	map then_invalidated = transform__Transformer__reset_guard_smartcasts(t, smartcasts);
@@ -462568,7 +462609,7 @@ __Vo_Array transform__Transformer__expand_channel_receive_if_guard(transform__Tr
 		Array __Ap_6 = transform__Transformer__make_guard_value_decls(t, lhs_name, transform__Transformer__make_ident(t, val_name), info.value_type);
 		array__push_many(&then_children, __Ap_6.data, __Ap_6.len);
 	}
-	transform__Transformer__preserve_guard_binding_mutability(t, node, then_children);
+	transform__Transformer__finish_guard_binding(t, node, &then_children);
 	Array __Ap_7 = transform__Transformer__guard_branch_stmts(t, then_id, transform__guard_assignment_tail(tail, new_array_from_c_array(1, 1, sizeof(string), (string[1]){lhs_name})));
 	array__push_many(&then_children, __Ap_7.data, __Ap_7.len);
 	map then_invalidated = transform__Transformer__reset_guard_smartcasts(t, smartcasts);
@@ -463066,7 +463107,7 @@ __Vo_Array transform__Transformer__expand_map_index_if_guard(transform__Transfor
 		Array __Ap_2 = transform__Transformer__make_guard_value_decls(t, lhs_name, value, guard_value_type);
 		array__push_many(&then_children, __Ap_2.data, __Ap_2.len);
 	}
-	transform__Transformer__preserve_guard_binding_mutability(t, node, then_children);
+	transform__Transformer__finish_guard_binding(t, node, &then_children);
 	Array __Ap_3 = transform__Transformer__guard_branch_stmts(t, then_id, transform__guard_assignment_tail(tail, new_array_from_c_array(1, 1, sizeof(string), (string[1]){lhs_name})));
 	array__push_many(&then_children, __Ap_3.data, __Ap_3.len);
 	i32 then_block = transform__Transformer__make_block_prefix_scope_drops(t, then_children);
@@ -464198,8 +464239,8 @@ bool transform__Transformer__expr_is_char_const(transform__Transformer* t, i32 i
 bool transform__Transformer__expr_is_in_option_none_branch(transform__Transformer* t, i32 id, string key) {
 	__v_int current = (__v_int)(id);
 	{
-		__v_int __discard_11266420260042425778_692866_692867 = 0;
-		for (; __discard_11266420260042425778_692866_692867 < 128; __discard_11266420260042425778_692866_692867++) {
+		__v_int __discard_11266420260042425778_693080_693081 = 0;
+		for (; __discard_11266420260042425778_693080_693081 < 128; __discard_11266420260042425778_693080_693081++) {
 			__v_int parent_id = transform__Transformer__source_parent_id(t, current);
 			if ((parent_id < 0) || (parent_id >= t->a->nodes.len)) {
 				return false;
@@ -465277,6 +465318,14 @@ i32 transform__Transformer__finish_guard_assignments(transform__Transformer* t, 
 		}
 	}
 	return transform__Transformer__make_block_skip_scope_drops(t, stmts);
+}
+
+void transform__Transformer__finish_guard_binding(transform__Transformer* t, flat__Node if_node, Array* decls) {
+	transform__Transformer__preserve_guard_binding_mutability(t, if_node, *decls);
+	if (isnil((void*)(t->tc))) {
+		return;
+	}
+	transform__Transformer__append_guard_part_clones(t, transform__Transformer__child(t, &if_node, 0), decls);
 }
 
 Array transform__Transformer__finish_helper_log(transform__Transformer* t, __v_int log_start, bool was_log_active) {
@@ -484789,8 +484838,8 @@ __Vo_transform__LocalBindingFlags transform__Transformer__local_binding_flags_be
 	__v_int cursor = (__v_int)(before);
 	bool found_fn_scope = false;
 	{
-		__v_int __discard_11266420260042425778_893376_893377 = 0;
-		for (; __discard_11266420260042425778_893376_893377 < t->a->nodes.len; __discard_11266420260042425778_893376_893377++) {
+		__v_int __discard_11266420260042425778_893590_893591 = 0;
+		for (; __discard_11266420260042425778_893590_893591 < t->a->nodes.len; __discard_11266420260042425778_893590_893591++) {
 			__v_int parent_id = transform__Transformer__source_parent_id(t, cursor);
 			if (parent_id < 0) {
 				break;
@@ -492987,8 +493036,8 @@ i32 transform__Transformer__lower_runtime_channel_close(transform__Transformer* 
 	i32 fn_expr = transform__Transformer__make_selector(t, transform__Transformer__make_ident(t, _s1516), _s10712, 0);
 	i32 receiver = transform__Transformer__transform_expr(t, base_id);
 	{
-		__v_int __discard_14635170754755659319_517607_517608 = 0;
-		for (; __discard_14635170754755659319_517607_517608 < ptr_depth; __discard_14635170754755659319_517607_517608++) {
+		__v_int __discard_14635170754755659319_517641_517642 = 0;
+		for (; __discard_14635170754755659319_517641_517642 < ptr_depth; __discard_14635170754755659319_517641_517642++) {
 			receiver = transform__Transformer__make_prefix(t, flat__Op__mul, receiver);
 		}
 	}
@@ -500667,7 +500716,7 @@ __Vo_i32 transform__Transformer__match_branch_multi_return_expr(transform__Trans
 	} else {
 		return (__Vo_i32){.ok = false};
 	}
-	Array __discard_11266420260042425778_872980_872981 = __Ov_1;
+	Array __discard_11266420260042425778_873194_873195 = __Ov_1;
 	return (__Vo_i32){.ok = true, .value = expr_id};
 	return (__Vo_i32){.ok = true};
 }
@@ -501123,8 +501172,8 @@ Array transform__Transformer__match_holding_fns(transform__Transformer* t) {
 			__v_int cursor = idx;
 			__v_int __Il_1 = (__v_int)(((__v_uint)(			1)) << (16));
 			{
-				__v_int __discard_11266420260042425778_1266003_1266004 = 0;
-				for (; __discard_11266420260042425778_1266003_1266004 < __Il_1; __discard_11266420260042425778_1266003_1266004++) {
+				__v_int __discard_11266420260042425778_1266217_1266218 = 0;
+				for (; __discard_11266420260042425778_1266217_1266218 < __Il_1; __discard_11266420260042425778_1266217_1266218++) {
 					cursor = (__v_int)((*((i32*)((t->source_parent_ids).data) + (cursor))));
 					if ((cursor < 0) || (cursor >= covered)) {
 						break;
@@ -504746,7 +504795,7 @@ __Vo_i32 transform__Transformer__multi_if_branch_multi_return_expr(transform__Tr
 	} else {
 		return (__Vo_i32){.ok = false};
 	}
-	Array __discard_11266420260042425778_878713_878714 = __Ov_1;
+	Array __discard_11266420260042425778_878927_878928 = __Ov_1;
 	return (__Vo_i32){.ok = true, .value = expr_id};
 	return (__Vo_i32){.ok = true};
 }
@@ -513807,8 +513856,8 @@ u32 transform__Transformer__raw_decl_type_for_rhs(transform__Transformer* t, i32
 				u32 qualified = qname;
 				__v_int __Il_1 = flat__SourceTypeSyntax__pointer_depth(syntax);
 				{
-					__v_int __discard_11266420260042425778_1222320_1222321 = 0;
-					for (; __discard_11266420260042425778_1222320_1222321 < __Il_1; __discard_11266420260042425778_1222320_1222321++) {
+					__v_int __discard_11266420260042425778_1222534_1222535 = 0;
+					for (; __discard_11266420260042425778_1222534_1222535 < __Il_1; __discard_11266420260042425778_1222534_1222535++) {
 						qualified = transform__pointer_to(qualified);
 					}
 				}
@@ -541461,8 +541510,8 @@ __Vo_i32 transform__Transformer__transform_array_value_for_type(transform__Trans
 	int expected_shape = flat__source_type_shape(expected_type_id);
 	if (!((expected_shape & 2048) != 0)) {
 		{
-			__v_int __discard_11266420260042425778_774771_774772 = 0;
-			for (; __discard_11266420260042425778_774771_774772 < 8; __discard_11266420260042425778_774771_774772++) {
+			__v_int __discard_11266420260042425778_774985_774986 = 0;
+			for (; __discard_11266420260042425778_774985_774986 < 8; __discard_11266420260042425778_774985_774986++) {
 				u32 next = transform__Transformer__normalize_type_alias(t, expected_type_id);
 				if (next == expected_type_id) {
 					return (__Vo_i32){.ok = false};
@@ -552726,6 +552775,123 @@ i32 transform__Transformer__transform_plain_if_branches(transform__Transformer* 
 	return new_if;
 }
 
+Array transform__Transformer__transform_plain_stmt(transform__Transformer* t, i32 id) {
+	if (id < 0) {
+		return new_array_from_c_array_noscan(1, 1, sizeof(i32), (i32[1]){id});
+	}
+	flat__Node node = transform__Transformer__node_value(t, id);
+	if ((t->autolock_depth == 0) && transform__Transformer__shared_map_autolock_possible(t)) {
+		__Vo_Array __Ig_0 = transform__Transformer__try_autolock_shared_map_stmt(t, id, node);
+		if (__Ig_0.ok) {
+			Array lowered = __Ig_0.value;
+			return lowered;
+		}
+	}
+	__v_int kind_id = (__v_int)(node.kind);
+	if (kind_id == 44) {
+		return transform__Transformer__transform_return_stmt(t, id, node);
+	}
+	if ((kind_id == 40) || (kind_id == 42) || (kind_id == 43)) {
+		return transform__Transformer__transform_assign_stmt(t, id, node);
+	}
+	if (kind_id == 41) {
+		return transform__Transformer__transform_comptime_scalar_decl(t, id, node);
+	}
+	if (kind_id == 39) {
+		return transform__Transformer__transform_expr_stmt(t, id, node);
+	}
+	if (kind_id == 46) {
+		return transform__Transformer__transform_for_stmt(t, id, node);
+	}
+	if (kind_id == 47) {
+		return transform__Transformer__transform_for_in_stmt(t, id, node);
+	}
+	if (kind_id == 45) {
+		return transform__Transformer__transform_block_stmt(t, id, node);
+	}
+	if (kind_id == 15) {
+		return transform__Transformer__transform_if_stmt(t, id, node);
+	}
+	if (kind_id == 50) {
+		Array __Al_1 = __new_array_noscan(0, 1, sizeof(i32));
+		i32 __Av_2 = transform__Transformer__lower_one_match(t, node);
+		_v_ap(i32, (&__Al_1), (__Av_2));
+		return __Al_1;
+	}
+	if (kind_id == 52) {
+		return transform__Transformer__transform_defer_without_option_unwraps(t, id, node);
+	}
+	if (kind_id == 53) {
+		return transform__Transformer__transform_assert_stmt(t, id, node);
+	}
+	if (kind_id == 56) {
+		return transform__Transformer__transform_select_stmt(t, id, node);
+	}
+	if (kind_id == 22) {
+		i32 transformed = transform__Transformer__transform_or_expr(t, id, node);
+		flat__Node transformed_node = transform__Transformer__node_value(t, transformed);
+		if (transform__Transformer__is_stmt_kind_id(t, (__v_int)(transformed_node.kind))) {
+			return new_array_from_c_array_noscan(1, 1, sizeof(i32), (i32[1]){transformed});
+		}
+		Array __Al_3 = __new_array_noscan(0, 1, sizeof(i32));
+		i32 __Av_4 = transform__Transformer__make_expr_stmt(t, transformed);
+		_v_ap(i32, (&__Al_3), (__Av_4));
+		return __Al_3;
+	}
+	{
+		flat__NodeKind __Mt_5 = node.kind;
+		if (__Mt_5 == flat__NodeKind__return_stmt) {
+			return transform__Transformer__transform_return_stmt(t, id, node);
+		} else if ((__Mt_5 == flat__NodeKind__assign) || (__Mt_5 == flat__NodeKind__selector_assign) || (__Mt_5 == flat__NodeKind__index_assign)) {
+			return transform__Transformer__transform_assign_stmt(t, id, node);
+		} else if (__Mt_5 == flat__NodeKind__decl_assign) {
+			return transform__Transformer__transform_comptime_scalar_decl(t, id, node);
+		} else if (__Mt_5 == flat__NodeKind__expr_stmt) {
+			return transform__Transformer__transform_expr_stmt(t, id, node);
+		} else if (__Mt_5 == flat__NodeKind__for_stmt) {
+			return transform__Transformer__transform_for_stmt(t, id, node);
+		} else if (__Mt_5 == flat__NodeKind__for_in_stmt) {
+			return transform__Transformer__transform_for_in_stmt(t, id, node);
+		} else if (__Mt_5 == flat__NodeKind__block) {
+			return transform__Transformer__transform_block_stmt(t, id, node);
+		} else if (__Mt_5 == flat__NodeKind__comptime_if) {
+			return transform__Transformer__transform_comptime_if_stmt(t, id, node);
+		} else if (__Mt_5 == flat__NodeKind__comptime_for) {
+			return transform__Transformer__mark_comptime_for_iterations(t, transform__Transformer__expand_comptime_for(t, id, node));
+		} else if (__Mt_5 == flat__NodeKind__if_expr) {
+			return transform__Transformer__transform_if_stmt(t, id, node);
+		} else if (__Mt_5 == flat__NodeKind__match_stmt) {
+			Array __Al_6 = __new_array_noscan(0, 1, sizeof(i32));
+			i32 __Av_7 = transform__Transformer__lower_one_match(t, node);
+			_v_ap(i32, (&__Al_6), (__Av_7));
+			return __Al_6;
+		} else if (__Mt_5 == flat__NodeKind__defer_stmt) {
+			return transform__Transformer__transform_defer_without_option_unwraps(t, id, node);
+		} else if (__Mt_5 == flat__NodeKind__assert_stmt) {
+			return transform__Transformer__transform_assert_stmt(t, id, node);
+		} else if (__Mt_5 == flat__NodeKind__select_stmt) {
+			return transform__Transformer__transform_select_stmt(t, id, node);
+		} else if (__Mt_5 == flat__NodeKind__debugger_stmt) {
+			Array __Al_8 = __new_array_noscan(0, 1, sizeof(i32));
+			i32 __Av_9 = transform__Transformer__transform_debugger_stmt(t, node);
+			_v_ap(i32, (&__Al_8), (__Av_9));
+			return __Al_8;
+		} else if (__Mt_5 == flat__NodeKind__or_expr) {
+			i32 transformed = transform__Transformer__transform_or_expr(t, id, node);
+			flat__Node transformed_node = transform__Transformer__node_value(t, transformed);
+			if (transform__Transformer__is_stmt_kind_id(t, (__v_int)(transformed_node.kind))) {
+				return new_array_from_c_array_noscan(1, 1, sizeof(i32), (i32[1]){transformed});
+			}
+			Array __Al_10 = __new_array_noscan(0, 1, sizeof(i32));
+			i32 __Av_11 = transform__Transformer__make_expr_stmt(t, transformed);
+			_v_ap(i32, (&__Al_10), (__Av_11));
+			return __Al_10;
+		} else {
+			return new_array_from_c_array_noscan(1, 1, sizeof(i32), (i32[1]){id});
+		}
+	}
+}
+
 i32 transform__Transformer__transform_pointer_comparison_operand(transform__Transformer* t, i32 id) {
 	__Vo_flat__Node __Oo_0 = transform__Transformer__checked_node(t, id);
 	flat__Node __Ov_1 = {0};
@@ -555216,120 +555382,11 @@ i32 transform__Transformer__transform_sql_expr(transform__Transformer* t, i32 _i
 }
 
 Array transform__Transformer__transform_stmt(transform__Transformer* t, i32 id) {
-	if (id < 0) {
-		return new_array_from_c_array_noscan(1, 1, sizeof(i32), (i32[1]){id});
+	Array stmts = transform__Transformer__transform_plain_stmt(t, id);
+	if (!isnil((void*)(t->tc)) && types__TypeChecker__autofree_enabled(t->tc)) {
+		transform__Transformer__append_guard_part_clones(t, id, &stmts);
 	}
-	flat__Node node = transform__Transformer__node_value(t, id);
-	if ((t->autolock_depth == 0) && transform__Transformer__shared_map_autolock_possible(t)) {
-		__Vo_Array __Ig_0 = transform__Transformer__try_autolock_shared_map_stmt(t, id, node);
-		if (__Ig_0.ok) {
-			Array lowered = __Ig_0.value;
-			return lowered;
-		}
-	}
-	__v_int kind_id = (__v_int)(node.kind);
-	if (kind_id == 44) {
-		return transform__Transformer__transform_return_stmt(t, id, node);
-	}
-	if ((kind_id == 40) || (kind_id == 42) || (kind_id == 43)) {
-		return transform__Transformer__transform_assign_stmt(t, id, node);
-	}
-	if (kind_id == 41) {
-		return transform__Transformer__transform_comptime_scalar_decl(t, id, node);
-	}
-	if (kind_id == 39) {
-		return transform__Transformer__transform_expr_stmt(t, id, node);
-	}
-	if (kind_id == 46) {
-		return transform__Transformer__transform_for_stmt(t, id, node);
-	}
-	if (kind_id == 47) {
-		return transform__Transformer__transform_for_in_stmt(t, id, node);
-	}
-	if (kind_id == 45) {
-		return transform__Transformer__transform_block_stmt(t, id, node);
-	}
-	if (kind_id == 15) {
-		return transform__Transformer__transform_if_stmt(t, id, node);
-	}
-	if (kind_id == 50) {
-		Array __Al_1 = __new_array_noscan(0, 1, sizeof(i32));
-		i32 __Av_2 = transform__Transformer__lower_one_match(t, node);
-		_v_ap(i32, (&__Al_1), (__Av_2));
-		return __Al_1;
-	}
-	if (kind_id == 52) {
-		return transform__Transformer__transform_defer_without_option_unwraps(t, id, node);
-	}
-	if (kind_id == 53) {
-		return transform__Transformer__transform_assert_stmt(t, id, node);
-	}
-	if (kind_id == 56) {
-		return transform__Transformer__transform_select_stmt(t, id, node);
-	}
-	if (kind_id == 22) {
-		i32 transformed = transform__Transformer__transform_or_expr(t, id, node);
-		flat__Node transformed_node = transform__Transformer__node_value(t, transformed);
-		if (transform__Transformer__is_stmt_kind_id(t, (__v_int)(transformed_node.kind))) {
-			return new_array_from_c_array_noscan(1, 1, sizeof(i32), (i32[1]){transformed});
-		}
-		Array __Al_3 = __new_array_noscan(0, 1, sizeof(i32));
-		i32 __Av_4 = transform__Transformer__make_expr_stmt(t, transformed);
-		_v_ap(i32, (&__Al_3), (__Av_4));
-		return __Al_3;
-	}
-	{
-		flat__NodeKind __Mt_5 = node.kind;
-		if (__Mt_5 == flat__NodeKind__return_stmt) {
-			return transform__Transformer__transform_return_stmt(t, id, node);
-		} else if ((__Mt_5 == flat__NodeKind__assign) || (__Mt_5 == flat__NodeKind__selector_assign) || (__Mt_5 == flat__NodeKind__index_assign)) {
-			return transform__Transformer__transform_assign_stmt(t, id, node);
-		} else if (__Mt_5 == flat__NodeKind__decl_assign) {
-			return transform__Transformer__transform_comptime_scalar_decl(t, id, node);
-		} else if (__Mt_5 == flat__NodeKind__expr_stmt) {
-			return transform__Transformer__transform_expr_stmt(t, id, node);
-		} else if (__Mt_5 == flat__NodeKind__for_stmt) {
-			return transform__Transformer__transform_for_stmt(t, id, node);
-		} else if (__Mt_5 == flat__NodeKind__for_in_stmt) {
-			return transform__Transformer__transform_for_in_stmt(t, id, node);
-		} else if (__Mt_5 == flat__NodeKind__block) {
-			return transform__Transformer__transform_block_stmt(t, id, node);
-		} else if (__Mt_5 == flat__NodeKind__comptime_if) {
-			return transform__Transformer__transform_comptime_if_stmt(t, id, node);
-		} else if (__Mt_5 == flat__NodeKind__comptime_for) {
-			return transform__Transformer__mark_comptime_for_iterations(t, transform__Transformer__expand_comptime_for(t, id, node));
-		} else if (__Mt_5 == flat__NodeKind__if_expr) {
-			return transform__Transformer__transform_if_stmt(t, id, node);
-		} else if (__Mt_5 == flat__NodeKind__match_stmt) {
-			Array __Al_6 = __new_array_noscan(0, 1, sizeof(i32));
-			i32 __Av_7 = transform__Transformer__lower_one_match(t, node);
-			_v_ap(i32, (&__Al_6), (__Av_7));
-			return __Al_6;
-		} else if (__Mt_5 == flat__NodeKind__defer_stmt) {
-			return transform__Transformer__transform_defer_without_option_unwraps(t, id, node);
-		} else if (__Mt_5 == flat__NodeKind__assert_stmt) {
-			return transform__Transformer__transform_assert_stmt(t, id, node);
-		} else if (__Mt_5 == flat__NodeKind__select_stmt) {
-			return transform__Transformer__transform_select_stmt(t, id, node);
-		} else if (__Mt_5 == flat__NodeKind__debugger_stmt) {
-			Array __Al_8 = __new_array_noscan(0, 1, sizeof(i32));
-			i32 __Av_9 = transform__Transformer__transform_debugger_stmt(t, node);
-			_v_ap(i32, (&__Al_8), (__Av_9));
-			return __Al_8;
-		} else if (__Mt_5 == flat__NodeKind__or_expr) {
-			i32 transformed = transform__Transformer__transform_or_expr(t, id, node);
-			flat__Node transformed_node = transform__Transformer__node_value(t, transformed);
-			if (transform__Transformer__is_stmt_kind_id(t, (__v_int)(transformed_node.kind))) {
-				return new_array_from_c_array_noscan(1, 1, sizeof(i32), (i32[1]){transformed});
-			}
-			Array __Al_10 = __new_array_noscan(0, 1, sizeof(i32));
-			i32 __Av_11 = transform__Transformer__make_expr_stmt(t, transformed);
-			_v_ap(i32, (&__Al_10), (__Av_11));
-			return __Al_10;
-		} else {
-			return new_array_from_c_array_noscan(1, 1, sizeof(i32), (i32[1]){id});
-		}
-	}
+	return stmts;
 }
 
 Array transform__Transformer__transform_stmts(transform__Transformer* t, Array ids) {
@@ -556364,7 +556421,7 @@ i32 transform__Transformer__transform_struct_init(transform__Transformer* t, i32
 			} else {
 				return transform__Transformer__transform_struct_fields(t, id, node);
 			}
-			transform__StructInfo __discard_11266420260042425778_1019845_1019846 = __Ov_7;
+			transform__StructInfo __discard_11266420260042425778_1020059_1020060 = __Ov_7;
 			if (node.children_count == 0) {
 				return transform__Transformer__make_optional_none(t, optional_target_id);
 			}
@@ -557496,7 +557553,7 @@ __Vo_Array transform__Transformer__try_expand_if_guard_with_tail(transform__Tran
 	}
 	i32 then_id = transform__Transformer__child(t, &node, 1);
 	Array then_children = __new_array_noscan(0, 0, sizeof(i32));
-	transform__Transformer__preserve_guard_binding_mutability(t, node, value_decls);
+	transform__Transformer__finish_guard_binding(t, node, &value_decls);
 	array__push_many(&then_children, value_decls.data, value_decls.len);
 	array__push_many(&then_children, blank_drops.data, blank_drops.len);
 	Array __Ap_13 = transform__Transformer__guard_branch_stmts(t, then_id, transform__guard_assignment_tail(tail, binding_names));
@@ -566465,8 +566522,8 @@ i32 transform__Transformer__wrap_formatted_string_conversion(transform__Transfor
 	}
 	u32 normalized_typ_id = typ_id;
 	{
-		__v_int __discard_14635170754755659319_354656_354657 = 0;
-		for (; __discard_14635170754755659319_354656_354657 < 1000; __discard_14635170754755659319_354656_354657++) {
+		__v_int __discard_14635170754755659319_354690_354691 = 0;
+		for (; __discard_14635170754755659319_354690_354691 < 1000; __discard_14635170754755659319_354690_354691++) {
 			u32 next = transform__Transformer__normalize_type_alias(t, normalized_typ_id);
 			if (next == normalized_typ_id) {
 				break;
@@ -572096,8 +572153,8 @@ __Vo_u32 transform__fn_call_value_type_name_from_type(types__Type* typ) {
 string transform__fn_literal_owner_hash(string path, string name) {
 	__v_int start = path.len;
 	{
-		__v_int __discard_14635170754755659319_544843_544844 = 0;
-		for (; __discard_14635170754755659319_544843_544844 < 3; __discard_14635170754755659319_544843_544844++) {
+		__v_int __discard_14635170754755659319_544877_544878 = 0;
+		for (; __discard_14635170754755659319_544877_544878 < 3; __discard_14635170754755659319_544877_544878++) {
 			while ((start > 0) && ({u8 __Il_0 = string__at(path, start - 1);
 			!((__Il_0 == '/') || (__Il_0 == '\\'));})) {
 				start--;
@@ -605806,7 +605863,7 @@ void types__TypeChecker__check_comptime_static_body(types__TypeChecker* tc, i32 
 				} else {
 					continue;
 				}
-				flat__Node* __discard_11228908513863090449_924428_924429 = __Ov_19;
+				flat__Node* __discard_11228908513863090449_925274_925275 = __Ov_19;
 				__Vo_types__Type __Oo_20 = types__TypeChecker__comptime_static_method_call_return_type(tc, rhs_id, var_name, loop_kind, value_cases);
 				types__Type __Ov_21 = {0};
 				if (__Oo_20.ok) {
@@ -651178,6 +651235,13 @@ void types__TypeChecker__drop_repeated_errors(types__TypeChecker* tc, __v_int st
 	array__push_many(&tc->errors, kept.data, kept.len);
 }
 
+void types__TypeChecker__drop_scoped_function_check_state(types__TypeChecker* tc) {
+	tc->scope_pool = array_new(	sizeof(types__Scope*), 0, 0);
+	tc->scope_pool_index = 0;
+	tc->smartcasts = new_map(sizeof(string), sizeof(types__Type), __internal_symbol_ms());
+	tc->fn_context = types__new_function_check_context();
+}
+
 bool types__TypeChecker__dynamic_array_elem_types_compatible(types__TypeChecker* tc, types__Type* actual, types__Type* expected) {
 	if (!types__TypeChecker__type_compatible(tc, &(*actual), &(*expected))) {
 		return false;
@@ -659988,8 +660052,8 @@ types__Type types__TypeChecker__for_in_iterable_type(types__TypeChecker* tc, i32
 	types__Type __ptr_arg_0 = types__TypeChecker__resolve_type(tc, container_id);
 	types__Type clean = types__unwrap_pointer(&__ptr_arg_0);
 	{
-		__v_int __discard_11228908513863090449_462904_462905 = 0;
-		for (; __discard_11228908513863090449_462904_462905 < 8; __discard_11228908513863090449_462904_462905++) {
+		__v_int __discard_11228908513863090449_463750_463751 = 0;
+		for (; __discard_11228908513863090449_463750_463751 < 8; __discard_11228908513863090449_463750_463751++) {
 			if ((clean).typ == 23) {
 				types__Type base = *clean.types__Alias.AliasDataRef->base_type;
 				types__Type __ptr_arg_1 = types__unwrap_pointer(&base);
@@ -660028,8 +660092,8 @@ bool types__TypeChecker__for_in_iterable_yields_ref(types__TypeChecker* tc, i32 
 	}
 	types__Type typ = types__TypeChecker__resolve_type(tc, container_id);
 	{
-		__v_int __discard_11228908513863090449_463937_463938 = 0;
-		for (; __discard_11228908513863090449_463937_463938 < 8; __discard_11228908513863090449_463937_463938++) {
+		__v_int __discard_11228908513863090449_464783_464784 = 0;
+		for (; __discard_11228908513863090449_464783_464784 < 8; __discard_11228908513863090449_464783_464784++) {
 			if ((typ).typ == 23) {
 				typ = *typ.types__Alias.AliasDataRef->base_type;
 				continue;
@@ -660263,6 +660327,7 @@ types__TypeChecker* types__TypeChecker__fork_for_parallel_codegen(types__TypeChe
 types__TypeChecker* types__TypeChecker__fork_for_parallel_transform(types__TypeChecker* tc, flat__FlatAst* ast) {
 	types__TypeChecker* forked = types__TypeChecker__fork_program_view(tc, ast, new_map(sizeof(__v_int), sizeof(Array), __internal_symbol_mi(w)));
 	forked->fork_expr_type_base = tc->expr_type_values.len;
+	forked->smartcasts = new_map(sizeof(string), sizeof(types__Type), __internal_symbol_ms());
 	types__TypeChecker__inherit_ownership_codegen_metadata_from(forked, tc);
 	forked->transform_signature_maps_shared = true;
 	forked->transform_signature_maps_changed = false;
@@ -662794,7 +662859,7 @@ bool types__TypeChecker__has_active_import(types__TypeChecker* tc, string alias)
 	} else {
 		return false;
 	}
-	string __discard_11228908513863090449_381956_381957 = __Ov_2;
+	string __discard_11228908513863090449_382802_382803 = __Ov_2;
 	return true;
 }
 
@@ -664393,8 +664458,8 @@ __Vo_types__Type types__TypeChecker__if_sibling_branch_array_context(types__Type
 	}
 	i32 child_id = id;
 	{
-		__v_int __discard_11228908513863090449_445109_445110 = 0;
-		for (; __discard_11228908513863090449_445109_445110 < 32; __discard_11228908513863090449_445109_445110++) {
+		__v_int __discard_11228908513863090449_445955_445956 = 0;
+		for (; __discard_11228908513863090449_445955_445956 < 32; __discard_11228908513863090449_445955_445956++) {
 			i32 parent_id = types__TypeChecker__direct_parent_id(tc, child_id);
 			__Vo_flat__Nodeptr __Oo_0 = types__TypeChecker__checked_node(tc, parent_id);
 			flat__Node* __Ov_1 = {0};
@@ -670418,7 +670483,7 @@ void types__TypeChecker__insert_selected_file_decl_binding(types__TypeChecker* t
 	} else {
 		return;
 	}
-	flat__Node* __discard_11228908513863090449_594415_594416 = __Ov_1;
+	flat__Node* __discard_11228908513863090449_595261_595262 = __Ov_1;
 	types__Type __Iv_2 = {0};
 	if ((node->children_count == 2) && (node->typ != 0)) {
 		__Iv_2 = *types__TypeChecker__parse_type(tc, node->typ);
@@ -674813,7 +674878,7 @@ bool types__TypeChecker__is_own_module_alias(types__TypeChecker* tc, string alia
 	} else {
 		return false;
 	}
-	string __discard_11228908513863090449_382343_382344 = __Ov_1;
+	string __discard_11228908513863090449_383189_383190 = __Ov_1;
 	return true;
 }
 
@@ -687108,6 +687173,11 @@ bool types__TypeChecker__ownership_guard_clones_slot(types__TypeChecker* tc, i32
 	return false;
 }
 
+Array types__TypeChecker__ownership_guard_copied_parts(types__TypeChecker* tc, i32 _1) {
+	Array __Al_0 = array_new(	sizeof(string), 0, 0);
+	return __Al_0;
+}
+
 bool types__TypeChecker__ownership_guard_drops_blank_slot(types__TypeChecker* tc, i32 _1, __v_int _2) {
 	return false;
 }
@@ -691513,6 +691583,7 @@ void types__TypeChecker__promote_scoped_transform_interners(types__TypeChecker* 
 		types__TypeInterner* interner = tc->type_interner;
 		types__TypeInterner__promote_from(interner, type_start, scope);
 	}
+	types__TypeChecker__drop_scoped_function_check_state(tc);
 }
 
 __Vo_u32 types__TypeChecker__promoted_generic_factory_receiver(types__TypeChecker* tc, u32 receiver_id, u32 declaration_base) {
@@ -712387,8 +712458,8 @@ __Vo_string types__TypeChecker__source_file_at(types__TypeChecker* tc, token__Po
 	}
 	__v_int file_id = (__v_int)(pos.id);
 	{
-		__v_int __discard_11228908513863090449_284834_284835 = 0;
-		for (; __discard_11228908513863090449_284834_284835 < 8; __discard_11228908513863090449_284834_284835++) {
+		__v_int __discard_11228908513863090449_285680_285681 = 0;
+		for (; __discard_11228908513863090449_285680_285681 < 8; __discard_11228908513863090449_285680_285681++) {
 			__v_int __Mk_2 = file_id;
 			void* __Mp_3 = map__get_check(&tc->a->template_call_sites, &__Mk_2);
 			token__Pos __Mv_4 = {0};
