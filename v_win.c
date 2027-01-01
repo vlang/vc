@@ -1,4 +1,4 @@
-#define V_COMMIT_HASH "b0ec9c863c5fb21156a92e32c5a8ca00a28705c3"
+#define V_COMMIT_HASH "6f64d469f0e22fe12970ef7fa991b003cc38b86f"
 #if defined(__arm__)
 #undef arm
 #undef arm_elf
@@ -42712,7 +42712,7 @@ _SL(_s246, "at_exit failed", 14);
 _SL(_s247, "fixed array index out of range (index: ", 39);
 _SL(_s248, ", len: ", 7);
 _SL(_s249, "slice index out of range for int: ", 34);
-_SL(_s250, "b0ec9c8", 7);
+_SL(_s250, "6f64d46", 7);
 _SL(_s252, " at ", 4);
 _SL(_s255, "-0.0", 4);
 _SL(_s256, "0.0", 3);
